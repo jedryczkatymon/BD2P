@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { assertUserAddress, userAddressShape } from "~/server/api/address";
+import { addressShape, assertAddress } from "~/server/api/address";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 
 const requiredNamePart = z.string().trim().min(1).max(100);
@@ -17,9 +17,15 @@ const profileSelect = {
 	lastName: true,
 	phone: true,
 	pesel: true,
-	street: true,
-	postalCode: true,
-	city: true,
+	address: {
+		select: {
+			street: true,
+			buildingNumber: true,
+			apartmentNumber: true,
+			postalCode: true,
+			city: true,
+		},
+	},
 	role: true,
 	isActive: true,
 	createdAt: true,
@@ -123,20 +129,19 @@ export const userRouter = createTRPCRouter({
 				firstName: requiredNamePart,
 				lastName: requiredNamePart,
 				phone: optionalPhone,
-				...userAddressShape,
+				address: z.object(addressShape),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			assertUserAddress(input);
+			// Czytelnicy mają adres w Polsce.
+			assertAddress({ ...input.address, countryCode: "PL" });
 			const user = await ctx.db.user.update({
 				where: { id: ctx.session.user.id },
 				data: {
 					firstName: input.firstName,
 					lastName: input.lastName,
 					phone: input.phone,
-					street: input.street,
-					postalCode: input.postalCode,
-					city: input.city,
+					address: { update: input.address },
 					name: derivedDisplayName(input.firstName, input.lastName),
 				},
 				select: profileSelect,

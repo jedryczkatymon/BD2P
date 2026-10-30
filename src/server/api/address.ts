@@ -3,61 +3,45 @@ import { z } from "zod";
 
 import { isValidPolishPostalCode, normalizePostalCode } from "~/lib/address";
 
-/** Required user address fields, spread into a `z.object`. */
-export const userAddressShape = {
+/** Address fields without the country, spread into a `z.object`. */
+export const addressShape = {
 	street: z.string().trim().min(1).max(200),
-	postalCode: z.string().transform(normalizePostalCode),
-	city: z.string().trim().min(1).max(100),
-};
-
-/** Optional publisher address fields (empty string -> NULL). */
-export const publisherAddressShape = {
-	street: z
+	buildingNumber: z.string().trim().min(1).max(10),
+	apartmentNumber: z
 		.string()
 		.trim()
-		.max(200)
+		.max(10)
 		.nullable()
 		.transform((value) => (value ? value : null)),
 	postalCode: z
 		.string()
 		.max(20)
-		.nullable()
-		.transform((value) => (value ? normalizePostalCode(value) || null : null)),
-	city: z
-		.string()
-		.trim()
-		.max(100)
-		.nullable()
-		.transform((value) => (value ? value : null)),
+		.transform(normalizePostalCode)
+		.pipe(z.string().min(1, "Podaj kod pocztowy")),
+	city: z.string().trim().min(1).max(100),
 };
 
-const POSTAL_CODE_MESSAGE = "Kod pocztowy musi mieć format 00-000";
+/** Full address with a country from the dictionary (publishers). */
+export const addressWithCountrySchema = z.object({
+	...addressShape,
+	countryCode: z
+		.string()
+		.trim()
+		.regex(/^[A-Z]{2}$/, "Nieprawidłowy kod kraju"),
+});
 
-/** Mirrors the `user_postal_code_format` CHECK with a readable message. */
-export function assertUserAddress(address: { postalCode: string }) {
-	if (!isValidPolishPostalCode(address.postalCode)) {
-		throw new TRPCError({ code: "BAD_REQUEST", message: POSTAL_CODE_MESSAGE });
-	}
-}
-
-/** Mirrors the publisher address CHECKs with readable messages. */
-export function assertPublisherAddress(address: {
-	countryCode: string | null;
-	street: string | null;
-	postalCode: string | null;
-	city: string | null;
+/** Mirrors the `address_postal_code_format` CHECK with a readable message. */
+export function assertAddress(address: {
+	countryCode: string;
+	postalCode: string;
 }) {
-	if ((address.street || address.postalCode) && !address.city) {
-		throw new TRPCError({
-			code: "BAD_REQUEST",
-			message: "Podaj miasto — ulica i kod pocztowy wymagają miasta",
-		});
-	}
 	if (
-		address.postalCode &&
 		address.countryCode === "PL" &&
 		!isValidPolishPostalCode(address.postalCode)
 	) {
-		throw new TRPCError({ code: "BAD_REQUEST", message: POSTAL_CODE_MESSAGE });
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "Kod pocztowy musi mieć format 00-000",
+		});
 	}
 }

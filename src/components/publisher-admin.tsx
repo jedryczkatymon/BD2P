@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 
-import { AddressFields } from "~/components/address-fields";
+import {
+	AddressFields,
+	type AddressFormValue,
+	addressFormValue,
+	emptyAddress,
+	isAddressBlank,
+	toAddressInput,
+} from "~/components/address-fields";
 import { formatAddressLines } from "~/lib/address";
 import { api } from "~/trpc/react";
 
@@ -12,12 +19,16 @@ type CountryOption = { code: string; name: string };
 type PublisherRow = {
 	id: string;
 	name: string;
-	street: string | null;
-	postalCode: string | null;
-	city: string | null;
+	address: {
+		street: string;
+		buildingNumber: string;
+		apartmentNumber: string | null;
+		postalCode: string;
+		city: string;
+		country: CountryOption;
+	} | null;
 	email: string | null;
 	website: string | null;
-	country: CountryOption | null;
 	editionsCount: number;
 };
 
@@ -30,20 +41,14 @@ type PublisherAdminProps = {
 
 type PublisherFormState = {
 	name: string;
-	countryCode: string;
-	street: string;
-	postalCode: string;
-	city: string;
+	address: AddressFormValue;
 	email: string;
 	website: string;
 };
 
 const emptyForm = (): PublisherFormState => ({
 	name: "",
-	countryCode: "",
-	street: "",
-	postalCode: "",
-	city: "",
+	address: emptyAddress(),
 	email: "",
 	website: "",
 });
@@ -168,10 +173,12 @@ export function PublisherAdmin({
 												setEditingId(publisher.id);
 												setForm({
 													name: publisher.name,
-													countryCode: publisher.country?.code ?? "",
-													street: publisher.street ?? "",
-													postalCode: publisher.postalCode ?? "",
-													city: publisher.city ?? "",
+													address: publisher.address
+														? addressFormValue({
+																...publisher.address,
+																countryCode: publisher.address.country.code,
+															})
+														: emptyAddress(),
 													email: publisher.email ?? "",
 													website: publisher.website ?? "",
 												});
@@ -226,10 +233,12 @@ export function PublisherAdmin({
 					setMessage(null);
 					const data = {
 						name: form.name.trim(),
-						countryCode: form.countryCode || null,
-						street: form.street.trim() || null,
-						postalCode: form.postalCode.trim() || null,
-						city: form.city.trim() || null,
+						address: isAddressBlank(form.address)
+							? null
+							: {
+									...toAddressInput(form.address),
+									countryCode: form.address.countryCode,
+								},
 						email: form.email.trim() || null,
 						website: form.website.trim() || null,
 					};
@@ -250,35 +259,14 @@ export function PublisherAdmin({
 						value={form.name}
 					/>
 				</label>
-				<label className="block">
-					<span className={labelClassName}>Kraj</span>
-					<select
-						className={inputClassName}
-						onChange={(e) =>
-							setForm((f) => ({ ...f, countryCode: e.target.value }))
-						}
-						value={form.countryCode}
-					>
-						<option value="">nieznany</option>
-						{countries.map((country) => (
-							<option key={country.code} value={country.code}>
-								{country.name}
-							</option>
-						))}
-					</select>
-				</label>
 				<AddressFields
 					className="sm:col-span-2"
+					countries={countries}
 					idPrefix="publisher"
 					inputClassName={inputClassName}
 					labelClassName={labelClassName}
-					onChange={(address) => setForm((f) => ({ ...f, ...address }))}
-					postalCodeMode={form.countryCode === "PL" ? "pl" : "any"}
-					value={{
-						street: form.street,
-						postalCode: form.postalCode,
-						city: form.city,
-					}}
+					onChange={(address) => setForm((f) => ({ ...f, address }))}
+					value={form.address}
 				/>
 				<label className="block">
 					<span className={labelClassName}>E-mail</span>
@@ -327,16 +315,14 @@ export function PublisherAdmin({
 
 /** Seat column: address lines, then the country in muted text. */
 function PublisherSeat({ publisher }: { publisher: PublisherRow }) {
-	const lines = formatAddressLines(publisher);
-	if (lines.length === 0 && !publisher.country) return <>—</>;
+	const { address } = publisher;
+	if (!address) return <>—</>;
 	return (
 		<>
-			{lines.map((line) => (
+			{formatAddressLines(address).map((line) => (
 				<p key={line}>{line}</p>
 			))}
-			{publisher.country ? (
-				<p className="text-stone-500 text-xs">{publisher.country.name}</p>
-			) : null}
+			<p className="text-stone-500 text-xs">{address.country.name}</p>
 		</>
 	);
 }

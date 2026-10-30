@@ -58,7 +58,7 @@ export function CatalogFilters({
 					className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-teal-700"
 					defaultValue={values.q ?? ""}
 					name="q"
-					placeholder="Tytuł, autor, wydawnictwo, gatunek, EAN, rok…"
+					placeholder="Tytuł, autor, wydawnictwo, gatunek, ISBN, rok…"
 					type="search"
 				/>
 			</label>

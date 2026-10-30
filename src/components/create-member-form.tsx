@@ -7,6 +7,7 @@ import {
 	AddressFields,
 	type AddressFormValue,
 	emptyAddress,
+	toAddressInput,
 } from "~/components/address-fields";
 import { isValidPesel, normalizePesel } from "~/lib/pesel";
 import { api } from "~/trpc/react";
@@ -23,7 +24,9 @@ export function CreateMemberForm() {
 	const [lastName, setLastName] = useState("");
 	const [phone, setPhone] = useState("");
 	const [pesel, setPesel] = useState("");
-	const [address, setAddress] = useState<AddressFormValue>(emptyAddress);
+	const [address, setAddress] = useState<AddressFormValue>(() =>
+		emptyAddress(),
+	);
 	const [error, setError] = useState<string | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
 
@@ -65,9 +68,7 @@ export function CreateMemberForm() {
 			email: email.trim(),
 			phone: phone.trim() || undefined,
 			pesel: normalizedPesel,
-			street: address.street.trim(),
-			postalCode: address.postalCode,
-			city: address.city.trim(),
+			address: toAddressInput(address),
 			password,
 		});
 	}
@@ -178,7 +179,6 @@ export function CreateMemberForm() {
 				inputClassName={inputClassName}
 				labelClassName={labelClassName}
 				onChange={setAddress}
-				postalCodeMode="pl"
 				required
 				value={address}
 			/>

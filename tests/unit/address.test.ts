@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	formatAddressLines,
 	formatPolishPostalCodeInput,
+	formatStreetLine,
 	isValidPolishPostalCode,
 	normalizePostalCode,
 } from "~/lib/address";
@@ -49,23 +50,49 @@ describe("formatPolishPostalCodeInput", () => {
 	});
 });
 
-describe("formatAddressLines", () => {
-	it("zwraca dwie linie pełnego adresu", () => {
+describe("formatStreetLine", () => {
+	it("łączy numer budynku i lokalu ukośnikiem", () => {
 		expect(
-			formatAddressLines({
-				street: "ul. Długa 5/12",
-				postalCode: "00-950",
-				city: "Warszawa",
+			formatStreetLine({
+				street: "ul. Długa",
+				buildingNumber: "5",
+				apartmentNumber: "12",
 			}),
-		).toEqual(["ul. Długa 5/12", "00-950 Warszawa"]);
+		).toBe("ul. Długa 5/12");
 	});
 
-	it("pomija brakujące części", () => {
+	it("pomija brak numeru lokalu", () => {
 		expect(
-			formatAddressLines({ street: null, postalCode: null, city: "Londyn" }),
-		).toEqual(["Londyn"]);
-		expect(
-			formatAddressLines({ street: null, postalCode: null, city: null }),
-		).toEqual([]);
+			formatStreetLine({
+				street: "ul. Długa",
+				buildingNumber: "5A",
+				apartmentNumber: null,
+			}),
+		).toBe("ul. Długa 5A");
+	});
+});
+
+describe("formatAddressLines", () => {
+	const address = {
+		street: "ul. Długa",
+		buildingNumber: "5",
+		apartmentNumber: "12",
+		postalCode: "00-950",
+		city: "Warszawa",
+	};
+
+	it("zwraca dwie linie adresu", () => {
+		expect(formatAddressLines(address)).toEqual([
+			"ul. Długa 5/12",
+			"00-950 Warszawa",
+		]);
+	});
+
+	it("dopisuje nazwę kraju jako trzecią linię", () => {
+		expect(formatAddressLines(address, "Polska")).toEqual([
+			"ul. Długa 5/12",
+			"00-950 Warszawa",
+			"Polska",
+		]);
 	});
 });

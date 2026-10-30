@@ -106,7 +106,7 @@ System wspomaga obsługę lokalnej biblioteki poprzez prowadzenie katalogu zbior
 
 Bibliotekarz rejestruje nowych czytelników, zarządza katalogiem oraz obsługuje wypożyczenia, zwroty i rezerwacje. Zalogowany użytkownik może przeglądać własne konto, sprawdzać historię wypożyczeń oraz rezerwować niedostępne pozycje. Fizyczne wydanie i przyjęcie książki odbywa się w bibliotece, natomiast system zapisuje informacje o wykonanych operacjach.
 
-Zbiory opisano na trzech poziomach. Pozycja (\texttt{Work}) to utwór niezależny od konkretnej publikacji, np. \emph{Pan Tadeusz} Adama Mickiewicza. Zawiera tytuł, opcjonalny tytuł oryginalny i opis, opcjonalny rok powstania, język oryginału, autorów oraz gatunki. Wydanie (\texttt{Edition}) jest konkretną publikacją pozycji i zawiera EAN, rok wydania, język, oprawę (twardą lub miękką), liczbę stron oraz wydawnictwo. Każde wydanie może posiadać wiele fizycznych egzemplarzy (\texttt{Copy}), z których każdy ma unikalny numer inwentarzowy oraz stan techniczny: sprawny (dostępny), zagubiony lub w konserwacji. To, czy egzemplarz jest wypożyczony, wynika z rejestru wypożyczeń i nie jest zapisywane osobno.
+Zbiory opisano na trzech poziomach. Pozycja (\texttt{Work}) to utwór niezależny od konkretnej publikacji, np. \emph{Pan Tadeusz} Adama Mickiewicza. Zawiera tytuł, opcjonalny tytuł oryginalny i opis, opcjonalny rok powstania (dokładny lub przybliżony, np. „ok. 1850”), język oryginału, autorów oraz gatunki. Wydanie (\texttt{Edition}) jest konkretną publikacją pozycji i zawiera ISBN-13, rok wydania, język, typ okładki ze słownika (np. twarda, miękka, zintegrowana), liczbę stron oraz wydawnictwo. Każde wydanie może posiadać wiele fizycznych egzemplarzy (\texttt{Copy}), z których każdy ma unikalny numer inwentarzowy oraz stan techniczny: sprawny (dostępny), zagubiony lub w konserwacji. To, czy egzemplarz jest wypożyczony, wynika z rejestru wypożyczeń i nie jest zapisywane osobno.
 
 Autor może mieć określony kraj pochodzenia i rok urodzenia, a wydawnictwo kraj, adres, e-mail i stronę internetową. Kraje i języki pochodzą ze słowników opartych na kodach ISO, dzięki czemu ich nazwy są zapisywane w jednym miejscu.
 
@@ -159,7 +159,7 @@ Wymagania funkcjonalne określają czynności wykonywane przez użytkowników lu
 
 \begin{description}
 \item[WF-01. Przeglądanie katalogu.] System umożliwia gościowi, czytelnikowi i bibliotekarzowi przeglądanie katalogu bez konieczności logowania. W wynikach prezentuje pozycje: tytuły, autorów, rok powstania, liczbę wydań oraz liczby dostępnych i wszystkich egzemplarzy ze wszystkich wydań.
-\item[WF-02. Wyszukiwanie pozycji.] System umożliwia gościowi, czytelnikowi i bibliotekarzowi wyszukiwanie pozycji według tytułu (także oryginalnego), imienia lub nazwiska autora, gatunku oraz EAN lub wydawnictwa dowolnego wydania. Dopasowanie fragmentów tekstu nie rozróżnia wielkości liter. Dodatnia liczba całkowita może być również porównywana z rokiem powstania pozycji i rokiem wydania.
+\item[WF-02. Wyszukiwanie pozycji.] System umożliwia gościowi, czytelnikowi i bibliotekarzowi wyszukiwanie pozycji według tytułu (także oryginalnego), imienia lub nazwiska autora, gatunku oraz ISBN lub wydawnictwa dowolnego wydania. Dopasowanie fragmentów tekstu nie rozróżnia wielkości liter. Dodatnia liczba całkowita może być również porównywana z rokiem wydania oraz wyszukiwana w roku powstania pozycji, także przybliżonym (fraza „1850” odnajduje „ok. 1850”).
 \item[WF-03. Filtrowanie katalogu.] System umożliwia gościowi, czytelnikowi i bibliotekarzowi ograniczenie wyników katalogu według autora, wydawnictwa dowolnego wydania, gatunku, języka dowolnego wydania, kraju pochodzenia autora i dostępności egzemplarzy. Wybrane filtry mogą być stosowane łącznie.
 \item[WF-04. Stronicowanie wyników katalogu.] System umożliwia gościowi, czytelnikowi i bibliotekarzowi wybór strony wyników oraz liczby pozycji wyświetlanych na stronie: 50, 100 lub 200. Wyniki są prezentowane w kolejności rosnącej według tytułu.
 \item[WF-05. Wyświetlanie szczegółów pozycji.] System umożliwia gościowi, czytelnikowi i bibliotekarzowi wyświetlenie opisu wybranej pozycji, przypisanych autorów z krajem pochodzenia i rokiem urodzenia, gatunków, listy wydań z ich danymi i dostępnością oraz zbiorczych informacji o egzemplarzach według statusów. Widok publiczny nie ujawnia numerów inwentarzowych ani danych osób wypożyczających.
@@ -168,7 +168,7 @@ Wymagania funkcjonalne określają czynności wykonywane przez użytkowników lu
 \subsubsection{Rejestracja i własne konto}
 
 \begin{description}
-\item[WF-06. Rejestrowanie czytelnika.] System umożliwia wyłącznie bibliotekarzowi utworzenie konta nowego czytelnika po podaniu imienia, nazwiska, adresu e-mail, numeru PESEL, adresu zamieszkania (ulica z numerem, kod pocztowy, miasto), hasła początkowego i opcjonalnego numeru telefonu. System sprawdza poprawność danych, unikalność adresu e-mail i numeru PESEL oraz długość hasła wynoszącą od 8 do 128 znaków. Znormalizowany PESEL musi składać się z dokładnie 11 cyfr, a kod pocztowy mieć polski format \texttt{00-000}; pięć cyfr bez myślnika jest automatycznie uzupełnianych o myślnik. Utworzone konto otrzymuje rolę \texttt{MEMBER} i domyślnie jest aktywne. Gość nie posiada uprawnień do rejestrowania kont.
+\item[WF-06. Rejestrowanie czytelnika.] System umożliwia wyłącznie bibliotekarzowi utworzenie konta nowego czytelnika po podaniu imienia, nazwiska, adresu e-mail, numeru PESEL, adresu zamieszkania (ulica, numer domu lub bloku, opcjonalny numer lokalu, kod pocztowy, miasto), hasła początkowego i opcjonalnego numeru telefonu. System sprawdza poprawność danych, unikalność adresu e-mail i numeru PESEL oraz długość hasła wynoszącą od 8 do 128 znaków. Znormalizowany PESEL musi składać się z dokładnie 11 cyfr, a kod pocztowy mieć polski format \texttt{00-000}; pięć cyfr bez myślnika jest automatycznie uzupełnianych o myślnik. Utworzone konto otrzymuje rolę \texttt{MEMBER} i domyślnie jest aktywne. Gość nie posiada uprawnień do rejestrowania kont.
 \item[WF-07. Logowanie użytkownika.] System umożliwia czytelnikowi i bibliotekarzowi zalogowanie się przy użyciu adresu e-mail i hasła. Po poprawnym uwierzytelnieniu użytkownik uzyskuje dostęp do funkcji odpowiadających jego roli.
 \item[WF-08. Wylogowanie użytkownika.] System umożliwia zalogowanemu czytelnikowi i bibliotekarzowi wylogowanie się z aplikacji. Po zakończeniu sesji dostęp do funkcji chronionych wymaga ponownego uwierzytelnienia.
 \item[WF-09. Przeglądanie własnego konta.] System umożliwia zalogowanemu czytelnikowi i bibliotekarzowi wyświetlenie własnego profilu wraz z adresem, aktywnych wypożyczeń, historii maksymalnie 50 ostatnich zwrotów oraz własnych oczekujących rezerwacji.
@@ -205,7 +205,7 @@ Funkcje zarządzania katalogiem są dostępne wyłącznie dla bibliotekarza. Obe
 \begin{description}
 \item[WF-22. Dodawanie pozycji.] System umożliwia bibliotekarzowi dodanie nowej pozycji po podaniu tytułu oraz opcjonalnie tytułu oryginalnego, opisu, roku powstania, autorów i gatunków; język oryginału wybierany jest ze słownika. System sprawdza poprawność danych, a następnie zapisuje pozycję i jej powiązania. Dodanie pozycji nie tworzy automatycznie wydania.
 \item[WF-23. Edytowanie pozycji.] System umożliwia bibliotekarzowi zmianę danych istniejącej pozycji oraz jej powiązań z autorami i gatunkami. Po sprawdzeniu danych i ograniczeń integralności system zastępuje dotychczasowe przypisania nowymi i zapisuje zmiany.
-\item[WF-24. Dodawanie i edytowanie wydania.] System umożliwia bibliotekarzowi dodanie wydania do istniejącej pozycji lub zmianę jego danych po podaniu EAN, roku wydania, liczby stron, oprawy (twarda lub miękka), języka ze słownika oraz wydawnictwa. System sprawdza unikalność EAN i istnienie kodu języka. Dodanie wydania nie tworzy automatycznie egzemplarza.
+\item[WF-24. Dodawanie i edytowanie wydania.] System umożliwia bibliotekarzowi dodanie wydania do istniejącej pozycji lub zmianę jego danych po podaniu ISBN, roku wydania, liczby stron, typu okładki ze słownika, języka ze słownika oraz wydawnictwa. ISBN musi mieć postać ISBN-13: 13 cyfr z prefiksem 978 lub 979 i poprawną cyfrą kontrolną (myślniki i spacje są usuwane). System sprawdza unikalność ISBN oraz istnienie kodu języka i typu okładki. Dodanie wydania nie tworzy automatycznie egzemplarza.
 \end{description}
 
 \noindent\textbf{Zarządzanie autorami}
@@ -223,7 +223,8 @@ Wydawnictwa są ewidencjonowane jako odrębne rekordy. Każde wydanie jest powi�
 
 \begin{description}
 \item[WF-27. Przypisywanie wydawnictwa do wydania.] System umożliwia bibliotekarzowi wskazanie wydawnictwa podczas dodawania lub edytowania wydania. Na podstawie podanej nazwy system wyszukuje istniejący rekord bez rozróżniania wielkości liter. Jeżeli odpowiednie wydawnictwo nie istnieje, system tworzy nowy rekord i przypisuje go do wydania.
-\item[WF-28. Ewidencja wydawnictw.] System umożliwia bibliotekarzowi przeglądanie i wyszukiwanie wydawnictw wraz z liczbą wydań, dodawanie i edytowanie wydawnictwa (nazwa, opcjonalne: kraj ze słownika, adres, e-mail, strona internetowa) oraz usuwanie wydawnictwa bez wydań. Nazwa musi być unikalna bez rozróżniania wielkości liter, ulica i kod pocztowy wymagają podania miasta, a kod pocztowy wydawnictwa z Polski musi mieć format \texttt{00-000}.
+\item[WF-28. Ewidencja wydawnictw.] System umożliwia bibliotekarzowi przeglądanie i wyszukiwanie wydawnictw wraz z liczbą wydań, dodawanie i edytowanie wydawnictwa (nazwa, opcjonalne: adres z krajem ze słownika, e-mail, strona internetowa) oraz usuwanie wydawnictwa bez wydań. Nazwa musi być unikalna bez rozróżniania wielkości liter. Adres podaje się w całości (ulica, numer domu, opcjonalny numer lokalu, kod pocztowy, miasto, kraj) albo wcale; kod pocztowy adresu w Polsce musi mieć format \texttt{00-000}. Kraj wydawnictwa wynika z jego adresu.
+\item[WF-28a. Słownik typów okładek.] System umożliwia bibliotekarzowi przeglądanie typów okładek wraz z liczbą wydań, dodawanie typu, zmianę jego nazwy oraz usuwanie typu nieprzypisanego do żadnego wydania. Nazwa typu musi być unikalna bez rozróżniania wielkości liter.
 \end{description}
 
 \noindent\textbf{Zarządzanie egzemplarzami}
@@ -268,7 +269,7 @@ Wymagania niefunkcjonalne określają właściwości jakościowe systemu, w szcz
 \subsubsection{Integralność i spójność informacji}
 
 \begin{description}
-\item[WN-04. Integralność danych.] Baza danych zapewnia poprawność kluczy głównych i obcych, wymaganych pól, dziedzin wartości i ograniczeń unikalności. Unikalne są między innymi adres e-mail, PESEL, EAN wydania, numer inwentarzowy egzemplarza oraz nazwy wydawnictw, gatunków, krajów i języków. Termin zwrotu musi być późniejszy od daty wypożyczenia, PESEL musi składać się z 11 cyfr, kody krajów i języków muszą mieć postać kodów ISO, kod pocztowy użytkownika musi mieć polski format, a egzemplarz może posiadać najwyżej jedno aktywne wypożyczenie. Data zamknięcia rezerwacji musi być zgodna z jej statusem.
+\item[WN-04. Integralność danych.] Baza danych zapewnia poprawność kluczy głównych i obcych, wymaganych pól, dziedzin wartości i ograniczeń unikalności. Unikalne są między innymi adres e-mail, PESEL, ISBN wydania, numer inwentarzowy egzemplarza oraz nazwy wydawnictw, gatunków, typów okładek, krajów i języków. Termin zwrotu musi być późniejszy od daty wypożyczenia, PESEL musi składać się z 11 cyfr, kody krajów i języków muszą mieć postać kodów ISO (dwie i trzy litery), ISBN wydania musi składać się z 13 cyfr z prefiksem 978 lub 979, kod pocztowy adresu w Polsce musi mieć polski format, a egzemplarz może posiadać najwyżej jedno aktywne wypożyczenie. Data zamknięcia rezerwacji musi być zgodna z jej statusem.
 \item[WN-05. Spójność operacji wieloetapowych.] Powiązane zapisy podczas rejestrowania wypożyczenia, zwrotu i realizacji rezerwacji są wykonywane transakcyjnie. W przypadku błędu operacja nie zatwierdza części zmian objętych daną transakcją.
 \end{description}
 
@@ -361,17 +362,19 @@ Historia wypożyczeń jest zachowywana i stanowi podstawę ograniczeń usuwania 
 
 \noindent\textbf{Encje i atrybuty biznesowe}
 
-Model domenowy obejmuje jedenaście encji:
+Model domenowy obejmuje trzynaście encji:
 \begin{description}
-\item[Pozycja.] Tytuł (nieunikalny), opcjonalne tytuł oryginalny, opis i rok powstania oraz język oryginału; powiązania z autorami i gatunkami. Grupuje wydania tego samego utworu.
-\item[Wydanie.] EAN (unikalny), rok wydania, język, oprawa i liczba stron; należy do dokładnie jednej pozycji i ma jedno wydawnictwo.
+\item[Pozycja.] Tytuł (nieunikalny), opcjonalne tytuł oryginalny, opis i rok powstania (tekst, bo rok bywa przybliżony: „ok. 1850”, „XIX w.”) oraz język oryginału; powiązania z autorami i gatunkami. Grupuje wydania tego samego utworu.
+\item[Wydanie.] ISBN-13 (unikalny), rok wydania, język, typ okładki i liczba stron; należy do dokładnie jednej pozycji i ma jedno wydawnictwo.
 \item[Egzemplarz.] Sztuka wydania z unikalnym numerem inwentarzowym i stanem technicznym: dostępny, zagubiony lub w konserwacji. Wypożyczenie egzemplarza wynika z encji Wypożyczenie.
 \item[Autor.] Imię i nazwisko nie identyfikują jednoznacznie osoby; opcjonalne kraj pochodzenia i rok urodzenia. Kolejność autora jest atrybutem związku z pozycją.
-\item[Wydawnictwo.] Podmiot identyfikowany unikalną nazwą; opcjonalne kraj, adres, e-mail i strona internetowa.
+\item[Wydawnictwo.] Podmiot identyfikowany unikalną nazwą; opcjonalne adres (wraz z krajem), e-mail i strona internetowa.
+\item[Adres.] Ulica, numer domu lub bloku, opcjonalny numer lokalu, kod pocztowy, miasto i kraj. Wspólna encja dla użytkowników i wydawnictw; każdy właściciel ma własny adres.
+\item[Typ okładki.] Słownik o unikalnej nazwie (np. twarda, miękka, zintegrowana, spiralna), rozszerzalny przez bibliotekarza.
 \item[Gatunek.] Gatunek literacki o unikalnej nazwie, służący klasyfikacji pozycji i opisowi twórczości autorów.
 \item[Kraj.] Słownik identyfikowany dwuliterowym kodem ISO 3166-1, z unikalną nazwą.
-\item[Język.] Słownik identyfikowany dwuliterowym kodem ISO 639-1, z unikalną nazwą.
-\item[Użytkownik.] Imię, nazwisko, unikalne PESEL i e-mail, opcjonalny telefon, adres (ulica z numerem, kod pocztowy, miasto), rola i aktywność. Obie role mogą wypożyczać i rezerwować.
+\item[Język.] Słownik identyfikowany trzyliterowym kodem ISO 639-2 (np. \texttt{pol}, \texttt{cat} dla katalońskiego), z unikalną nazwą.
+\item[Użytkownik.] Imię, nazwisko, unikalne PESEL i e-mail, opcjonalny telefon, wymagany adres w Polsce, rola i aktywność. Obie role mogą wypożyczać i rezerwować.
 \item[Wypożyczenie.] Egzemplarz, odbiorca, data wypożyczenia, termin i opcjonalny zwrot; kolejne wypożyczenia są odrębnymi zdarzeniami.
 \item[Rezerwacja.] Użytkownik, pozycja, data złożenia, opcjonalna data zamknięcia i stan: oczekująca, zrealizowana lub anulowana; bez przydziału wydania ani egzemplarza.
 \end{description}
@@ -385,47 +388,47 @@ Na rysunku~\ref{fig:erd-konceptualny} liczność przy encji oznacza liczbę jej 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth,height=0.85\textheight,
-        keepaspectratio]{rysunki/erd_konceptualny.pdf}
+        keepaspectratio]{rysunki/01_model_konceptualny_FINAL.pdf}
     \caption{Model konceptualny systemu bibliotecznego:
     encje domenowe, atrybuty biznesowe i liczności związków.
     Opracowanie własne.}
     \label{fig:erd-konceptualny}
 \end{figure}
 
-Pozycja ma zero lub wielu autorów, zero lub wiele gatunków, wydań i rezerwacji. Wydanie należy do dokładnie jednej pozycji, ma dokładnie jedno wydawnictwo oraz zero lub wiele egzemplarzy. Wydawnictwo może nie mieć wydań lub mieć ich wiele; autor i gatunek mogą nie mieć pozycji lub mieć ich wiele. Pozycja ma dokładnie jeden język oryginału, a wydanie dokładnie jeden język; język może nie być używany lub być używany wielokrotnie. Autor i wydawnictwo mają najwyżej jeden kraj, a kraj zero lub wielu autorów i wydawnictw. Każde wypożyczenie wskazuje jednego odbiorcę i egzemplarz, każda rezerwacja jednego użytkownika i pozycję; po stronie tych obiektów dopuszcza się zero lub wiele zdarzeń.
+Pozycja ma zero lub wielu autorów, zero lub wiele gatunków, wydań i rezerwacji. Wydanie należy do dokładnie jednej pozycji, ma dokładnie jedno wydawnictwo oraz zero lub wiele egzemplarzy. Wydawnictwo może nie mieć wydań lub mieć ich wiele; autor i gatunek mogą nie mieć pozycji lub mieć ich wiele. Pozycja ma dokładnie jeden język oryginału, a wydanie dokładnie jeden język; język może nie być używany lub być używany wielokrotnie. Autor ma najwyżej jeden kraj, a adres dokładnie jeden; kraj ma zero lub wielu autorów i adresów. Użytkownik ma dokładnie jeden adres, wydawnictwo najwyżej jeden, a adres należy do najwyżej jednego właściciela (związki 1:1). Wydanie ma dokładnie jeden typ okładki, a typ okładki zero lub wiele wydań. Każde wypożyczenie wskazuje jednego odbiorcę i egzemplarz, każda rezerwacja jednego użytkownika i pozycję; po stronie tych obiektów dopuszcza się zero lub wiele zdarzeń.
 
 Autorstwo i klasyfikacja są związkami N:M; osobny związek N:M łączy autora z gatunkami, w których pisze. Pozycja bez przypisanych autorów oznacza autora nieznanego; autor może nie mieć pozycji. Gatunki są opcjonalne po obu stronach, zarówno dla pozycji, jak i dla autora. Wypożyczenia i rezerwacje mają własne dane zdarzeniowe, dlatego stanowią encje.
 
 \noindent\textbf{Reguły biznesowe kształtujące model}
 
-Pozycja może istnieć bez wydań, a wydanie bez egzemplarzy. Historyczne $0..*$ wypożyczeń egzemplarza współistnieje z ograniczeniem najwyżej jednego aktywnego. Brak \texttt{returnedAt} oznacza aktywność i jest jedynym zapisem faktu wypożyczenia; status egzemplarza opisuje wyłącznie zagubienie i konserwację. Egzemplarz można wypożyczyć, gdy ma status dostępny i nie ma aktywnego wypożyczenia. Rezerwacja nie ma bezpośredniego związku z egzemplarzem ani wypożyczeniem; nie występuje relacja 1:1. Warunki limitu, 14 dni, rezerwowania i zachowania historii określają WF-11, WF-16, WF-17, WF-31 oraz punkt~\ref{subsec:zalozenia-ograniczenia}.
+Pozycja może istnieć bez wydań, a wydanie bez egzemplarzy. Historyczne $0..*$ wypożyczeń egzemplarza współistnieje z ograniczeniem najwyżej jednego aktywnego. Brak \texttt{returnedAt} oznacza aktywność i jest jedynym zapisem faktu wypożyczenia; status egzemplarza opisuje wyłącznie zagubienie i konserwację. Egzemplarz można wypożyczyć, gdy ma status dostępny i nie ma aktywnego wypożyczenia. Rezerwacja nie ma bezpośredniego związku z egzemplarzem ani wypożyczeniem. Warunki limitu, 14 dni, rezerwowania i zachowania historii określają WF-11, WF-16, WF-17, WF-31 oraz punkt~\ref{subsec:zalozenia-ograniczenia}.
 
 
 \subsubsection{Model logiczny i normalizacja}
 \label{subsec:model-logiczny}
 
-Model zawiera 17 relacji. Modele \texttt{User}, \texttt{Session}, \texttt{Account}, \texttt{Verification} odpowiadają tabelom pisanym małymi literami; pozostałe nazwy modeli i tabel są identyczne. Relacje pośredniczące \texttt{WorkAuthor}, \texttt{WorkGenre} i \texttt{AuthorGenre} odwzorowują związki N:M.
+Model zawiera 19 relacji. Modele \texttt{User}, \texttt{Session}, \texttt{Account}, \texttt{Verification} odpowiadają tabelom pisanym małymi literami; pozostałe nazwy modeli i tabel są identyczne. Relacje pośredniczące \texttt{WorkAuthor}, \texttt{WorkGenre} i \texttt{AuthorGenre} odwzorowują związki N:M.
 
 \noindent\textbf{Struktura relacyjna i atrybuty}
 
-Rysunek~\ref{fig:erd-logiczny} przedstawia wszystkie 17 relacji wraz z atrybutami, kluczami i licznościami związków. Oznaczenie \texttt{(opc.)} wskazuje atrybut dopuszczający \texttt{NULL}; pozostałe atrybuty są wymagane. Pola nawigacyjne Prisma nie stanowią kolumn bazy. Trzy związki N:M rozbito na relacje \texttt{WorkAuthor} (z atrybutem \texttt{authorOrder}), \texttt{WorkGenre} i \texttt{AuthorGenre} (ze złożonymi kluczami głównymi).
+Rysunek~\ref{fig:erd-logiczny} przedstawia wszystkie 19 relacji wraz z atrybutami, kluczami i licznościami związków. Oznaczenie \texttt{(opc.)} wskazuje atrybut dopuszczający \texttt{NULL}; pozostałe atrybuty są wymagane. Pola nawigacyjne Prisma nie stanowią kolumn bazy. Trzy związki N:M rozbito na relacje \texttt{WorkAuthor} (z atrybutem \texttt{authorOrder}), \texttt{WorkGenre} i \texttt{AuthorGenre} (ze złożonymi kluczami głównymi).
 
-Słowniki \texttt{Country} i \texttt{Language} składają się z kodu i nazwy. \texttt{Work} zawiera \texttt{title}, opcjonalne \texttt{originalTitle}, \texttt{description}, \texttt{originalYear} oraz wymagany \texttt{originalLanguageCode}. \texttt{Edition} zawiera \texttt{workId}, \texttt{ean}, \texttt{pageCount}, \texttt{publicationYear}, \texttt{languageCode}, \texttt{format} i \texttt{publisherId}. \texttt{Author} ma opcjonalne \texttt{countryCode} i \texttt{birthYear}, a \texttt{Publisher} opcjonalne \texttt{countryCode}, \texttt{street}, \texttt{postalCode}, \texttt{city}, \texttt{email} i \texttt{website}. \texttt{User} przechowuje wymagany adres w kolumnach \texttt{street} (ulica z numerem budynku i lokalu), \texttt{postalCode} i \texttt{city}.
+Słowniki \texttt{Country} i \texttt{Language} składają się z kodu i nazwy, a \texttt{CoverType} z \texttt{id} i nazwy. \texttt{Work} zawiera \texttt{title}, opcjonalne \texttt{originalTitle}, \texttt{description}, \texttt{originalYear} (tekst: rok lub jego przybliżenie) oraz wymagany \texttt{originalLanguageCode}. \texttt{Edition} zawiera \texttt{workId}, \texttt{isbn}, \texttt{pageCount}, \texttt{publicationYear}, \texttt{languageCode}, \texttt{coverTypeId} i \texttt{publisherId}. \texttt{Address} zawiera \texttt{street}, \texttt{buildingNumber}, opcjonalne \texttt{apartmentNumber}, \texttt{postalCode}, \texttt{city} i \texttt{countryCode}. \texttt{Author} ma opcjonalne \texttt{countryCode} i \texttt{birthYear}, a \texttt{Publisher} opcjonalne \texttt{addressId}, \texttt{email} i \texttt{website}. \texttt{User} wskazuje wymagany adres przez \texttt{addressId}.
 
 Kolumny \texttt{createdAt}/\texttt{updatedAt} występują tylko tam, gdzie mają znaczenie: w modelach uwierzytelniania (wymaga ich biblioteka), w \texttt{Copy} (\texttt{createdAt} jako data wpisu do inwentarza) i w \texttt{Reservation} (\texttt{createdAt} jako data złożenia oraz opcjonalne \texttt{closedAt} jako data realizacji lub anulowania). Słowniki i relacje katalogowe ich nie mają, a w \texttt{Loan} rolę dat pełnią \texttt{loanedAt}, \texttt{dueAt} i \texttt{returnedAt}.
 
-\texttt{User.\allowbreak name} jest nazwą wyświetlaną, \texttt{emailVerified} stanem potwierdzenia e-maila. \texttt{Account.\allowbreak password} przechowuje skrót hasła, pozostałe tokeny obsługują strukturę biblioteki; nie oznacza to udostępnienia logowania zewnętrznego. \texttt{Verification.\allowbreak identifier} nie jest FK. Dziedziny: \texttt{Role} = \{\texttt{MEMBER}, \texttt{LIBRARIAN}\}; \texttt{CopyStatus} = \{\texttt{AVAILABLE}, \texttt{LOST}, \texttt{MAINTENANCE}\}; \texttt{ReservationStatus} = \{\texttt{PENDING}, \texttt{FULFILLED}, \texttt{CANCELLED}\}; \texttt{BookFormat} = \{\texttt{HARDCOVER}, \texttt{PAPERBACK}\}.
+\texttt{User.\allowbreak name} jest nazwą wyświetlaną, \texttt{emailVerified} stanem potwierdzenia e-maila. \texttt{Account.\allowbreak password} przechowuje skrót hasła, pozostałe tokeny obsługują strukturę biblioteki; nie oznacza to udostępnienia logowania zewnętrznego. \texttt{Verification.\allowbreak identifier} nie jest FK. Dziedziny: \texttt{Role} = \{\texttt{MEMBER}, \texttt{LIBRARIAN}\}; \texttt{CopyStatus} = \{\texttt{AVAILABLE}, \texttt{LOST}, \texttt{MAINTENANCE}\}; \texttt{ReservationStatus} = \{\texttt{PENDING}, \texttt{FULFILLED}, \texttt{CANCELLED}\}. Typ okładki nie jest dziedziną wyliczeniową, lecz słownikiem \texttt{CoverType}, ponieważ zbiór typów okładek jest otwarty.
 
 \noindent\textbf{Klucze i ograniczenia unikalności}
 
 PK --- klucz główny, FK --- obcy, AK --- alternatywny. \texttt{authorOrder} opisuje kolejność autora w pozycji. Nie ma unikalności par \texttt{(workId, authorOrder)}, \texttt{Account(providerId, accountId)}, \texttt{Reservation(workId, userId)}, pola \texttt{Verification.identifier} ani imienia i nazwiska autora.
 
 
-PK to \texttt{id}, z wyjątkiem \texttt{WorkGenre(workId, genreId)}, \texttt{AuthorGenre(authorId, genreId)} oraz naturalnych kluczy słowników \texttt{Country.code} i \texttt{Language.code}. AK: \texttt{User.email}, osobno \texttt{User.pesel}, \texttt{Session.token}, \texttt{Publisher.name}, \texttt{Genre.name}, \texttt{Country.name}, \texttt{Language.name}, \texttt{Edition.ean}, \texttt{Copy.inventoryNo} oraz \texttt{WorkAuthor(workId, authorId)}. Pozostałe relacje nie mają dodatkowych AK.
+PK to \texttt{id}, z wyjątkiem \texttt{WorkGenre(workId, genreId)}, \texttt{AuthorGenre(authorId, genreId)} oraz naturalnych kluczy słowników \texttt{Country.code} i \texttt{Language.code}. AK: \texttt{User.email}, osobno \texttt{User.pesel}, \texttt{User.addressId}, \texttt{Session.token}, \texttt{Publisher.name}, \texttt{Publisher.addressId}, \texttt{Genre.name}, \texttt{CoverType.name}, \texttt{Country.name}, \texttt{Language.name}, \texttt{Edition.isbn}, \texttt{Copy.inventoryNo} oraz \texttt{WorkAuthor(workId, authorId)}. Unikalność \texttt{addressId} realizuje związki 1:1 z adresem. Pozostałe relacje nie mają dodatkowych AK.
 
 \noindent\textbf{Związki i opcjonalność uczestnictwa}
 
-Komplet 19 FK przedstawia tabela~\ref{tab:fk-logiczne}. Poza \texttt{Author.countryCode} i \texttt{Publisher.countryCode} każdy jest wymagany: dziecko ma jednego rodzica, rodzic zero lub wiele dzieci. FK do słowników wskazują \texttt{code}, pozostałe \texttt{id}; opcjonalny kraj daje liczność $0..1:0..*$. Nie występują związki 1:1; użytkownik może mieć wiele sesji i kont dostawców. \texttt{Verification} nie ma FK. Pozycja może nie mieć przypisań autorów, co oznacza autora nieznanego. Częściowa unikalność aktywnych wypożyczeń nie czyni \texttt{Loan.copyId} kluczem całej historii.
+Komplet 22 FK przedstawia tabela~\ref{tab:fk-logiczne}. Poza \texttt{Author.countryCode} i \texttt{Publisher.addressId} każdy jest wymagany: dziecko ma jednego rodzica, rodzic zero lub wiele dzieci. FK do słowników krajów i języków wskazują \texttt{code}, pozostałe \texttt{id}; opcjonalny kraj autora daje liczność $0..1:0..*$. Jedyne związki 1:1 łączą adres z użytkownikiem ($1:0..1$) i wydawnictwem ($0..1:0..1$) dzięki unikalnemu \texttt{addressId}; użytkownik może mieć wiele sesji i kont dostawców. \texttt{Verification} nie ma FK. Pozycja może nie mieć przypisań autorów, co oznacza autora nieznanego. Częściowa unikalność aktywnych wypożyczeń nie czyni \texttt{Loan.copyId} kluczem całej historii.
 
 \begin{table}[htbp]
 \centering
@@ -440,7 +443,9 @@ Komplet 19 FK przedstawia tabela~\ref{tab:fk-logiczne}. Poza \texttt{Author.coun
 \texttt{Session} & \texttt{userId} & \texttt{User.id} & $1:0..*$ \\
 \texttt{Account} & \texttt{userId} & \texttt{User.id} & $1:0..*$ \\
 \texttt{Author} & \texttt{countryCode} & \texttt{Country.code} & $0..1:0..*$ \\
-\texttt{Publisher} & \texttt{countryCode} & \texttt{Country.code} & $0..1:0..*$ \\
+\texttt{Address} & \texttt{countryCode} & \texttt{Country.code} & $1:0..*$ \\
+\texttt{User} & \texttt{addressId} & \texttt{Address.id} & $1:0..1$ \\
+\texttt{Publisher} & \texttt{addressId} & \texttt{Address.id} & $0..1:0..1$ \\
 \texttt{Work} & \texttt{originalLanguageCode} & \texttt{Language.code} & $1:0..*$ \\
 \texttt{WorkAuthor} & \texttt{workId} & \texttt{Work.id} & $1:0..*$ \\
 \texttt{WorkAuthor} & \texttt{authorId} & \texttt{Author.id} & $1:0..*$ \\
@@ -451,6 +456,7 @@ Komplet 19 FK przedstawia tabela~\ref{tab:fk-logiczne}. Poza \texttt{Author.coun
 \texttt{Edition} & \texttt{workId} & \texttt{Work.id} & $1:0..*$ \\
 \texttt{Edition} & \texttt{publisherId} & \texttt{Publisher.id} & $1:0..*$ \\
 \texttt{Edition} & \texttt{languageCode} & \texttt{Language.code} & $1:0..*$ \\
+\texttt{Edition} & \texttt{coverTypeId} & \texttt{CoverType.id} & $1:0..*$ \\
 \texttt{Copy} & \texttt{editionId} & \texttt{Edition.id} & $1:0..*$ \\
 \texttt{Loan} & \texttt{copyId} & \texttt{Copy.id} & $1:0..*$ \\
 \texttt{Loan} & \texttt{userId} & \texttt{User.id} & $1:0..*$ \\
@@ -463,8 +469,8 @@ Komplet 19 FK przedstawia tabela~\ref{tab:fk-logiczne}. Poza \texttt{Author.coun
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth,height=0.67\textheight,
-        keepaspectratio]{rysunki/erd_logiczny.pdf}
-    \caption{Model logiczny bazy danych: komplet 17 relacji, atrybuty,
+        keepaspectratio]{rysunki/02_model_logiczny_FINAL.pdf}
+    \caption{Model logiczny bazy danych: komplet 19 relacji, atrybuty,
     klucze główne, obce i alternatywne oraz liczności związków.
     Opracowanie własne.}
     \label{fig:erd-logiczny}
@@ -474,7 +480,7 @@ Rysunek~\ref{fig:erd-logiczny} przedstawia strukturę niezależną od konkretneg
 
 \noindent\textbf{Zależności funkcyjne}
 
-Każdy PK i AK wyznacza cały rekord, m.in. \texttt{Edition.ean}, \texttt{Copy.inventoryNo}, osobno \texttt{User.email} i \texttt{User.pesel}, \texttt{Session.token}. W słownikach kod i nazwa wyznaczają się wzajemnie ($\texttt{code} \leftrightarrow \texttt{name}$). W \texttt{WorkAuthor} para $(\texttt{workId},\texttt{authorId})$ wyznacza \texttt{id} i \texttt{authorOrder}; samo \texttt{Session.userId} nie wyznacza sesji.
+Każdy PK i AK wyznacza cały rekord, m.in. \texttt{Edition.isbn}, \texttt{Copy.inventoryNo}, osobno \texttt{User.email}, \texttt{User.pesel} i \texttt{User.addressId}, \texttt{Session.token}. W słownikach kod i nazwa wyznaczają się wzajemnie ($\texttt{code} \leftrightarrow \texttt{name}$). W \texttt{WorkAuthor} para $(\texttt{workId},\texttt{authorId})$ wyznacza \texttt{id} i \texttt{authorOrder}; samo \texttt{Session.userId} nie wyznacza sesji.
 
 \noindent\textbf{Pierwsza postać normalna (1NF)}
 
@@ -486,9 +492,9 @@ Nie występują zależności częściowe od kluczy kandydujących. \texttt{WorkG
 
 \noindent\textbf{Trzecia postać normalna (3NF)}
 
-Opis utworu pozostaje w \texttt{Work}, publikacji w \texttt{Edition}, wydawnictwa w \texttt{Publisher}, autora i gatunku w ich tabelach, a profil użytkownika w \texttt{User}. Relacje zależne przechowują FK zamiast powielać te dane, eliminując typowe zależności przechodnie; w szczególności tytuł i autorzy nie są powtarzani w każdym wydaniu.
+Opis utworu pozostaje w \texttt{Work}, publikacji w \texttt{Edition}, wydawnictwa w \texttt{Publisher}, autora i gatunku w ich tabelach, adres w \texttt{Address}, a profil użytkownika w \texttt{User}. Relacje zależne przechowują FK zamiast powielać te dane, eliminując typowe zależności przechodnie; w szczególności tytuł i autorzy nie są powtarzani w każdym wydaniu.
 
-Nazwy krajów i języków nie są przechowywane w \texttt{Author}, \texttt{Publisher}, \texttt{Work} i \texttt{Edition}; tabele te zawierają wyłącznie kody (FK), a nazwa zależy tylko od kodu w słowniku. Usuwa to zależność przechodnią $\texttt{id} \to \texttt{kod} \to \texttt{nazwa}$ i niespójne warianty zapisu (np. \emph{angielski} i \emph{ang.}). Kod pocztowy adresu nie wyznacza jednoznacznie miasta (jeden kod może obejmować kilka miejscowości), dlatego adres przechowywany w trzech kolumnach nie narusza 3NF.
+Nazwy krajów, języków i typów okładek nie są przechowywane w \texttt{Author}, \texttt{Address}, \texttt{Work} i \texttt{Edition}; tabele te zawierają wyłącznie klucze (FK), a nazwa zależy tylko od klucza w słowniku. Usuwa to zależność przechodnią $\texttt{id} \to \texttt{kod} \to \texttt{nazwa}$ i niespójne warianty zapisu (np. \emph{angielski} i \emph{ang.}, \emph{twarda} i \emph{hardcover}). Adres jest rozbity na atomowe kolumny (ulica, numer budynku, numer lokalu, kod, miasto, kraj), co spełnia 1NF i pozwala wyszukiwać oraz walidować każdą część osobno. Kod pocztowy nie wyznacza jednoznacznie miasta (jeden kod może obejmować kilka miejscowości), dlatego nie powstaje zależność przechodnia. Wspólna tabela \texttt{Address} usuwa powielenie tej samej struktury w \texttt{User} i \texttt{Publisher}.
 
 
 Rzeczywiste odstępstwo stanowi \texttt{User.name}, wyliczane z \texttt{firstName} i \texttt{lastName}. Przy tej semantyce para imię--nazwisko wyznacza niekluczowe \texttt{name}, choć nie jest nadkluczem. Redundancja służy Better Auth i prezentacji; profil zapisuje składniki i wynik razem. Jest to reguła aplikacji, nie ograniczenie schematu.
@@ -500,10 +506,10 @@ Fakt wypożyczenia egzemplarza jest zapisany wyłącznie w \texttt{Loan} (\textt
 
 Model fizyczny odwzorowuje relacje na rzeczywiste struktury PostgreSQL.
 Schemat \texttt{prisma/schema.prisma} definiuje tabele, kolumny, typy danych,
-klucze i indeksy, a \texttt{prisma/sql/constraints.sql} uzupełnia go o dwanaście
+klucze i indeksy, a \texttt{prisma/sql/constraints.sql} uzupełnia go o trzynaście
 ograniczeń \texttt{CHECK}, częściowy indeks unikalny oraz dwa wyzwalacze.
 Rysunek~\ref{fig:model-fizyczny} przedstawia \textbf{jeden kompletny model
-fizyczny} obejmujący wszystkie 17 tabel, w tym struktury biblioteczne
+fizyczny} obejmujący wszystkie 19 tabel, w tym struktury biblioteczne
 oraz tabele użytkowników i uwierzytelniania.
 Diagram zawiera rzeczywiste typy PostgreSQL, oznaczenia kluczy,
 opcjonalność kolumn i wybrane mechanizmy integralności.
@@ -512,8 +518,8 @@ opcjonalność kolumn i wybrane mechanizmy integralności.
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth,height=0.70\textheight,
-        keepaspectratio]{rysunki/model_fizyczny.pdf}
-    \caption{Model fizyczny bazy danych PostgreSQL: komplet 17 tabel,
+        keepaspectratio]{rysunki/03_model_fizyczny_FINAL.pdf}
+    \caption{Model fizyczny bazy danych PostgreSQL: komplet 19 tabel,
     rzeczywiste kolumny i typy danych, klucze oraz najważniejsze
     ograniczenia i indeksy. Opracowanie własne.}
     \label{fig:model-fizyczny}
@@ -524,27 +530,58 @@ opcjonalność kolumn i wybrane mechanizmy integralności.
 Nazwy tabel i kolumn przedstawia rysunek~\ref{fig:model-fizyczny}; nazwy kolumn odpowiadają polom skalarnym Prisma. SQL używa cudzysłowów, np. \texttt{"Edition"}, aby zachować wielkość liter. Bez adnotacji \texttt{@db.*} obowiązuje domyślne mapowanie konektora PostgreSQL.~\cite{prisma-postgresql}
 
 
-Mapowanie Prisma--PostgreSQL: \texttt{String} $\to$ \texttt{text} (ID, tytuły, opisy, kody krajów i języków, EAN, PESEL, e-mail, adresy, strony www i poświadczenia), \texttt{Int} $\to$ \texttt{integer} (liczba stron, lata, kolejność autora), \texttt{Boolean} $\to$ \texttt{boolean} (aktywność, potwierdzenie e-maila), \texttt{DateTime} $\to$ \texttt{timestamp(3)} bez strefy. Typy \texttt{Role}, \texttt{CopyStatus}, \texttt{ReservationStatus}, \texttt{BookFormat} są PostgreSQL ENUM o wartościach z punktu~\ref{subsec:model-logiczny}.
+Typy SQL kolumn domenowych przedstawia tabela~\ref{tab:typy-fizyczne}. Długości odpowiadają naturze danych: ISBN-13 ma zawsze 13 cyfr, kod języka ISO 639-2 trzy litery (np. \texttt{cat} --- kataloński), kod kraju ISO 3166-1 dwie litery, a PESEL 11 cyfr. Rok powstania pozycji jest typu \texttt{varchar}, a nie \texttt{integer}, ponieważ dopuszcza wartości przybliżone (\emph{ok.~1850}, \emph{XIX~w.}); rok wydania i rok urodzenia autora pozostają liczbami. Pozostałe typy: \texttt{integer} (liczba stron, lata, kolejność autora), \texttt{boolean} (aktywność, potwierdzenie e-maila), \texttt{timestamp(3)} bez strefy (daty zdarzeń), a identyfikatory i pola uwierzytelniania --- \texttt{text}. Typy \texttt{Role}, \texttt{CopyStatus}, \texttt{ReservationStatus} są PostgreSQL ENUM o wartościach z punktu~\ref{subsec:model-logiczny}; typ okładki jest kluczem obcym do słownika \texttt{CoverType}.
 
-\texttt{text} nie narzuca długości ani nie staje się typem UUID; \texttt{integer} nie wymusza dodatniości i zakresu roku. \texttt{timestamp(3)} ma precyzję milisekund, bez strefy. ENUM ogranicza wartości, nie przejścia stanów. Limity formularzy nie są ograniczeniami kolumn.
+\begin{table}[htbp]
+\centering
+\caption{Typy SQL wybranych kolumn domenowych. Opracowanie własne.}
+\label{tab:typy-fizyczne}
+\normalsize
+\begin{tabular}{@{}p{0.42\linewidth}p{0.20\linewidth}p{0.30\linewidth}@{}}
+\toprule
+\textbf{Kolumny} & \textbf{Typ SQL} & \textbf{Uzasadnienie} \\
+\midrule
+\texttt{Edition.isbn} & \texttt{varchar(13)} & ISBN-13 \\
+\texttt{Language.code}, \texttt{*.languageCode} & \texttt{char(3)} & ISO 639-2 \\
+\texttt{Country.code}, \texttt{*.countryCode} & \texttt{char(2)} & ISO 3166-1 alpha-2 \\
+\texttt{User.pesel} & \texttt{char(11)} & 11 cyfr \\
+\texttt{Work.originalYear} & \texttt{varchar(30)} & rok lub przybliżenie \\
+\texttt{Work.title}, \texttt{originalTitle} & \texttt{varchar(500)} & \\
+\texttt{Work.description} & \texttt{varchar(5000)} & \\
+\texttt{Address.street} & \texttt{varchar(200)} & \\
+\texttt{Address.buildingNumber}, \texttt{apartmentNumber} & \texttt{varchar(10)} & np. \texttt{12A}, \texttt{4} \\
+\texttt{Address.postalCode} & \texttt{varchar(20)} & także kody zagraniczne \\
+\texttt{Address.city} & \texttt{varchar(100)} & \\
+\texttt{Publisher.name}, \texttt{email} & \texttt{varchar(200)} & \\
+\texttt{Publisher.website} & \texttt{varchar(300)} & \\
+\texttt{User.firstName}, \texttt{lastName}, \texttt{Author.firstName}, \texttt{lastName} & \texttt{varchar(100)} & \\
+\texttt{User.phone} & \texttt{varchar(32)} & \\
+\texttt{Genre.name}, \texttt{Country.name}, \texttt{Language.name} & \texttt{varchar(100)} & \\
+\texttt{CoverType.name} & \texttt{varchar(50)} & \\
+\texttt{Copy.inventoryNo} & \texttt{varchar(64)} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+W schemacie Prisma kolumny tekstowe są zadeklarowane jako \texttt{String} bez adnotacji \texttt{@db.*}, więc konektor tworzy je jako \texttt{text}~\cite{prisma-postgresql}; długości i formaty z tabeli~\ref{tab:typy-fizyczne} wymuszają ograniczenia \texttt{CHECK} opisane niżej (dla kodów, ISBN, PESEL i roku powstania) oraz walidacja danych wejściowych aplikacji. \texttt{timestamp(3)} ma precyzję milisekund, bez strefy. ENUM ogranicza wartości, nie przejścia stanów.
 
 \noindent\textbf{Opcjonalność i wartości domyślne}
 
 Pola oznaczone jako \texttt{(opc.)} w modelu logicznym dopuszczają \texttt{NULL}; pozostałe, w tym wszystkie FK, są \texttt{NOT NULL}, co nie wyklucza pustego tekstu. Wartości domyślne SQL należy odróżnić od działań ORM.~\cite{prisma-schema}
 
 
-PostgreSQL realizuje \texttt{now()} i stałe domyślne: \texttt{emailVerified = false}, \texttt{isActive = true}, \texttt{role = MEMBER}, \texttt{Copy.status = AVAILABLE}, \texttt{Reservation.status = PENDING}, \texttt{Edition.format = PAPERBACK}. Prisma realizuje \texttt{cuid()} i \texttt{@updatedAt}; nie są to funkcja SQL \texttt{DEFAULT cuid()} ani wyzwalacz aktualizacji dla dowolnego SQL.
+PostgreSQL realizuje \texttt{now()} i stałe domyślne: \texttt{emailVerified = false}, \texttt{isActive = true}, \texttt{role = MEMBER}, \texttt{Copy.status = AVAILABLE} i \texttt{Reservation.status = PENDING}. Prisma realizuje \texttt{cuid()} i \texttt{@updatedAt}; nie są to funkcja SQL \texttt{DEFAULT cuid()} ani wyzwalacz aktualizacji dla dowolnego SQL.
 
-\texttt{cuid()} dotyczy dziewięciu domenowych pól \texttt{id}; czterem modelom uwierzytelniania ID dostarcza biblioteka lub kod, \texttt{WorkGenre} i \texttt{AuthorGenre} mają PK złożony, a słowniki --- naturalny kod ISO. \texttt{now()} występuje we wszystkich \texttt{createdAt}, w \texttt{Loan.loanedAt} i w \texttt{User.updatedAt}/\texttt{Verification.updatedAt}. Pozostałe \texttt{updatedAt} (\texttt{Session}, \texttt{Account}) mają tylko mechanizm ORM; bezpośredni SQL musi go uwzględnić. \texttt{Reservation.closedAt} ustawia aplikacja przy zmianie statusu na zrealizowany lub anulowany. Termin \texttt{dueAt} oblicza aplikacja, bez SQL dodającego 14 dni.
+\texttt{cuid()} dotyczy jedenastu domenowych pól \texttt{id}; czterem modelom uwierzytelniania ID dostarcza biblioteka lub kod, \texttt{WorkGenre} i \texttt{AuthorGenre} mają PK złożony, a słowniki --- naturalny kod ISO. \texttt{now()} występuje we wszystkich \texttt{createdAt}, w \texttt{Loan.loanedAt} i w \texttt{User.updatedAt}/\texttt{Verification.updatedAt}. Pozostałe \texttt{updatedAt} (\texttt{Session}, \texttt{Account}) mają tylko mechanizm ORM; bezpośredni SQL musi go uwzględnić. \texttt{Reservation.closedAt} ustawia aplikacja przy zmianie statusu na zrealizowany lub anulowany. Termin \texttt{dueAt} oblicza aplikacja, bez SQL dodającego 14 dni.
 
 \noindent\textbf{Klucze i ograniczenia integralności}
 
-Schemat zawiera 17 PK, 19 FK i dziesięć dodatkowych deklaracji unikalności (punkt~\ref{subsec:model-logiczny}). Unikalność może być odwzorowana jako samodzielny indeks, niekoniecznie wpis typu \texttt{UNIQUE} w katalogu ograniczeń.
+Schemat zawiera 19 PK, 22 FK i trzynaście dodatkowych deklaracji unikalności (punkt~\ref{subsec:model-logiczny}). Unikalność może być odwzorowana jako samodzielny indeks, niekoniecznie wpis typu \texttt{UNIQUE} w katalogu ograniczeń.
 
 
-PK, FK, wymagane kolumny i unikalność wynikają ze schematu Prisma. Dodatkowy SQL definiuje dwanaście \texttt{CHECK} opisanych poniżej oraz częściową unikalność aktywnego wypożyczenia egzemplarza.
+PK, FK, wymagane kolumny i unikalność wynikają ze schematu Prisma. Dodatkowy SQL definiuje trzynaście \texttt{CHECK} opisanych poniżej oraz częściową unikalność aktywnego wypożyczenia egzemplarza.
 
-\texttt{loan\_due\_after\_loaned} wymaga, aby \verb|"dueAt" > "loanedAt"|; warunek nie narzuca dokładnie 14 dni ani daty faktycznego zwrotu.\par\noindent\texttt{user\_pesel\_format} wymaga 11 cyfr zgodnie z wyrażeniem \verb|^[0-9]{11}$|; nie sprawdza sumy kontrolnej i daty urodzenia. Unikalność PESEL jest osobną regułą.\par\noindent\texttt{country\_code\_format} (\verb|^[A-Z]{2}$|) i \texttt{language\_code\_format} (\verb|^[a-z]{2}$|) wymuszają postać kodów ISO 3166-1 i ISO 639-1, bez sprawdzania ich istnienia w normie.\par\noindent\texttt{author\_birth\_year\_range} ogranicza \texttt{birthYear} do przedziału $-3000$--2100, tak samo jak walidacja roku powstania pozycji.\par\noindent\texttt{publisher\_email\_format} wymaga postaci \texttt{x@y.z} bez białych znaków, a \texttt{publisher\_website\_format} prefiksu \texttt{http://} lub \texttt{https://}; oba dopuszczają \texttt{NULL}.\par\noindent\texttt{user\_postal\_code\_format} wymaga polskiego kodu pocztowego \verb|^[0-9]{2}-[0-9]{3}$|. \texttt{publisher\_postal\_code\_format} wymaga tego formatu tylko dla wydawnictw z \texttt{countryCode = 'PL'}, ponieważ zagraniczne kody mają inną postać. \texttt{publisher\_address\_needs\_city} --- \verb|("street" IS NULL AND "postalCode" IS NULL) OR "city" IS NOT NULL| --- nie dopuszcza ulicy ani kodu bez miasta.\par\noindent\texttt{reservation\_closed\_at\_matches\_status} --- \verb|("status" = 'PENDING') = ("closedAt" IS NULL)| --- oznacza, że rezerwacja oczekująca nie ma daty zamknięcia, a zrealizowana lub anulowana musi ją mieć. \texttt{reservation\_closed\_after\_created} wymaga, aby \texttt{closedAt} nie poprzedzało \texttt{createdAt}.
+\texttt{loan\_due\_after\_loaned} wymaga, aby \verb|"dueAt" > "loanedAt"|; warunek nie narzuca dokładnie 14 dni ani daty faktycznego zwrotu.\par\noindent\texttt{user\_pesel\_format} wymaga 11 cyfr zgodnie z wyrażeniem \verb|^[0-9]{11}$|; nie sprawdza sumy kontrolnej i daty urodzenia. Unikalność PESEL jest osobną regułą.\par\noindent\texttt{country\_code\_format} (\verb|^[A-Z]{2}$|) i \texttt{language\_code\_format} (\verb|^[a-z]{3}$|) wymuszają postać kodów ISO 3166-1 i ISO 639-2, bez sprawdzania ich istnienia w normie.\par\noindent\texttt{edition\_isbn\_format} wymaga postaci ISBN-13: 13 cyfr z prefiksem 978 lub 979 (\verb|^97[89][0-9]{10}$|); cyfrę kontrolną sprawdza aplikacja. \texttt{work\_original\_year\_format} dopuszcza \texttt{NULL} albo niepusty tekst o długości najwyżej 30 znaków.\par\noindent\texttt{author\_birth\_year\_range} ogranicza \texttt{birthYear} do przedziału $-3000$--2100.\par\noindent\texttt{publisher\_email\_format} wymaga postaci \texttt{x@y.z} bez białych znaków, a \texttt{publisher\_website\_format} prefiksu \texttt{http://} lub \texttt{https://}; oba dopuszczają \texttt{NULL}.\par\noindent\texttt{address\_postal\_code\_format} --- \verb|"countryCode" <> 'PL' OR "postalCode" ~ '^[0-9]{2}-[0-9]{3}$'| --- wymaga polskiego kodu pocztowego dla adresów w Polsce, ponieważ zagraniczne kody mają inną postać; adresy użytkowników aplikacja zapisuje zawsze z krajem \texttt{PL}. \texttt{address\_parts\_not\_blank} nie dopuszcza pustej ulicy, numeru budynku, kodu ani miasta, a numer lokalu musi być \texttt{NULL} albo niepusty.\par\noindent\texttt{reservation\_closed\_at\_matches\_status} --- \verb|("status" = 'PENDING') = ("closedAt" IS NULL)| --- oznacza, że rezerwacja oczekująca nie ma daty zamknięcia, a zrealizowana lub anulowana musi ją mieć. \texttt{reservation\_closed\_after\_created} wymaga, aby \texttt{closedAt} nie poprzedzało \texttt{createdAt}.
 
 \noindent\textbf{Integralność referencyjna}
 
@@ -586,7 +623,13 @@ Tabela~\ref{tab:usuwanie-fizyczne} opisuje skutek usunięcia rodzica. FK nie wym
 \texttt{Publisher}: \texttt{Edition}
 & \texttt{RESTRICT} & Domyślna reguła Prisma dla wymaganej relacji \\
 
-\texttt{Country}: \texttt{Author}, \texttt{Publisher}
+\texttt{Country}: \texttt{Author}, \texttt{Address}
+& \texttt{RESTRICT} & Jawnie w schemacie \\
+
+\texttt{Address}: \texttt{User}, \texttt{Publisher}
+& \texttt{RESTRICT} & Jawnie w schemacie \\
+
+\texttt{CoverType}: \texttt{Edition}
 & \texttt{RESTRICT} & Jawnie w schemacie \\
 
 \texttt{Language}: \texttt{Work}, \texttt{Edition}
@@ -597,7 +640,7 @@ Tabela~\ref{tab:usuwanie-fizyczne} opisuje skutek usunięcia rodzica. FK nie wym
 
 \noindent\textbf{Indeksy i ich przeznaczenie}
 
-Tabela~\ref{tab:indeksy-fizyczne} zawiera 17 jawnych indeksów nieunikalnych, domyślnie B-tree. Złożony AK \texttt{WorkAuthor} i PK \texttt{WorkGenre} zaczynają się od \texttt{workId}, a PK \texttt{AuthorGenre} od \texttt{authorId}; osobne indeksy obsługują drugi kierunek relacji. Indeksy rezerwacji nie są unikalne.
+Tabela~\ref{tab:indeksy-fizyczne} zawiera 18 jawnych indeksów nieunikalnych, domyślnie B-tree. Złożony AK \texttt{WorkAuthor} i PK \texttt{WorkGenre} zaczynają się od \texttt{workId}, a PK \texttt{AuthorGenre} od \texttt{authorId}; osobne indeksy obsługują drugi kierunek relacji. Indeksy rezerwacji nie są unikalne.
 
 \begin{table}[htbp]
 \centering
@@ -611,13 +654,14 @@ Tabela~\ref{tab:indeksy-fizyczne} zawiera 17 jawnych indeksów nieunikalnych, do
 \texttt{Work} & \texttt{title} & Dostęp i porządkowanie według tytułu \\
 \texttt{Work} & \texttt{originalLanguageCode} & Pozycje w danym języku oryginału \\
 \texttt{Author} & \texttt{countryCode} & Filtr kraju pochodzenia autora \\
-\texttt{Publisher} & \texttt{countryCode} & Wydawnictwa z danego kraju \\
+\texttt{Address} & \texttt{countryCode} & Adresy (wydawnictwa) z danego kraju \\
 \texttt{WorkAuthor} & \texttt{authorId} & Wyszukiwanie przypisań autora \\
 \texttt{WorkGenre} & \texttt{genreId} & Wyszukiwanie przypisań gatunku \\
 \texttt{AuthorGenre} & \texttt{genreId} & Autorzy piszący w danym gatunku \\
 \texttt{Edition} & \texttt{workId} & Wyszukiwanie wydań pozycji \\
 \texttt{Edition} & \texttt{publisherId} & Wyszukiwanie wydań wydawnictwa i łączenie tabel \\
 \texttt{Edition} & \texttt{languageCode} & Filtr języka wydania \\
+\texttt{Edition} & \texttt{coverTypeId} & Liczba wydań danego typu okładki \\
 \texttt{Copy} & \texttt{editionId} & Wyszukiwanie egzemplarzy wydania \\
 \texttt{Copy} & \texttt{status} & Filtrowanie według statusu \\
 \texttt{Loan} & \texttt{userId} & Wypożyczenia użytkownika \\
@@ -635,7 +679,7 @@ Sam FK nie tworzy indeksu kolumny odwołującej się.~\cite{postgres-constraints
 
 \texttt{loan\_one\_active\_per\_copy} definiuje unikalność \texttt{Loan(copyId)} wyłącznie przy \texttt{returnedAt IS NULL}. Chroni również przed równoczesnym wypożyczeniem tej samej sztuki, zachowując wiele rekordów historycznych.~\cite{postgres-partial} Pełny indeks \texttt{Loan.copyId} służy także historii. Żaden z nich nie chroni limitu pięciu wypożyczeń ani unikalności oczekujących rezerwacji użytkownika.
 
-Bilans definicji: 17 indeksów PK, dziesięć dodatkowych unikalnych, 17 nieunikalnych i jeden częściowy unikalny --- łącznie 45 przy standardowym odwzorowaniu.
+Bilans definicji: 19 indeksów PK, trzynaście dodatkowych unikalnych, 18 nieunikalnych i jeden częściowy unikalny --- łącznie 51 przy standardowym odwzorowaniu.
 
 \noindent\textbf{Zastosowanie dodatkowych definicji SQL}
 
@@ -696,7 +740,7 @@ wydawnictwa oraz aktualizacja danych wydania \\
 \end{tabular}
 \end{table}
 
-Rozpoznanie odbiorcy po e-mailu i egzemplarza po numerze oraz wstępne sprawdzenie konfliktu EAN poprzedzają odpowiednie transakcje; ostatecznie unikalność chroni baza. Wspólne \texttt{createLoanForCopy} obsługuje zwykłe wypożyczenie i realizację rezerwacji. Ani wypożyczenie, ani zwrot nie modyfikują tabeli \texttt{Copy}.
+Rozpoznanie odbiorcy po e-mailu i egzemplarza po numerze oraz wstępne sprawdzenie konfliktu ISBN poprzedzają odpowiednie transakcje; ostatecznie unikalność chroni baza. Wspólne \texttt{createLoanForCopy} obsługuje zwykłe wypożyczenie i realizację rezerwacji. Ani wypożyczenie, ani zwrot nie modyfikują tabeli \texttt{Copy}.
 
 \noindent\textbf{Zapytania katalogowe i obsługa rezerwacji}
 
@@ -780,7 +824,7 @@ Nawigację zapewnia wspólny nagłówek z odnośnikiem do katalogu. Gość widzi
 
 Strona \texttt{/} umożliwia wyszukiwanie, łączenie filtrów, czyszczenie kryteriów i wybór wielkości strony wyników zgodnie z wymaganiami WF-01--WF-04. Parametry wyszukiwania i stronicowania są przechowywane w adresie URL. Karty pozycji prezentują tytuł, autorów, rok powstania, liczbę wydań oraz liczby dostępnych i wszystkich egzemplarzy, a przejście do \texttt{/books/[id]} otwiera szczegóły pozycji.
 
-Widok szczegółów przedstawia opis pozycji wraz z tytułem oryginalnym, autorów z krajem pochodzenia i rokiem urodzenia, gatunki, tabelę wydań (rok, wydawnictwo z miastem, krajem i odnośnikiem do strony, język, oprawa, liczba stron, EAN, dostępne egzemplarze) oraz zbiorczą dostępność. Zalogowany użytkownik może w nim złożyć lub anulować rezerwację, jeżeli pozwalają na to reguły biznesowe. Gość jest kierowany do logowania przed skorzystaniem z funkcji wymagających sesji.
+Widok szczegółów przedstawia opis pozycji wraz z tytułem oryginalnym, autorów z krajem pochodzenia i rokiem urodzenia, gatunki, tabelę wydań (rok, wydawnictwo z miastem, krajem i odnośnikiem do strony, język, typ okładki, liczba stron, ISBN, dostępne egzemplarze) oraz zbiorczą dostępność. Zalogowany użytkownik może w nim złożyć lub anulować rezerwację, jeżeli pozwalają na to reguły biznesowe. Gość jest kierowany do logowania przed skorzystaniem z funkcji wymagających sesji.
 
 \noindent\textbf{Logowanie i własne konto}
 
@@ -830,7 +874,7 @@ Poniżej opisano wybrane procedury odpowiadające wymaganiom z rozdziału~\ref{s
 
 \noindent\textbf{Wyszukiwanie i filtrowanie katalogu}
 
-Procedura \texttt{work.filterOptions} pobiera listy autorów, wydawnictw i gatunków oraz słowniki krajów i języków potrzebne do budowy filtrów. Procedura \texttt{work.list} przekazuje frazę, filtry, warunek dostępności i parametry stronicowania do funkcji \texttt{buildWorkWhere}. Dopasowania tekstowe i ewentualny rok są łączone operatorem \texttt{OR}, a dodatkowe filtry operatorem \texttt{AND}. Warunki dotyczące wydań (EAN, wydawnictwo, rok wydania, język) oraz dostępność są sprawdzane przez zagnieżdżony warunek na relacji \texttt{editions}. Procedura \texttt{work.byId} zwraca pozycję wraz z wydaniami lub błąd \texttt{NOT\_FOUND}.
+Procedura \texttt{work.filterOptions} pobiera listy autorów, wydawnictw i gatunków oraz słowniki krajów i języków potrzebne do budowy filtrów. Procedura \texttt{work.list} przekazuje frazę, filtry, warunek dostępności i parametry stronicowania do funkcji \texttt{buildWorkWhere}. Dopasowania tekstowe i ewentualny rok (dokładny dla roku wydania, częściowy dla tekstowego roku powstania) są łączone operatorem \texttt{OR}, a dodatkowe filtry operatorem \texttt{AND}. Warunki dotyczące wydań (ISBN, wydawnictwo, rok wydania, język) oraz dostępność są sprawdzane przez zagnieżdżony warunek na relacji \texttt{editions}. Procedura \texttt{work.byId} zwraca pozycję wraz z wydaniami lub błąd \texttt{NOT\_FOUND}.
 
 \noindent\textbf{Rezerwowanie pozycji i anulowanie rezerwacji}
 
@@ -850,7 +894,7 @@ Procedura \texttt{librarian.fulfillReservation} w transakcji sprawdza istnienie 
 
 \noindent\textbf{Zarządzanie katalogiem, autorami i wydawnictwami}
 
-Procedury \texttt{librarian.createWork} i \texttt{updateWork} zapisują dane pozycji oraz jej przypisania do autorów i gatunków, a \texttt{createEdition} i \texttt{updateEdition} --- dane wydania wraz z wydawnictwem. Funkcje \texttt{resolveAuthorIds} i \texttt{resolvePublisherId} wyszukują istniejące rekordy bez rozróżniania wielkości liter lub tworzą nowe, a \texttt{assertEanFree} wstępnie kontroluje konflikt EAN. Naruszenie klucza obcego do słownika, czyli nieznany kod kraju lub języka, funkcja \texttt{withDictionaryCheck} zamienia na czytelny błąd \texttt{BAD\_REQUEST}.
+Procedury \texttt{librarian.createWork} i \texttt{updateWork} zapisują dane pozycji oraz jej przypisania do autorów i gatunków, a \texttt{createEdition} i \texttt{updateEdition} --- dane wydania wraz z wydawnictwem. Funkcje \texttt{resolveAuthorIds} i \texttt{resolvePublisherId} wyszukują istniejące rekordy bez rozróżniania wielkości liter lub tworzą nowe, a \texttt{assertIsbnFree} wstępnie kontroluje konflikt ISBN. ISBN jest normalizowany przez \texttt{normalizeIsbn} i sprawdzany przez \texttt{isValidIsbn13} (\texttt{src/lib/isbn.ts}) --- prefiks 978/979 i cyfra kontrolna. Procedury \texttt{listCoverTypes}, \texttt{createCoverType}, \texttt{renameCoverType} i \texttt{deleteCoverType} obsługują słownik typów okładek. Naruszenie klucza obcego do słownika, czyli nieznany kod kraju, języka lub typ okładki, funkcja \texttt{withDictionaryCheck} zamienia na czytelny błąd \texttt{BAD\_REQUEST}.
 
 Procedury \texttt{listAuthors}, \texttt{createAuthor}, \texttt{updateAuthor}, \texttt{deleteAuthor} oraz ich odpowiedniki dla wydawnictw realizują WF-26 i WF-28. Usunięcie autora wymaga braku przypisanych pozycji, a wydawnictwa --- braku wydań. Unikalność nazwy wydawnictwa bez rozróżniania wielkości liter sprawdza \texttt{assertPublisherNameFree}, a reguły adresu --- \texttt{assertPublisherAddress}. Usunięcie egzemplarza, wydania i pozycji realizują \texttt{deleteCopy}, \texttt{deleteEdition} i \texttt{deleteWork} zgodnie z WF-31 i WF-32.
 
@@ -1024,7 +1068,7 @@ Jeżeli użytkownik posiada już oczekującą rezerwację tej pozycji, procedura
 
 \noindent\textbf{Wyszukiwanie i filtrowanie katalogu}
 
-Funkcja \texttt{buildWorkWhere} konstruuje warunki zapytania typu \texttt{Prisma.WorkWhereInput}. Wyszukiwanie tekstowe łączy warunki dotyczące tytułu i tytułu oryginalnego, autorów, gatunków oraz EAN i wydawnictwa wydań za pomocą operatora \texttt{OR}. Dodatkowe filtry, między innymi autora, wydawnictwa, gatunku, języka wydania, kraju autora i dostępności, są łączone za pomocą \texttt{AND}. Dostępność jest sprawdzana przez zagnieżdżony warunek \texttt{editions: \{ some: \{ copies: \{ some: \{ status: "AVAILABLE" \} \} \} \}}, czyli istnienie dowolnego wydania z dostępnym egzemplarzem.
+Funkcja \texttt{buildWorkWhere} konstruuje warunki zapytania typu \texttt{Prisma.WorkWhereInput}. Wyszukiwanie tekstowe łączy warunki dotyczące tytułu i tytułu oryginalnego, autorów, gatunków oraz ISBN i wydawnictwa wydań za pomocą operatora \texttt{OR}. Dodatkowe filtry, między innymi autora, wydawnictwa, gatunku, języka wydania, kraju autora i dostępności, są łączone za pomocą \texttt{AND}. Dostępność jest sprawdzana przez zagnieżdżony warunek \texttt{editions: \{ some: \{ copies: \{ some: \{ status: "AVAILABLE" \} \} \} \}}, czyli istnienie dowolnego wydania z dostępnym egzemplarzem.
 
 Procedura \texttt{work.list} wykorzystuje ten sam zestaw warunków do pobrania liczby pasujących rekordów oraz wybranej strony wyników. Stronicowanie realizują parametry \texttt{skip} i \texttt{take}, a sortowanie odbywa się rosnąco według tytułu. Przetwarzanie warunków w bazie ogranicza potrzebę filtrowania całego katalogu po stronie przeglądarki.
 
@@ -1032,7 +1076,7 @@ Procedura \texttt{work.list} wykorzystuje ten sam zestaw warunków do pobrania l
 
 Rejestrowanie konta zostało zrealizowane jako operacja dostępna wyłącznie bibliotekarzowi. Formularz \texttt{CreateMemberForm} w zakładce \textit{Użytkownicy} przekazuje dane do procedury \texttt{librarian.createMember}, zabezpieczonej przez \texttt{librarianProcedure}.
 
-Procedura waliduje imię, nazwisko, e-mail, telefon, PESEL, adres (ulica z numerem, kod pocztowy, miasto) i hasło początkowe. Kod pocztowy jest normalizowany przez \texttt{normalizePostalCode} i sprawdzany przez \texttt{assertUserAddress}. Procedura sprawdza też istnienie konta o podanym adresie e-mail. Konto użytkownika jest tworzone przez wewnętrzny adapter Better Auth, a hasło jest wcześniej przekształcane do postaci skrótu przez \texttt{authCtx.password.hash}.
+Procedura waliduje imię, nazwisko, e-mail, telefon, PESEL, adres (ulica, numer domu, opcjonalny numer lokalu, kod pocztowy, miasto) i hasło początkowe. Kod pocztowy jest normalizowany przez \texttt{normalizePostalCode} i sprawdzany przez \texttt{assertAddress} dla kraju \texttt{PL}. Adres jest zapisywany jako osobny wiersz \texttt{Address}, a tworzony użytkownik otrzymuje jego identyfikator. Procedura sprawdza też istnienie konta o podanym adresie e-mail. Konto użytkownika jest tworzone przez wewnętrzny adapter Better Auth, a hasło jest wcześniej przekształcane do postaci skrótu przez \texttt{authCtx.password.hash}.
 
 \refstepcounter{bdcode}
 \noindent\textbf{Listing \thebdcode. Utworzenie konta czytelnika przez adapter Better Auth}
@@ -1051,9 +1095,7 @@ const user = await authCtx.internalAdapter.createUser(
     lastName: input.lastName,
     phone: input.phone,
     pesel: input.pesel,
-    street: input.street,
-    postalCode: input.postalCode,
-    city: input.city,
+    addressId,
   },
   { method: "email-password" },
 );
@@ -1061,9 +1103,9 @@ userId = user.id;
 \end{verbatim}
 }
 
-Przed przedstawionym zapisem procedura przygotowuje kontekst Better Auth i skrót hasła. Następnie wywołuje \texttt{internalAdapter.linkAccount}, który tworzy powiązane konto typu \texttt{credential} i zapisuje skrót hasła. Jeżeli ten drugi zapis zakończy się błędem, aplikacja podejmuje próbę usunięcia utworzonego wcześniej użytkownika. Jest to mechanizm kompensacyjny, a nie jedna jawna transakcja obejmująca oba zapisy.
+Przed przedstawionym zapisem procedura przygotowuje kontekst Better Auth i skrót hasła. Następnie wywołuje \texttt{internalAdapter.linkAccount}, który tworzy powiązane konto typu \texttt{credential} i zapisuje skrót hasła. Jeżeli utworzenie użytkownika lub ten drugi zapis zakończy się błędem, aplikacja podejmuje próbę usunięcia utworzonego wcześniej użytkownika i adresu. Jest to mechanizm kompensacyjny, a nie jedna jawna transakcja obejmująca oba zapisy.
 
-Podczas tworzenia konta uruchamiany jest także hook Better Auth sprawdzający format i unikalność numeru PESEL oraz format kodu pocztowego. Użytkownik otrzymuje domyślną rolę \texttt{MEMBER} i aktywny status konta. Po zakończeniu rejestracji może zalogować się za pomocą adresu e-mail i przekazanego hasła.
+Podczas tworzenia konta uruchamiany jest także hook Better Auth sprawdzający format i unikalność numeru PESEL; format kodu pocztowego chroni ograniczenie \texttt{address\_postal\_code\_format}. Użytkownik otrzymuje domyślną rolę \texttt{MEMBER} i aktywny status konta. Po zakończeniu rejestracji może zalogować się za pomocą adresu e-mail i przekazanego hasła.
 
 
 \subsubsection{Implementacja mechanizmów bezpieczeństwa}

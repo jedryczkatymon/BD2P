@@ -8,7 +8,7 @@ type Author = {
 type BookCardProps = {
 	id: string;
 	title: string;
-	originalYear: number | null;
+	originalYear: string | null;
 	authors: Author[];
 	editionsCount: number;
 	availableCount: number;

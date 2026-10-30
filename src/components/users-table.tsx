@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { formatAddressLines } from "~/lib/address";
+import { type Address, formatAddressLines } from "~/lib/address";
 import { api } from "~/trpc/react";
 
 type UserRow = {
@@ -12,9 +12,7 @@ type UserRow = {
 	email: string;
 	phone: string | null;
 	pesel: string;
-	street: string;
-	postalCode: string;
-	city: string;
+	address: Address;
 	role: "LIBRARIAN" | "MEMBER";
 	isActive: boolean;
 	activeLoans: number;
@@ -189,7 +187,7 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 
 /** Phone on top, address below in muted text; full address on hover. */
 function ContactCell({ user }: { user: UserRow }) {
-	const addressLines = formatAddressLines(user);
+	const addressLines = formatAddressLines(user.address);
 	return (
 		<div title={addressLines.join(", ")}>
 			<p className="truncate text-stone-700">{user.phone ?? "—"}</p>

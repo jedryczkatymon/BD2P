@@ -56,12 +56,12 @@ Hasło wszystkich kont: `12341234` (hash Better Auth w `Account.password`).
 | Author           | 400                                                                                                                         |
 | Publisher        | 50                                                                                                                          |
 | Genre         | 20                                                                                                                          |
-| Book             | 2000 (unikalne EAN)                                                                                                         |
+| Book             | 2000 (unikalne ISBN-13)                                                                                                         |
 | Copy             | 1–4 na książkę (~3500–5000; typowo ~5000), unikalne `inventoryNo`                                                           |
 | Loan             | historia + aktywne: termin 14 dni; zwroty na czas / po terminie; aktywne w tym przeterminowane; max 5 aktywnych na `MEMBER` |
 | Reservation      | 60 (`PENDING` / `FULFILLED` / `CANCELLED`)                                                                                  |
 
-Dodatkowe reguły w seedzie: książki mają 1–3 autorów i 1–2 gatunki; wypożyczone egzemplarze zachowują status `AVAILABLE` (wypożyczenie wynika z `Loan`); mała frakcja egzemplarzy ma status `LOST` lub `MAINTENANCE`.
+Dodatkowe reguły w seedzie: książki mają 1–3 autorów i 1–2 gatunki; ok. 15% lat powstania jest przybliżonych (`ok. 1850`, `XIX w.`); ISBN-y to poprawne ISBN-13 (prefiks 978, cyfra kontrolna); typy okładek: miękka, twarda, zintegrowana, spiralna; każdy użytkownik i większość wydawnictw ma własny wiersz `Address` (wydawnictwa zagraniczne z lokalnym formatem kodu); wypożyczone egzemplarze zachowują status `AVAILABLE` (wypożyczenie wynika z `Loan`); mała frakcja egzemplarzy ma status `LOST` lub `MAINTENANCE`.
 
 ## Testy
 
@@ -84,6 +84,7 @@ Aplikacja działa na Vercel ([https://bd2p.vercel.app/](https://bd2p.vercel.app/
    `db:push` zawiera krok `db:constraints` (partial unique index, trigger `Copy.status`, CHECK na wypożyczenia i PESEL). Jeśli zmieniasz tylko ograniczenia SQL, wystarczy `DATABASE_URL="<…>" pnpm db:constraints` (można uruchamiać wielokrotnie).
 3. Uwaga: kolumna `User.pesel` jest wymagana. Jeśli w bazie produkcyjnej są konta z `pesel IS NULL` lub PESEL w złym formacie, `db:push` / `db:constraints` zakończą się błędem — najpierw uzupełnij lub usuń takie konta.
 4. **Nie uruchamiaj `pnpm db:seed` na produkcji** — usuwa wszystkie dane.
+5. Zmiana z wydzieleniem adresu (`Address`), słownikiem typów okładek, tekstowym `Work.originalYear`, trzyliterowymi kodami języków i CHECK na ISBN-13 jest destrukcyjna dla starych danych — `prisma db push` nie przeniesie adresów ani nie przemapuje kodów. Na bazie z danymi testowymi najprościej: `pnpm prisma db push --force-reset && pnpm db:constraints && pnpm db:seed`.
 
 ## Funkcje aplikacji
 
@@ -91,7 +92,7 @@ Aplikacja działa na Vercel ([https://bd2p.vercel.app/](https://bd2p.vercel.app/
 
 | Ścieżka        | Dostęp               | Opis                                                                                                                                                                              |
 | -------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`            | publiczny            | Katalog książek: wyszukiwanie (tytuł, EAN, autor, wydawnictwo, gatunek, rok), filtry (autor, wydawnictwo, gatunek, tylko dostępne), paginacja 50 / 100 / 200 na stronę.       |
+| `/`            | publiczny            | Katalog książek: wyszukiwanie (tytuł, ISBN, autor, wydawnictwo, gatunek, rok), filtry (autor, wydawnictwo, gatunek, tylko dostępne), paginacja 50 / 100 / 200 na stronę.       |
 | `/books/[id]`  | publiczny            | Szczegóły książki, liczba egzemplarzy (dostępne / wypożyczone / inne). Zalogowany czytelnik może złożyć lub anulować rezerwację.                                                  |
 | `/login`       | niezalogowany        | Logowanie (email + hasło) na konto założone przez bibliotekarza. Zalogowanego przekierowuje na `/account`.                                                                                                            |
 | `/account`     | zalogowany           | Profil (edycja imienia, nazwiska, telefonu; e-mail i rola tylko do odczytu), aktywne wypożyczenia, historia (ostatnie 50), aktywne rezerwacje.                                    |
@@ -159,7 +160,7 @@ erDiagram
     Book {
         string id
         string title
-        string ean
+        string isbn
         int pageCount
         int publicationYear
     }
@@ -185,13 +186,15 @@ erDiagram
 
 | Model          | Znaczenie                                                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `User`         | Konto użytkownika biblioteki lub bibliotekarza (Better Auth + pola domenowe: kontakt, PESEL, rola, aktywność). Hasło jest w `Account`.     |
+| `User`         | Konto użytkownika biblioteki lub bibliotekarza (Better Auth + pola domenowe: kontakt, PESEL, adres `addressId`, rola, aktywność). Hasło jest w `Account`. |
+| `Address`      | Adres: ulica, nr domu/bloku, opcjonalny nr lokalu, kod pocztowy (`00-000` dla `PL`), miasto, kraj. Każdy użytkownik / wydawnictwo ma własny wiersz (1:1). |
 | `Author`       | Autor publikacji: imię, nazwisko, opcjonalnie kraj pochodzenia (`countryCode`) i rok urodzenia. Edycja w zakładce „Autorzy i wydawnictwa”. |
-| `Publisher`    | Wydawnictwo: unikalna nazwa, opcjonalnie kraj, miasto, e-mail i strona www.                                                                |
+| `Publisher`    | Wydawnictwo: unikalna nazwa, opcjonalnie adres (`addressId`, z krajem), e-mail i strona www.                                               |
 | `Country`      | Słownik krajów; PK to kod ISO 3166-1 alpha-2 (np. `PL`).                                                                                   |
-| `Language`     | Słownik języków; PK to kod ISO 639-1 (np. `pl`). Używany przez `Work.originalLanguageCode` i `Edition.languageCode`.                       |
+| `Language`     | Słownik języków; PK to trzyliterowy kod ISO 639-2 (np. `pol`, `cat`). Używany przez `Work.originalLanguageCode` i `Edition.languageCode`. |
+| `CoverType`    | Słownik typów okładek (twarda, miękka, …) zarządzany przez bibliotekarza; `Edition.coverTypeId`.                                           |
 | `Genre`     | Gatunek literacki (słownik katalogowy).                                                                                                            |
-| `Book`         | Opis wydania: tytuł, EAN/ISBN, liczba stron, rok, wydawnictwo. **Nie** reprezentuje fizycznej sztuki na półce.                             |
+| `Book`         | Opis wydania: tytuł, ISBN-13, liczba stron, rok, wydawnictwo. **Nie** reprezentuje fizycznej sztuki na półce.                             |
 | `BookAuthor`   | Tabela łącząca książkę z autorami (M:N) oraz kolejność autorstwa (`authorOrder`).                                                          |
 | `BookGenre` | Tabela łącząca książkę z gatunkami (M:N).                                                                                                |
 | `Copy`         | Fizyczny egzemplarz danej książki: numer inwentarzowy i stan techniczny (`AVAILABLE`, `LOST`, `MAINTENANCE`); wypożyczenie wynika z `Loan`. |
@@ -278,7 +281,7 @@ Reguły egzekwowane w aplikacji (głównie w [src/server/api/routers/librarian.t
 
 ### Książki i gatunki
 
-1. `ean` książki jest unikalny (przy tworzeniu i edycji).
+1. `isbn` książki jest unikalny (przy tworzeniu i edycji).
 2. Autorzy podawani są tekstem `Nazwisko Imię, Nazwisko Imię, …` (maks. 20); wydawnictwo podawane nazwą. Brakujące rekordy `Author` / `Publisher` są tworzone automatycznie (dopasowanie bez rozróżniania wielkości liter). Kolejność autorów zapisywana w `authorOrder`.
 3. Usunięcie książki jest możliwe tylko, gdy nie ma żadnych egzemplarzy ani aktywnych rezerwacji.
 4. Nazwa gatunku jest unikalna (bez rozróżniania wielkości liter); gatunek przypisany do książek można przemianować, ale nie usunąć.
@@ -293,7 +296,7 @@ Reguły egzekwowane w aplikacji (głównie w [src/server/api/routers/librarian.t
 
 ### Integralność katalogu
 
-- `ean` książki jest unikalny.
+- `isbn` książki jest unikalny.
 - `inventoryNo` egzemplarza jest unikalny w całej bibliotece.
 - `email` i `pesel` użytkownika są unikalne.
 - Usunięcie `Book` nie usuwa automatycznie historii w sposób niekontrolowany: `Copy` ma `onDelete: Restrict` względem książki (najpierw trzeba obsłużyć egzemplarze); tabele łączące autorów/gatunków kasują się kaskadowo.

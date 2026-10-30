@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import {
 	DATABASE_URL,
 	ensureLanguage,
+	insertCoverType,
 	pgErrorCode,
+	randomIsbn,
 	withRollback,
 } from "./helpers";
 
@@ -33,6 +35,44 @@ async function insertPublisher(
 	);
 }
 
+async function insertWork(
+	client: pg.Client,
+	values: { originalYear?: string | null } = {},
+): Promise<string> {
+	const id = randomUUID();
+	await ensureLanguage(client);
+	await client.query(
+		`INSERT INTO "Work" (id, title, "originalYear", "originalLanguageCode")
+		 VALUES ($1, 'Pozycja', $2, 'pol')`,
+		[id, values.originalYear ?? null],
+	);
+	return id;
+}
+
+async function insertEdition(
+	client: pg.Client,
+	values: { isbn?: string; coverTypeId?: string } = {},
+) {
+	const workId = await insertWork(client);
+	const publisherId = randomUUID();
+	await client.query(`INSERT INTO "Publisher" (id, name) VALUES ($1, $2)`, [
+		publisherId,
+		`Wydawnictwo ${publisherId}`,
+	]);
+	const coverTypeId = values.coverTypeId ?? (await insertCoverType(client));
+	await client.query(
+		`INSERT INTO "Edition" (id, "workId", isbn, "pageCount", "publicationYear", "languageCode", "coverTypeId", "publisherId")
+		 VALUES ($1, $2, $3, 100, 2020, 'pol', $4, $5)`,
+		[
+			randomUUID(),
+			workId,
+			values.isbn ?? randomIsbn(),
+			coverTypeId,
+			publisherId,
+		],
+	);
+}
+
 describe.skipIf(!DATABASE_URL)("Słowniki krajów i języków", () => {
 	it.each(["pl", "POL", "P1"])(
 		"odrzuca niepoprawny kod kraju: %s (CHECK)",
@@ -48,7 +88,12 @@ describe.skipIf(!DATABASE_URL)("Słowniki krajów i języków", () => {
 			}),
 	);
 
-	it.each(["PL", "pol", "p"])(
+	it("przyjmuje trzyliterowy kod języka (ISO 639-2)", () =>
+		withRollback(async (client) => {
+			await ensureLanguage(client, "cat", "kataloński");
+		}));
+
+	it.each(["pl", "POL", "p1l", "pols"])(
 		"odrzuca niepoprawny kod języka: %s (CHECK)",
 		(code) =>
 			withRollback(async (client) => {
@@ -67,7 +112,7 @@ describe.skipIf(!DATABASE_URL)("Słowniki krajów i języków", () => {
 			const error = await pgErrorCode(client, () =>
 				client.query(
 					`INSERT INTO "Work" (id, title, "originalLanguageCode")
-					 VALUES ($1, 'Pozycja', 'zz')`,
+					 VALUES ($1, 'Pozycja', 'zzz')`,
 					[randomUUID()],
 				),
 			);
@@ -79,11 +124,11 @@ describe.skipIf(!DATABASE_URL)("Słowniki krajów i języków", () => {
 			await ensureLanguage(client);
 			await client.query(
 				`INSERT INTO "Work" (id, title, "originalLanguageCode")
-				 VALUES ($1, 'Pozycja', 'pl')`,
+				 VALUES ($1, 'Pozycja', 'pol')`,
 				[randomUUID()],
 			);
 			const error = await pgErrorCode(client, () =>
-				client.query(`DELETE FROM "Language" WHERE code = 'pl'`),
+				client.query(`DELETE FROM "Language" WHERE code = 'pol'`),
 			);
 			expect(error).toBe("23503");
 		}));
@@ -145,4 +190,66 @@ describe.skipIf(!DATABASE_URL)("Atrybuty autorów i wydawnictw", () => {
 				expect(error).toBe("23514");
 			}),
 	);
+});
+
+describe.skipIf(!DATABASE_URL)("Pozycje i wydania", () => {
+	it.each(["1834", "ok. 1850", "XIX w.", null])(
+		"przyjmuje rok powstania: %s",
+		(originalYear) =>
+			withRollback(async (client) => {
+				await insertWork(client, { originalYear });
+			}),
+	);
+
+	it.each(["", "   ", "x".repeat(31)])(
+		"odrzuca pusty lub za długi rok powstania: %j (CHECK)",
+		(originalYear) =>
+			withRollback(async (client) => {
+				const error = await pgErrorCode(client, () =>
+					insertWork(client, { originalYear }),
+				);
+				expect(error).toBe("23514");
+			}),
+	);
+
+	it.each(["9780306406157", "9791034302109"])(
+		"przyjmuje ISBN-13 z prefiksem 978 lub 979: %s",
+		(isbn) =>
+			withRollback(async (client) => {
+				await insertEdition(client, { isbn });
+			}),
+	);
+
+	it.each([
+		"978030640615",
+		"97803064061570",
+		"978-0306406157",
+		"978030640615X",
+		"5901234123457",
+	])("odrzuca niepoprawny ISBN-13: %s (CHECK)", (isbn) =>
+		withRollback(async (client) => {
+			const error = await pgErrorCode(client, () =>
+				insertEdition(client, { isbn }),
+			);
+			expect(error).toBe("23514");
+		}),
+	);
+
+	it("odrzuca wydanie z nieznanym typem okładki (FK)", () =>
+		withRollback(async (client) => {
+			const error = await pgErrorCode(client, () =>
+				insertEdition(client, { coverTypeId: randomUUID() }),
+			);
+			expect(error).toBe("23503");
+		}));
+
+	it("blokuje usunięcie używanego typu okładki (RESTRICT)", () =>
+		withRollback(async (client) => {
+			const coverTypeId = await insertCoverType(client);
+			await insertEdition(client, { coverTypeId });
+			const error = await pgErrorCode(client, () =>
+				client.query(`DELETE FROM "CoverType" WHERE id = $1`, [coverTypeId]),
+			);
+			expect(error).toBe("23503");
+		}));
 });

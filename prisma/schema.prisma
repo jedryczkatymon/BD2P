@@ -28,11 +28,6 @@ enum ReservationStatus {
   CANCELLED
 }
 
-enum BookFormat {
-  HARDCOVER
-  PAPERBACK
-}
-
 /// App user: Better Auth identity fields + library domain fields.
 /// Passwords live on Account.password (credential provider), not on User.
 /// `name` is required by Better Auth and kept as a derived field: firstName + lastName.
@@ -45,18 +40,17 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now()) @updatedAt
 
-  firstName  String
-  lastName   String
-  phone      String?
-  /// Address: street and number in one field; Polish postal code NN-NNN (DB CHECK).
-  street     String
-  postalCode String
-  city       String
+  firstName String
+  lastName  String
+  phone     String?
+  /// Required, own row (1:1); always a Polish address (countryCode = "PL").
+  addressId String  @unique
   /// Required, 11 digits, immutable after registration (enforced in app + DB CHECK).
-  pesel      String  @unique
-  role       Role    @default(MEMBER)
-  isActive   Boolean @default(true)
+  pesel     String  @unique
+  role      Role    @default(MEMBER)
+  isActive  Boolean @default(true)
 
+  address      Address       @relation(fields: [addressId], references: [id], onDelete: Restrict)
   sessions     Session[]
   accounts     Account[]
   loans        Loan[]
@@ -116,11 +110,11 @@ model Country {
   code String @id
   name String @unique
 
-  authors    Author[]
-  publishers Publisher[]
+  authors   Author[]
+  addresses Address[]
 }
 
-/// Language dictionary keyed by ISO 639-1 code (e.g. "pl"). Read-only in the app, filled by seed.
+/// Language dictionary keyed by ISO 639-2 code, 3 letters (e.g. "pol", "cat"). Read-only in the app, filled by seed.
 model Language {
   code String @id
   name String @unique
@@ -144,21 +138,35 @@ model Author {
   @@index([countryCode])
 }
 
-model Publisher {
-  id          String  @id @default(cuid())
-  name        String  @unique
-  countryCode String?
-  /// Optional address; street/postalCode require city, PL postal code format only for PL (DB CHECK).
-  street      String?
-  postalCode  String?
-  city        String?
-  email       String?
-  website     String?
+/// Postal address, shared by User and Publisher (each owner has its own row).
+/// Polish postal code NN-NNN required only when countryCode = "PL" (DB CHECK).
+model Address {
+  id              String  @id @default(cuid())
+  street          String
+  /// House or block number, e.g. "12A".
+  buildingNumber  String
+  apartmentNumber String?
+  postalCode      String
+  city            String
+  countryCode     String
 
-  country  Country?  @relation(fields: [countryCode], references: [code], onDelete: Restrict)
-  editions Edition[]
+  country   Country    @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  user      User?
+  publisher Publisher?
 
   @@index([countryCode])
+}
+
+model Publisher {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  /// Optional; the publisher's country is the address country.
+  addressId String? @unique
+  email     String?
+  website   String?
+
+  address  Address?  @relation(fields: [addressId], references: [id], onDelete: Restrict)
+  editions Edition[]
 }
 
 model Genre {
@@ -176,8 +184,9 @@ model Work {
   /// Title in the original language, when it differs from `title`.
   originalTitle        String?
   description          String?
-  /// Year the work was written / first published; unknown for some works.
-  originalYear         Int?
+  /// Year the work was written / first published, possibly approximate
+  /// ("ok. 1850", "XIX w."); unknown for some works.
+  originalYear         String?
   originalLanguageCode String
 
   originalLanguage Language      @relation(fields: [originalLanguageCode], references: [code], onDelete: Restrict)
@@ -228,25 +237,36 @@ model AuthorGenre {
   @@index([genreId])
 }
 
+/// Cover type dictionary (e.g. "twarda", "miękka"), managed by librarians.
+model CoverType {
+  id   String @id @default(cuid())
+  name String @unique
+
+  editions Edition[]
+}
+
 /// Published edition of a Work (not a physical item). Physical stock lives in Copy.
 model Edition {
-  id              String     @id @default(cuid())
+  id              String @id @default(cuid())
   workId          String
-  ean             String     @unique
+  /// ISBN-13: 13 digits with prefix 978/979 (DB CHECK).
+  isbn            String @unique
   pageCount       Int
   publicationYear Int
   languageCode    String
-  format          BookFormat @default(PAPERBACK)
+  coverTypeId     String
   publisherId     String
 
   work      Work      @relation(fields: [workId], references: [id], onDelete: Restrict)
   language  Language  @relation(fields: [languageCode], references: [code], onDelete: Restrict)
+  coverType CoverType @relation(fields: [coverTypeId], references: [id], onDelete: Restrict)
   publisher Publisher @relation(fields: [publisherId], references: [id])
   copies    Copy[]
 
   @@index([workId])
   @@index([publisherId])
   @@index([languageCode])
+  @@index([coverTypeId])
 }
 
 /// Physical library item that can be loaned.

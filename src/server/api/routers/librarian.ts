@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { APIError } from "better-auth/api";
 import { z } from "zod";
+import { isValidIsbn13, normalizeIsbn } from "~/lib/isbn";
 import type { AuthorName } from "~/lib/library-rules";
 import {
 	addDays,
@@ -15,10 +16,9 @@ import {
 } from "~/lib/library-rules";
 import { isValidPesel, normalizePesel } from "~/lib/pesel";
 import {
-	assertPublisherAddress,
-	assertUserAddress,
-	publisherAddressShape,
-	userAddressShape,
+	addressShape,
+	addressWithCountrySchema,
+	assertAddress,
 } from "~/server/api/address";
 import { createTRPCRouter, librarianProcedure } from "~/server/api/trpc";
 import { auth } from "~/server/better-auth";
@@ -43,7 +43,7 @@ const copyStatusManual = z.enum(["AVAILABLE", "LOST", "MAINTENANCE"]);
 const languageCodeSchema = z
 	.string()
 	.trim()
-	.regex(/^[a-z]{2}$/, "Nieprawidłowy kod języka");
+	.regex(/^[a-z]{3}$/, "Nieprawidłowy kod języka");
 const countryCodeSchema = z
 	.string()
 	.trim()
@@ -63,18 +63,26 @@ const workWriteInput = z.object({
 	title: z.string().trim().min(1).max(500),
 	originalTitle: optionalText(500),
 	description: optionalText(5000),
-	originalYear: z.number().int().min(-3000).max(2100).nullable(),
+	/** Rok lub przybliżenie, np. „ok. 1850”, „XIX w.”. */
+	originalYear: optionalText(30),
 	originalLanguageCode: languageCodeSchema,
 	authors: z.string().trim().max(1000),
 	genreIds: z.array(z.string().min(1)).max(20),
 });
 
 const editionWriteInput = z.object({
-	ean: z.string().trim().min(1).max(32),
+	isbn: z
+		.string()
+		.max(32)
+		.transform(normalizeIsbn)
+		.refine(
+			isValidIsbn13,
+			"ISBN musi mieć 13 cyfr, prefiks 978 lub 979 i poprawną cyfrę kontrolną",
+		),
 	pageCount: z.number().int().min(1).max(50_000),
 	publicationYear: z.number().int().min(1000).max(2100),
 	languageCode: languageCodeSchema,
-	format: z.enum(["HARDCOVER", "PAPERBACK"]),
+	coverTypeId: z.string().min(1),
 	publisherName: z.string().trim().min(1).max(200),
 });
 
@@ -88,8 +96,7 @@ const authorWriteInput = z.object({
 
 const publisherWriteInput = z.object({
 	name: z.string().trim().min(1).max(200),
-	countryCode: countryCodeSchema.nullable(),
-	...publisherAddressShape,
+	address: addressWithCountrySchema.nullable(),
 	email: z
 		.string()
 		.trim()
@@ -162,14 +169,14 @@ async function resolveAuthorIds(
 	return authorIds;
 }
 
-async function assertEanFree(
+async function assertIsbnFree(
 	db: Prisma.TransactionClient | typeof import("~/server/db").db,
-	ean: string,
+	isbn: string,
 	exceptId?: string,
 ) {
 	const conflict = await db.edition.findFirst({
 		where: {
-			ean,
+			isbn,
 			...(exceptId ? { NOT: { id: exceptId } } : {}),
 		},
 		select: { id: true },
@@ -177,12 +184,12 @@ async function assertEanFree(
 	if (conflict) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
-			message: "Wydanie o tym EAN już istnieje",
+			message: "Wydanie o tym ISBN już istnieje",
 		});
 	}
 }
 
-/** Maps an FK violation (unknown country/language code) to a user-facing error. */
+/** Maps an FK violation (unknown dictionary entry) to a user-facing error. */
 async function withDictionaryCheck<T>(fn: () => Promise<T>): Promise<T> {
 	try {
 		return await fn();
@@ -190,7 +197,7 @@ async function withDictionaryCheck<T>(fn: () => Promise<T>): Promise<T> {
 		if (isForeignKeyViolation(error)) {
 			throw new TRPCError({
 				code: "BAD_REQUEST",
-				message: "Nieznany kod kraju lub języka",
+				message: "Nieznany kod kraju, języka lub typ okładki",
 			});
 		}
 		throw error;
@@ -218,6 +225,28 @@ async function assertPublisherNameFree(
 }
 
 const languageSelect = { select: { code: true, name: true } } as const;
+const coverTypeSelect = { select: { id: true, name: true } } as const;
+
+const addressSelect = {
+	select: {
+		street: true,
+		buildingNumber: true,
+		apartmentNumber: true,
+		postalCode: true,
+		city: true,
+		country: { select: { code: true, name: true } },
+	},
+} as const;
+
+function addressSearchWhere(q: string): Prisma.AddressWhereInput {
+	return {
+		OR: [
+			{ street: { contains: q, mode: "insensitive" } },
+			{ postalCode: { contains: q } },
+			{ city: { contains: q, mode: "insensitive" } },
+		],
+	};
+}
 
 const authorInclude = {
 	orderBy: { authorOrder: "asc" },
@@ -393,6 +422,28 @@ async function assertGenreNameFree(
 	}
 }
 
+const coverTypeNameSchema = z.string().trim().min(1).max(50);
+
+async function assertCoverTypeNameFree(
+	db: Prisma.TransactionClient | typeof import("~/server/db").db,
+	name: string,
+	exceptId?: string,
+) {
+	const existing = await db.coverType.findFirst({
+		where: {
+			name: { equals: name, mode: "insensitive" },
+			...(exceptId ? { NOT: { id: exceptId } } : {}),
+		},
+		select: { id: true },
+	});
+	if (existing) {
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "Typ okładki o tej nazwie już istnieje",
+		});
+	}
+}
+
 export const librarianRouter = createTRPCRouter({
 	listActiveLoans: librarianProcedure
 		.input(paginationInput.extend({ overdueOnly: z.boolean().optional() }))
@@ -415,7 +466,7 @@ export const librarianRouter = createTRPCRouter({
 							},
 						},
 					},
-					{ copy: { edition: { ean: { contains: q, mode: "insensitive" } } } },
+					{ copy: { edition: { isbn: { contains: q, mode: "insensitive" } } } },
 					{ user: userSearchWhere(q) },
 				];
 			}
@@ -446,7 +497,7 @@ export const librarianRouter = createTRPCRouter({
 								edition: {
 									select: {
 										id: true,
-										ean: true,
+										isbn: true,
 										work: { select: { id: true, title: true } },
 									},
 								},
@@ -470,7 +521,7 @@ export const librarianRouter = createTRPCRouter({
 					inventoryNo: loan.copy.inventoryNo,
 					copyId: loan.copy.id,
 					work: loan.copy.edition.work,
-					edition: { id: loan.copy.edition.id, ean: loan.copy.edition.ean },
+					edition: { id: loan.copy.edition.id, isbn: loan.copy.edition.isbn },
 				})),
 			};
 		}),
@@ -488,7 +539,7 @@ export const librarianRouter = createTRPCRouter({
 					{
 						work: {
 							editions: {
-								some: { ean: { contains: q, mode: "insensitive" } },
+								some: { isbn: { contains: q, mode: "insensitive" } },
 							},
 						},
 					},
@@ -551,7 +602,7 @@ export const librarianRouter = createTRPCRouter({
 							},
 						},
 					},
-					{ copy: { edition: { ean: { contains: q, mode: "insensitive" } } } },
+					{ copy: { edition: { isbn: { contains: q, mode: "insensitive" } } } },
 					{ user: userSearchWhere(q) },
 				];
 			}
@@ -579,7 +630,7 @@ export const librarianRouter = createTRPCRouter({
 								edition: {
 									select: {
 										id: true,
-										ean: true,
+										isbn: true,
 										work: { select: { id: true, title: true } },
 									},
 								},
@@ -607,7 +658,7 @@ export const librarianRouter = createTRPCRouter({
 							work: loan.copy.edition.work,
 							edition: {
 								id: loan.copy.edition.id,
-								ean: loan.copy.edition.ean,
+								isbn: loan.copy.edition.isbn,
 							},
 						},
 					];
@@ -635,7 +686,7 @@ export const librarianRouter = createTRPCRouter({
 					{
 						work: {
 							editions: {
-								some: { ean: { contains: q, mode: "insensitive" } },
+								some: { isbn: { contains: q, mode: "insensitive" } },
 							},
 						},
 					},
@@ -702,7 +753,7 @@ export const librarianRouter = createTRPCRouter({
 							editions: {
 								some: {
 									OR: [
-										{ ean: { contains: q, mode: "insensitive" } },
+										{ isbn: { contains: q, mode: "insensitive" } },
 										{
 											publisher: {
 												name: { contains: q, mode: "insensitive" },
@@ -783,10 +834,11 @@ export const librarianRouter = createTRPCRouter({
 						},
 					},
 					editions: {
-						orderBy: [{ publicationYear: "desc" }, { ean: "asc" }],
+						orderBy: [{ publicationYear: "desc" }, { isbn: "asc" }],
 						include: {
 							publisher: { select: { id: true, name: true } },
 							language: languageSelect,
+							coverType: coverTypeSelect,
 							_count: { select: { copies: true } },
 						},
 					},
@@ -811,11 +863,11 @@ export const librarianRouter = createTRPCRouter({
 				genres: work.genres.map((wc) => wc.genre),
 				editions: work.editions.map((edition) => ({
 					id: edition.id,
-					ean: edition.ean,
+					isbn: edition.isbn,
 					pageCount: edition.pageCount,
 					publicationYear: edition.publicationYear,
 					language: edition.language,
-					format: edition.format,
+					coverType: edition.coverType,
 					publisher: edition.publisher,
 					copiesCount: edition._count.copies,
 				})),
@@ -830,6 +882,7 @@ export const librarianRouter = createTRPCRouter({
 				include: {
 					publisher: { select: { id: true, name: true } },
 					language: languageSelect,
+					coverType: coverTypeSelect,
 					copies: {
 						orderBy: { inventoryNo: "asc" },
 						select: {
@@ -851,11 +904,11 @@ export const librarianRouter = createTRPCRouter({
 			return {
 				id: edition.id,
 				workId: edition.workId,
-				ean: edition.ean,
+				isbn: edition.isbn,
 				pageCount: edition.pageCount,
 				publicationYear: edition.publicationYear,
 				language: edition.language,
-				format: edition.format,
+				coverType: edition.coverType,
 				publisher: edition.publisher,
 				copies: edition.copies.map((copy) => ({
 					id: copy.id,
@@ -1189,7 +1242,7 @@ export const librarianRouter = createTRPCRouter({
 				});
 			}
 
-			await assertEanFree(ctx.db, input.ean);
+			await assertIsbnFree(ctx.db, input.isbn);
 
 			return withDictionaryCheck(() =>
 				ctx.db.$transaction(async (tx) => {
@@ -1198,11 +1251,11 @@ export const librarianRouter = createTRPCRouter({
 					return tx.edition.create({
 						data: {
 							workId: input.workId,
-							ean: input.ean,
+							isbn: input.isbn,
 							pageCount: input.pageCount,
 							publicationYear: input.publicationYear,
 							languageCode: input.languageCode,
-							format: input.format,
+							coverTypeId: input.coverTypeId,
 							publisherId,
 						},
 						select: { id: true },
@@ -1214,7 +1267,7 @@ export const librarianRouter = createTRPCRouter({
 	updateEdition: librarianProcedure
 		.input(editionWriteInput.extend({ id: z.string().min(1) }))
 		.mutation(async ({ ctx, input }) => {
-			await assertEanFree(ctx.db, input.ean, input.id);
+			await assertIsbnFree(ctx.db, input.isbn, input.id);
 
 			await withDictionaryCheck(() =>
 				ctx.db.$transaction(async (tx) => {
@@ -1234,11 +1287,11 @@ export const librarianRouter = createTRPCRouter({
 					await tx.edition.update({
 						where: { id: input.id },
 						data: {
-							ean: input.ean,
+							isbn: input.isbn,
 							pageCount: input.pageCount,
 							publicationYear: input.publicationYear,
 							languageCode: input.languageCode,
-							format: input.format,
+							coverTypeId: input.coverTypeId,
 							publisherId,
 						},
 					});
@@ -1460,6 +1513,76 @@ export const librarianRouter = createTRPCRouter({
 			return { ok: true as const };
 		}),
 
+	listCoverTypes: librarianProcedure.query(async ({ ctx }) => {
+		const coverTypes = await ctx.db.coverType.findMany({
+			orderBy: { name: "asc" },
+			select: {
+				id: true,
+				name: true,
+				_count: { select: { editions: true } },
+			},
+		});
+		return coverTypes.map((c) => ({
+			id: c.id,
+			name: c.name,
+			editionsCount: c._count.editions,
+		}));
+	}),
+
+	createCoverType: librarianProcedure
+		.input(z.object({ name: coverTypeNameSchema }))
+		.mutation(async ({ ctx, input }) => {
+			await assertCoverTypeNameFree(ctx.db, input.name);
+			return ctx.db.coverType.create({
+				data: { name: input.name },
+				select: { id: true, name: true },
+			});
+		}),
+
+	renameCoverType: librarianProcedure
+		.input(z.object({ id: z.string().min(1), name: coverTypeNameSchema }))
+		.mutation(async ({ ctx, input }) => {
+			const coverType = await ctx.db.coverType.findUnique({
+				where: { id: input.id },
+				select: { id: true },
+			});
+			if (!coverType) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Nie znaleziono typu okładki",
+				});
+			}
+			await assertCoverTypeNameFree(ctx.db, input.name, input.id);
+			await ctx.db.coverType.update({
+				where: { id: input.id },
+				data: { name: input.name },
+			});
+			return { ok: true as const };
+		}),
+
+	deleteCoverType: librarianProcedure
+		.input(z.object({ id: z.string().min(1) }))
+		.mutation(async ({ ctx, input }) => {
+			const coverType = await ctx.db.coverType.findUnique({
+				where: { id: input.id },
+				select: { id: true, _count: { select: { editions: true } } },
+			});
+			if (!coverType) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Nie znaleziono typu okładki",
+				});
+			}
+			if (coverType._count.editions > 0) {
+				throw new TRPCError({
+					code: "BAD_REQUEST",
+					message: `Typ okładki ma ${coverType._count.editions} wydań — nie można go usunąć`,
+				});
+			}
+			await ctx.db.coverType.delete({ where: { id: input.id } });
+			return { ok: true as const };
+		}),
+
 	listAuthors: librarianProcedure
 		.input(paginationInput)
 		.query(async ({ ctx, input }) => {
@@ -1582,9 +1705,7 @@ export const librarianRouter = createTRPCRouter({
 				? {
 						OR: [
 							{ name: { contains: q, mode: "insensitive" } },
-							{ street: { contains: q, mode: "insensitive" } },
-							{ postalCode: { contains: q } },
-							{ city: { contains: q, mode: "insensitive" } },
+							{ address: addressSearchWhere(q) },
 						],
 					}
 				: {};
@@ -1597,7 +1718,7 @@ export const librarianRouter = createTRPCRouter({
 					take: pageSize,
 					orderBy: { name: "asc" },
 					include: {
-						country: { select: { code: true, name: true } },
+						address: addressSelect,
 						_count: { select: { editions: true } },
 					},
 				}),
@@ -1610,12 +1731,9 @@ export const librarianRouter = createTRPCRouter({
 				items: publishers.map((p) => ({
 					id: p.id,
 					name: p.name,
-					street: p.street,
-					postalCode: p.postalCode,
-					city: p.city,
+					address: p.address,
 					email: p.email,
 					website: p.website,
-					country: p.country,
 					editionsCount: p._count.editions,
 				})),
 			};
@@ -1624,20 +1742,27 @@ export const librarianRouter = createTRPCRouter({
 	createPublisher: librarianProcedure
 		.input(publisherWriteInput)
 		.mutation(async ({ ctx, input }) => {
-			assertPublisherAddress(input);
+			const { address, ...data } = input;
+			if (address) assertAddress(address);
 			await assertPublisherNameFree(ctx.db, input.name);
 			return withDictionaryCheck(() =>
-				ctx.db.publisher.create({ data: input, select: { id: true } }),
+				ctx.db.publisher.create({
+					data: {
+						...data,
+						...(address ? { address: { create: address } } : {}),
+					},
+					select: { id: true },
+				}),
 			);
 		}),
 
 	updatePublisher: librarianProcedure
 		.input(publisherWriteInput.extend({ id: z.string().min(1) }))
 		.mutation(async ({ ctx, input }) => {
-			const { id, ...data } = input;
+			const { id, address, ...data } = input;
 			const publisher = await ctx.db.publisher.findUnique({
 				where: { id },
-				select: { id: true },
+				select: { id: true, addressId: true },
 			});
 			if (!publisher) {
 				throw new TRPCError({
@@ -1645,10 +1770,24 @@ export const librarianRouter = createTRPCRouter({
 					message: "Nie znaleziono wydawnictwa",
 				});
 			}
-			assertPublisherAddress(data);
+			if (address) assertAddress(address);
 			await assertPublisherNameFree(ctx.db, data.name, id);
 			await withDictionaryCheck(() =>
-				ctx.db.publisher.update({ where: { id }, data }),
+				ctx.db.$transaction(async (tx) => {
+					await tx.publisher.update({
+						where: { id },
+						data: {
+							...data,
+							...(address
+								? { address: { upsert: { create: address, update: address } } }
+								: { address: { disconnect: true } }),
+						},
+					});
+					// Adres należy tylko do tego wydawnictwa — po odłączeniu jest zbędny.
+					if (!address && publisher.addressId) {
+						await tx.address.delete({ where: { id: publisher.addressId } });
+					}
+				}),
 			);
 			return { ok: true as const };
 		}),
@@ -1658,7 +1797,11 @@ export const librarianRouter = createTRPCRouter({
 		.mutation(async ({ ctx, input }) => {
 			const publisher = await ctx.db.publisher.findUnique({
 				where: { id: input.id },
-				select: { id: true, _count: { select: { editions: true } } },
+				select: {
+					id: true,
+					addressId: true,
+					_count: { select: { editions: true } },
+				},
 			});
 			if (!publisher) {
 				throw new TRPCError({
@@ -1672,7 +1815,12 @@ export const librarianRouter = createTRPCRouter({
 					message: `Wydawnictwo ma ${publisher._count.editions} wydań — nie można go usunąć`,
 				});
 			}
-			await ctx.db.publisher.delete({ where: { id: input.id } });
+			await ctx.db.$transaction(async (tx) => {
+				await tx.publisher.delete({ where: { id: input.id } });
+				if (publisher.addressId) {
+					await tx.address.delete({ where: { id: publisher.addressId } });
+				}
+			});
 			return { ok: true as const };
 		}),
 
@@ -1689,9 +1837,7 @@ export const librarianRouter = createTRPCRouter({
 							...(userSearchWhere(q).OR ?? []),
 							{ phone: { contains: q, mode: "insensitive" } },
 							{ pesel: { contains: q } },
-							{ street: { contains: q, mode: "insensitive" } },
-							{ postalCode: { contains: q } },
-							{ city: { contains: q, mode: "insensitive" } },
+							{ address: addressSearchWhere(q) },
 						],
 					}
 				: {};
@@ -1710,9 +1856,7 @@ export const librarianRouter = createTRPCRouter({
 						email: true,
 						phone: true,
 						pesel: true,
-						street: true,
-						postalCode: true,
-						city: true,
+						address: addressSelect,
 						role: true,
 						isActive: true,
 						createdAt: true,
@@ -1803,7 +1947,7 @@ export const librarianRouter = createTRPCRouter({
 					.optional()
 					.transform((value) => (value ? value : undefined)),
 				pesel: z.string().transform(normalizePesel),
-				...userAddressShape,
+				address: z.object(addressShape),
 				password: z.string().min(8).max(128),
 			}),
 		)
@@ -1814,7 +1958,9 @@ export const librarianRouter = createTRPCRouter({
 					message: "PESEL musi składać się z 11 cyfr",
 				});
 			}
-			assertUserAddress(input);
+			// Czytelnicy mają adres w Polsce.
+			const address = { ...input.address, countryCode: "PL" };
+			assertAddress(address);
 
 			const existing = await ctx.db.user.findUnique({
 				where: { email: input.email },
@@ -1833,6 +1979,12 @@ export const librarianRouter = createTRPCRouter({
 			const authCtx = await auth.$context;
 			const hash = await authCtx.password.hash(input.password);
 
+			// Adres jest osobnym wierszem; createUser dostaje tylko jego ID.
+			const { id: addressId } = await ctx.db.address.create({
+				data: address,
+				select: { id: true },
+			});
+
 			let userId: string;
 			try {
 				const user = await authCtx.internalAdapter.createUser(
@@ -1844,14 +1996,13 @@ export const librarianRouter = createTRPCRouter({
 						lastName: input.lastName,
 						phone: input.phone,
 						pesel: input.pesel,
-						street: input.street,
-						postalCode: input.postalCode,
-						city: input.city,
+						addressId,
 					},
 					{ method: "email-password" },
 				);
 				userId = user.id;
 			} catch (error) {
+				await ctx.db.address.delete({ where: { id: addressId } });
 				if (error instanceof APIError) {
 					throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
 				}
@@ -1875,6 +2026,7 @@ export const librarianRouter = createTRPCRouter({
 			} catch (error) {
 				// Bez konta credential użytkownik nie mógłby się zalogować.
 				await ctx.db.user.delete({ where: { id: userId } });
+				await ctx.db.address.delete({ where: { id: addressId } });
 				throw error;
 			}
 

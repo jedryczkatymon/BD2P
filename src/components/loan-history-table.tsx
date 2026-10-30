@@ -13,7 +13,7 @@ type LoanHistoryRow = {
 		lastName: string;
 	};
 	work: { id: string; title: string };
-	edition: { id: string; ean: string };
+	edition: { id: string; isbn: string };
 };
 
 function formatDate(date: Date) {
@@ -54,7 +54,9 @@ export function LoanHistoryTable({ items }: LoanHistoryTableProps) {
 								>
 									{loan.work.title}
 								</Link>
-								<p className="text-stone-500 text-xs">EAN {loan.edition.ean}</p>
+								<p className="text-stone-500 text-xs">
+									ISBN {loan.edition.isbn}
+								</p>
 							</td>
 							<td className="px-3 py-2 font-mono text-stone-700">
 								{loan.inventoryNo}

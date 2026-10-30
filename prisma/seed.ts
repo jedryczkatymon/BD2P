@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 
 import { PrismaClient } from "../generated/prisma/client";
+import { isbn13CheckDigit } from "../src/lib/isbn";
 import { applyConstraints } from "./apply-constraints";
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -195,20 +196,21 @@ const COUNTRIES = [
 	{ code: "IE", name: "Irlandia" },
 ] as const;
 
-/** Słownik języków: kody ISO 639-1. */
+/** Słownik języków: kody ISO 639-2, trzy litery (np. „cat” — kataloński). */
 const LANGUAGES = [
-	{ code: "pl", name: "polski" },
-	{ code: "en", name: "angielski" },
-	{ code: "de", name: "niemiecki" },
-	{ code: "fr", name: "francuski" },
-	{ code: "ru", name: "rosyjski" },
-	{ code: "uk", name: "ukraiński" },
-	{ code: "es", name: "hiszpański" },
-	{ code: "it", name: "włoski" },
-	{ code: "cs", name: "czeski" },
-	{ code: "sv", name: "szwedzki" },
-	{ code: "no", name: "norweski" },
-	{ code: "ja", name: "japoński" },
+	{ code: "pol", name: "polski" },
+	{ code: "eng", name: "angielski" },
+	{ code: "deu", name: "niemiecki" },
+	{ code: "fra", name: "francuski" },
+	{ code: "rus", name: "rosyjski" },
+	{ code: "ukr", name: "ukraiński" },
+	{ code: "spa", name: "hiszpański" },
+	{ code: "cat", name: "kataloński" },
+	{ code: "ita", name: "włoski" },
+	{ code: "ces", name: "czeski" },
+	{ code: "swe", name: "szwedzki" },
+	{ code: "nor", name: "norweski" },
+	{ code: "jpn", name: "japoński" },
 ] as const;
 
 type LanguageCode = (typeof LANGUAGES)[number]["code"];
@@ -216,66 +218,71 @@ type CountryCode = (typeof COUNTRIES)[number]["code"];
 
 /** Kraj pochodzenia autora piszącego w danym języku. */
 const COUNTRIES_BY_LANGUAGE: Record<LanguageCode, readonly CountryCode[]> = {
-	pl: ["PL"],
-	en: ["GB", "US", "CA", "IE"],
-	de: ["DE", "AT"],
-	fr: ["FR", "BE"],
-	ru: ["RU"],
-	uk: ["UA"],
-	es: ["ES", "AR"],
-	it: ["IT"],
-	cs: ["CZ"],
-	sv: ["SE"],
-	no: ["NO"],
-	ja: ["JP"],
+	pol: ["PL"],
+	eng: ["GB", "US", "CA", "IE"],
+	deu: ["DE", "AT"],
+	fra: ["FR", "BE"],
+	rus: ["RU"],
+	ukr: ["UA"],
+	spa: ["ES", "AR"],
+	cat: ["ES"],
+	ita: ["IT"],
+	ces: ["CZ"],
+	swe: ["SE"],
+	nor: ["NO"],
+	jpn: ["JP"],
 };
 
 /** Słowa do budowy tytułów oryginalnych przekładów: [przymiotniki, rzeczowniki]. */
 const ORIGINAL_TITLE_WORDS: Record<
-	Exclude<LanguageCode, "pl">,
+	Exclude<LanguageCode, "pol">,
 	readonly [readonly string[], readonly string[]]
 > = {
-	en: [
+	eng: [
 		["The Silent", "The Lost", "The Last", "The Hidden", "The Golden"],
 		["Garden", "Bridge", "House", "Key", "Shadow", "City"],
 	],
-	de: [
+	deu: [
 		["Der stille", "Der letzte", "Der verborgene", "Der goldene"],
 		["Garten", "Wald", "Schlüssel", "Schatten", "Traum"],
 	],
-	fr: [
+	fra: [
 		["Le jardin", "La maison", "Le pont", "La clé", "L'ombre"],
 		["perdu", "oublié", "secret", "silencieux", "doré"],
 	],
-	ru: [
+	rus: [
 		["Тихий", "Последний", "Забытый", "Золотой"],
 		["сад", "дом", "мост", "ключ", "город"],
 	],
-	uk: [
+	ukr: [
 		["Тихий", "Останній", "Забутий", "Золотий"],
 		["сад", "дім", "міст", "ключ", "ліс"],
 	],
-	es: [
+	spa: [
 		["El jardín", "La casa", "El puente", "La llave", "La sombra"],
 		["perdido", "olvidado", "secreto", "dorado"],
 	],
-	it: [
+	cat: [
+		["El jardí", "La casa", "El pont", "La clau", "L'ombra"],
+		["perdut", "oblidat", "secret", "daurat"],
+	],
+	ita: [
 		["Il giardino", "La casa", "Il ponte", "La chiave", "L'ombra"],
 		["perduto", "segreto", "dorato", "dimenticato"],
 	],
-	cs: [
+	ces: [
 		["Tichá", "Poslední", "Ztracená", "Zlatá"],
 		["zahrada", "cesta", "řeka", "noc"],
 	],
-	sv: [
+	swe: [
 		["Den tysta", "Den sista", "Den gömda", "Den gyllene"],
 		["trädgården", "bron", "nyckeln", "skuggan"],
 	],
-	no: [
+	nor: [
 		["Den stille", "Den siste", "Den skjulte", "Den gylne"],
 		["hagen", "broen", "nøkkelen", "skyggen"],
 	],
-	ja: [
+	jpn: [
 		["Shizuka na", "Saigo no", "Kakureta", "Kin'iro no"],
 		["niwa", "hashi", "ie", "kage", "yume"],
 	],
@@ -337,15 +344,83 @@ const STREET_NAMES = [
 	"pl. Wolności",
 ] as const;
 
-/** Wydawnictwa zagraniczne (kraj, miasto) — uzupełniają polskie z PUBLISHER_NAMES. */
+/** Wydawnictwa zagraniczne z adresem w lokalnym formacie — uzupełniają polskie z PUBLISHER_NAMES. */
 const FOREIGN_PUBLISHERS = [
-	{ name: "Penguin Books", countryCode: "GB", city: "Londyn" },
-	{ name: "Gallimard", countryCode: "FR", city: "Paryż" },
-	{ name: "Suhrkamp", countryCode: "DE", city: "Berlin" },
-	{ name: "Anagrama", countryCode: "ES", city: "Barcelona" },
-	{ name: "Einaudi", countryCode: "IT", city: "Turyn" },
-	{ name: "Bonnier", countryCode: "SE", city: "Sztokholm" },
+	{
+		name: "Penguin Books",
+		address: {
+			street: "High Street",
+			buildingNumber: "80",
+			postalCode: "WC2R 0RL",
+			city: "Londyn",
+			countryCode: "GB",
+		},
+	},
+	{
+		name: "Gallimard",
+		address: {
+			street: "rue du Bac",
+			buildingNumber: "5",
+			postalCode: "75007",
+			city: "Paryż",
+			countryCode: "FR",
+		},
+	},
+	{
+		name: "Suhrkamp",
+		address: {
+			street: "Torstraße",
+			buildingNumber: "44",
+			postalCode: "10119",
+			city: "Berlin",
+			countryCode: "DE",
+		},
+	},
+	{
+		name: "Anagrama",
+		address: {
+			street: "Carrer de Pau Claris",
+			buildingNumber: "172",
+			postalCode: "08037",
+			city: "Barcelona",
+			countryCode: "ES",
+		},
+	},
+	{
+		name: "Einaudi",
+		address: {
+			street: "Via Roma",
+			buildingNumber: "2",
+			postalCode: "10121",
+			city: "Turyn",
+			countryCode: "IT",
+		},
+	},
+	{
+		name: "Bonnier",
+		address: {
+			street: "Sveavägen",
+			buildingNumber: "56",
+			postalCode: "111 34",
+			city: "Sztokholm",
+			countryCode: "SE",
+		},
+	},
 ] as const;
+
+/** Słownik typów okładek z wagami losowania (suma 1). */
+const COVER_TYPES = [
+	{ name: "miękka", weight: 0.5 },
+	{ name: "twarda", weight: 0.35 },
+	{ name: "zintegrowana", weight: 0.1 },
+	{ name: "spiralna", weight: 0.05 },
+] as const;
+
+const ROMAN_CENTURIES: Record<number, string> = {
+	19: "XIX",
+	20: "XX",
+	21: "XXI",
+};
 
 const TITLE_ADJECTIVES = [
 	"Cichy",
@@ -438,20 +513,54 @@ function pickN<T>(rng: () => number, items: readonly T[], n: number): T[] {
 	return result;
 }
 
-/** Polski adres: ulica z numerem (czasem z lokalem), kod zgodny z miastem. */
+type AddressRow = {
+	id: string;
+	street: string;
+	buildingNumber: string;
+	apartmentNumber: string | null;
+	postalCode: string;
+	city: string;
+	countryCode: string;
+};
+
+/** Polski adres: ulica, numer budynku (czasem z literą), często lokal; kod zgodny z miastem. */
 function randomPolishAddress(
 	rng: () => number,
 	city: (typeof POLISH_CITIES)[number] = pick(rng, POLISH_CITIES),
-) {
-	const building = 1 + Math.floor(rng() * 120);
-	const flat = rng() < 0.6 ? `/${1 + Math.floor(rng() * 60)}` : "";
+): AddressRow {
+	const letter = rng() < 0.1 ? pick(rng, ["A", "B", "C"]) : "";
 	const prefix = pick(rng, POSTAL_PREFIXES[city]);
 	const suffix = String(Math.floor(rng() * 1000)).padStart(3, "0");
 	return {
-		street: `${pick(rng, STREET_NAMES)} ${building}${flat}`,
+		id: randomUUID(),
+		street: pick(rng, STREET_NAMES),
+		buildingNumber: `${1 + Math.floor(rng() * 120)}${letter}`,
+		apartmentNumber: rng() < 0.6 ? String(1 + Math.floor(rng() * 60)) : null,
 		postalCode: `${prefix}-${suffix}`,
-		city: city as string,
+		city,
+		countryCode: "PL",
 	};
+}
+
+/** Rok powstania jako tekst: zwykle dokładny, czasem przybliżony („ok. 1850”, „XIX w.”). */
+function formatOriginalYear(rng: () => number, year: number): string {
+	const roll = rng();
+	if (roll < 0.1) return `ok. ${year}`;
+	if (roll < 0.15) return `${ROMAN_CENTURIES[Math.ceil(year / 100)]} w.`;
+	return String(year);
+}
+
+/** Losuje element według wag (suma wag = 1). */
+function pickWeighted<T extends { weight: number }>(
+	rng: () => number,
+	items: readonly T[],
+): T {
+	let roll = rng();
+	for (const item of items) {
+		roll -= item.weight;
+		if (roll < 0) return item;
+	}
+	return items[items.length - 1] as T;
 }
 
 function daysAgo(rng: () => number, minDays: number, maxDays: number): Date {
@@ -479,8 +588,10 @@ function slugify(text: string): string {
 		.replace(/[^a-z0-9]/g, "");
 }
 
-function padEan(n: number): string {
-	return `978${String(n).padStart(10, "0")}`;
+/** Kolejny ISBN-13 z prefiksem 978 i poprawną cyfrą kontrolną. */
+function nextIsbn(n: number): string {
+	const first12 = `978${String(n).padStart(9, "0")}`;
+	return `${first12}${isbn13CheckDigit(first12)}`;
 }
 
 function peselForIndex(i: number): string {
@@ -507,6 +618,7 @@ async function wipe() {
 	await prisma.reservation.deleteMany();
 	await prisma.copy.deleteMany();
 	await prisma.edition.deleteMany();
+	await prisma.coverType.deleteMany();
 	await prisma.workGenre.deleteMany();
 	await prisma.authorGenre.deleteMany();
 	await prisma.workAuthor.deleteMany();
@@ -514,12 +626,14 @@ async function wipe() {
 	await prisma.author.deleteMany();
 	await prisma.publisher.deleteMany();
 	await prisma.genre.deleteMany();
-	await prisma.country.deleteMany();
-	await prisma.language.deleteMany();
 	await prisma.session.deleteMany();
 	await prisma.account.deleteMany();
 	await prisma.verification.deleteMany();
 	await prisma.user.deleteMany();
+	// Adresy po użytkownikach i wydawnictwach, kraje po adresach.
+	await prisma.address.deleteMany();
+	await prisma.country.deleteMany();
+	await prisma.language.deleteMany();
 }
 
 async function seedUsers(passwordHash: string) {
@@ -533,12 +647,16 @@ async function seedUsers(passwordHash: string) {
 		lastName: string;
 		phone: string;
 		pesel: string;
-		street: string;
-		postalCode: string;
-		city: string;
+		addressId: string;
 		role: "LIBRARIAN" | "MEMBER";
 		isActive: boolean;
 	}[] = [];
+	const addresses: AddressRow[] = [];
+	const nextAddressId = () => {
+		const address = randomPolishAddress(rng);
+		addresses.push(address);
+		return address.id;
+	};
 	const accounts: {
 		id: string;
 		accountId: string;
@@ -560,7 +678,7 @@ async function seedUsers(passwordHash: string) {
 			lastName,
 			phone: `+48500${String(100000 + i).slice(0, 6)}`,
 			pesel: peselForIndex(i),
-			...randomPolishAddress(rng),
+			addressId: nextAddressId(),
 			role: "LIBRARIAN",
 			isActive: true,
 		});
@@ -586,7 +704,7 @@ async function seedUsers(passwordHash: string) {
 			lastName,
 			phone: `+48501${String(100000 + i).slice(0, 6)}`,
 			pesel: peselForIndex(COUNTS.librarians + i),
-			...randomPolishAddress(rng),
+			addressId: nextAddressId(),
 			role: "MEMBER",
 			isActive: true,
 		});
@@ -599,6 +717,9 @@ async function seedUsers(passwordHash: string) {
 		});
 	}
 
+	await createManyBatched("addresses", addresses, (batch) =>
+		prisma.address.createMany({ data: batch }),
+	);
 	await createManyBatched("users", users, (batch) =>
 		prisma.user.createMany({ data: batch }),
 	);
@@ -628,9 +749,9 @@ async function seedCatalog() {
 		const roll = rng();
 		const writingLanguage: LanguageCode =
 			roll < 0.65
-				? "pl"
+				? "pol"
 				: roll < 0.8
-					? "en"
+					? "eng"
 					: pick(rng, LANGUAGES.slice(2)).code;
 		return {
 			id: randomUUID(),
@@ -648,29 +769,47 @@ async function seedCatalog() {
 		}),
 	);
 
+	// Część polskich wydawnictw nie ma znanego adresu.
+	const publisherAddresses: AddressRow[] = [];
 	const publishers = [
 		...PUBLISHER_NAMES.slice(
 			0,
 			COUNTS.publishers - FOREIGN_PUBLISHERS.length,
 		).map((name) => ({
 			name,
-			countryCode: "PL" as CountryCode,
-			...randomPolishAddress(rng),
+			address: rng() < 0.85 ? randomPolishAddress(rng) : null,
 		})),
-		...FOREIGN_PUBLISHERS,
-	].map((publisher) => {
-		const slug = slugify(publisher.name);
+		...FOREIGN_PUBLISHERS.map(({ name, address }) => ({
+			name,
+			address: { id: randomUUID(), apartmentNumber: null, ...address },
+		})),
+	].map(({ name, address }) => {
+		if (address) publisherAddresses.push(address);
+		const slug = slugify(name);
 		return {
 			id: randomUUID(),
-			...publisher,
+			name,
+			addressId: address?.id ?? null,
 			// Domena .example (RFC 2606) — nie wskazuje prawdziwych serwisów.
 			email: rng() < 0.8 ? `kontakt@${slug}.example` : null,
 			website: rng() < 0.9 ? `https://www.${slug}.example` : null,
 		};
 	});
+	await createManyBatched("publisherAddresses", publisherAddresses, (batch) =>
+		prisma.address.createMany({ data: batch }),
+	);
 	await createManyBatched("publishers", publishers, (batch) =>
 		prisma.publisher.createMany({ data: batch }),
 	);
+
+	const coverTypes = COVER_TYPES.map(({ name, weight }) => ({
+		id: randomUUID(),
+		name,
+		weight,
+	}));
+	await prisma.coverType.createMany({
+		data: coverTypes.map(({ weight: _, ...coverType }) => coverType),
+	});
 
 	const genres = GENRE_NAMES.slice(0, COUNTS.genres).map((name) => ({
 		id: randomUUID(),
@@ -685,7 +824,7 @@ async function seedCatalog() {
 		title: string;
 		originalTitle: string | null;
 		description: string | null;
-		originalYear: number | null;
+		originalYear: string | null;
 		originalLanguageCode: LanguageCode;
 	}[] = [];
 	const workAuthors: {
@@ -699,11 +838,11 @@ async function seedCatalog() {
 	const editions: {
 		id: string;
 		workId: string;
-		ean: string;
+		isbn: string;
 		pageCount: number;
 		publicationYear: number;
 		languageCode: LanguageCode;
-		format: "HARDCOVER" | "PAPERBACK";
+		coverTypeId: string;
 		publisherId: string;
 	}[] = [];
 	const copies: {
@@ -713,7 +852,7 @@ async function seedCatalog() {
 		status: "AVAILABLE" | "LOST" | "MAINTENANCE";
 	}[] = [];
 
-	let eanSeq = 1;
+	let isbnSeq = 1;
 	let inventorySeq = 1;
 
 	for (let i = 1; i <= COUNTS.works; i++) {
@@ -721,15 +860,15 @@ async function seedCatalog() {
 		const adj = pick(rng, TITLE_ADJECTIVES);
 		const noun = pick(rng, TITLE_NOUNS);
 		const suffix = rng() < 0.4 ? ` ${pick(rng, TITLE_SUFFIXES)}` : "";
-		const originalYear = rng() < 0.9 ? 1800 + Math.floor(rng() * 220) : null;
+		const yearWritten = rng() < 0.9 ? 1800 + Math.floor(rng() * 220) : null;
 
 		// Język oryginału wynika z języka pierwszego autora.
 		const authorCount = 1 + Math.floor(rng() * 3);
 		const chosenAuthors = pickN(rng, authors, authorCount);
-		const originalLanguageCode = chosenAuthors[0]?.writingLanguage ?? "pl";
+		const originalLanguageCode = chosenAuthors[0]?.writingLanguage ?? "pol";
 
 		let originalTitle: string | null = null;
-		if (originalLanguageCode !== "pl") {
+		if (originalLanguageCode !== "pol") {
 			const [first, second] = ORIGINAL_TITLE_WORDS[originalLanguageCode];
 			originalTitle = `${pick(rng, first)} ${pick(rng, second)}`;
 		}
@@ -739,7 +878,8 @@ async function seedCatalog() {
 			title: `${adj} ${noun}${suffix}`,
 			originalTitle,
 			description: rng() < 0.75 ? pick(rng, DESCRIPTION_TEMPLATES)(noun) : null,
-			originalYear,
+			originalYear:
+				yearWritten === null ? null : formatOriginalYear(rng, yearWritten),
 			originalLanguageCode,
 		});
 
@@ -761,21 +901,21 @@ async function seedCatalog() {
 			}
 		}
 
-		const minYear = Math.max(originalYear ?? 1950, 1950);
+		const minYear = Math.max(yearWritten ?? 1950, 1950);
 		const editionCount = 1 + Math.floor(rng() * COUNTS.maxEditionsPerWork);
 		for (let e = 0; e < editionCount; e++) {
 			const editionId = randomUUID();
 			editions.push({
 				id: editionId,
 				workId,
-				ean: padEan(eanSeq),
+				isbn: nextIsbn(isbnSeq),
 				pageCount: 120 + Math.floor(rng() * 680),
 				publicationYear: minYear + Math.floor(rng() * (2026 - minYear + 1)),
-				languageCode: rng() < 0.8 ? "pl" : originalLanguageCode,
-				format: rng() < 0.6 ? "PAPERBACK" : "HARDCOVER",
+				languageCode: rng() < 0.8 ? "pol" : originalLanguageCode,
+				coverTypeId: pickWeighted(rng, coverTypes).id,
 				publisherId: pick(rng, publishers).id,
 			});
-			eanSeq += 1;
+			isbnSeq += 1;
 
 			const copyCount = 1 + Math.floor(rng() * 4);
 			for (let c = 0; c < copyCount; c++) {
@@ -1041,6 +1181,7 @@ async function main() {
 	console.log(`  Authors:     ${COUNTS.authors}`);
 	console.log(`  Publishers:  ${COUNTS.publishers}`);
 	console.log(`  Genres:      ${COUNTS.genres}`);
+	console.log(`  Cover types: ${COVER_TYPES.length}`);
 	console.log(
 		`  Countries:   ${COUNTRIES.length}, languages: ${LANGUAGES.length}`,
 	);

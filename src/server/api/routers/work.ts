@@ -66,7 +66,7 @@ function buildWorkWhere(input: {
 	const q = input.q?.trim();
 	if (q) {
 		const editionOr: Prisma.EditionWhereInput[] = [
-			{ ean: { contains: q, mode: "insensitive" } },
+			{ isbn: { contains: q, mode: "insensitive" } },
 			{
 				publisher: {
 					name: { contains: q, mode: "insensitive" },
@@ -101,7 +101,8 @@ function buildWorkWhere(input: {
 
 		const year = Number(q);
 		if (Number.isInteger(year) && year > 0) {
-			or.push({ originalYear: year });
+			// Rok powstania bywa przybliżony („ok. 1850”), więc dopasowanie częściowe.
+			or.push({ originalYear: { contains: String(year) } });
 			editionOr.push({ publicationYear: year });
 		}
 
@@ -261,18 +262,23 @@ export const workRouter = createTRPCRouter({
 						},
 					},
 					editions: {
-						orderBy: [{ publicationYear: "desc" }, { ean: "asc" }],
+						orderBy: [{ publicationYear: "desc" }, { isbn: "asc" }],
 						include: {
 							publisher: {
 								select: {
 									id: true,
 									name: true,
-									city: true,
 									website: true,
-									country: { select: { code: true, name: true } },
+									address: {
+										select: {
+											city: true,
+											country: { select: { code: true, name: true } },
+										},
+									},
 								},
 							},
 							language: languageSelect,
+							coverType: { select: { id: true, name: true } },
 							copies: { select: COPY_AVAILABILITY_SELECT },
 						},
 					},
@@ -297,11 +303,11 @@ export const workRouter = createTRPCRouter({
 				genres: work.genres.map((wc) => wc.genre),
 				editions: work.editions.map((edition) => ({
 					id: edition.id,
-					ean: edition.ean,
+					isbn: edition.isbn,
 					pageCount: edition.pageCount,
 					publicationYear: edition.publicationYear,
 					language: edition.language,
-					format: edition.format,
+					coverType: edition.coverType,
 					publisher: edition.publisher,
 					copiesSummary: summarizeCopies(edition.copies),
 				})),

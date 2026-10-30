@@ -15,7 +15,7 @@ type WorkListItem = {
 	id: string;
 	title: string;
 	originalTitle: string | null;
-	originalYear: number | null;
+	originalYear: string | null;
 	originalLanguage: DictionaryOption;
 	authors: AuthorOption[];
 	editionsCount: number;
@@ -26,6 +26,7 @@ type CatalogAdminProps = {
 	works: WorkListItem[];
 	genres: NamedOption[];
 	languages: DictionaryOption[];
+	coverTypes: NamedOption[];
 	selectedWorkId?: string;
 	selectedEditionId?: string;
 	/** Rendered directly under the works table (e.g. pagination). */
@@ -52,7 +53,7 @@ const emptyForm = (): WorkFormState => ({
 	originalTitle: "",
 	description: "",
 	originalYear: "",
-	originalLanguageCode: "pl",
+	originalLanguageCode: "pol",
 	authorsText: "",
 	genreIds: [],
 });
@@ -61,6 +62,7 @@ export function CatalogAdmin({
 	works,
 	genres,
 	languages,
+	coverTypes,
 	selectedWorkId,
 	selectedEditionId,
 	tableFooter,
@@ -89,7 +91,7 @@ export function CatalogAdmin({
 			title: work.title,
 			originalTitle: work.originalTitle ?? "",
 			description: work.description ?? "",
-			originalYear: work.originalYear === null ? "" : String(work.originalYear),
+			originalYear: work.originalYear ?? "",
 			originalLanguageCode: work.originalLanguage.code,
 			authorsText: work.authors
 				.map((a) => `${a.lastName} ${a.firstName}`)
@@ -141,22 +143,17 @@ export function CatalogAdmin({
 	});
 
 	function parseForm() {
-		const yearText = form.originalYear.trim();
-		const originalYear = yearText ? Number(yearText) : null;
 		if (!form.title.trim()) {
 			throw new Error("Tytuł jest wymagany");
 		}
 		if (!form.originalLanguageCode) {
 			throw new Error("Wybierz język oryginału");
 		}
-		if (originalYear !== null && !Number.isInteger(originalYear)) {
-			throw new Error("Nieprawidłowy rok powstania");
-		}
 		return {
 			title: form.title.trim(),
 			originalTitle: form.originalTitle.trim() || null,
 			description: form.description.trim() || null,
-			originalYear,
+			originalYear: form.originalYear.trim() || null,
 			originalLanguageCode: form.originalLanguageCode,
 			authors: form.authorsText.trim(),
 			genreIds: form.genreIds,
@@ -321,11 +318,12 @@ export function CatalogAdmin({
 						<span className={labelClassName}>Rok powstania</span>
 						<input
 							className={inputClassName}
+							maxLength={30}
 							onChange={(e) =>
 								setForm((f) => ({ ...f, originalYear: e.target.value }))
 							}
-							placeholder="opcjonalnie"
-							type="number"
+							placeholder="np. 1834 lub ok. 1850"
+							type="text"
 							value={form.originalYear}
 						/>
 					</label>
@@ -445,6 +443,7 @@ export function CatalogAdmin({
 			{mode === "edit" && selectedId ? (
 				workQuery.data ? (
 					<EditionAdmin
+						coverTypes={coverTypes}
 						editions={workQuery.data.editions}
 						key={selectedId}
 						languages={languages}

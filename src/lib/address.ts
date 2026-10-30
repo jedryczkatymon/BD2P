@@ -1,9 +1,12 @@
 const POLISH_POSTAL_CODE_REGEX = /^\d{2}-\d{3}$/;
 
 export type Address = {
-	street: string | null;
-	postalCode: string | null;
-	city: string | null;
+	street: string;
+	/** Numer domu lub bloku, np. „12A”. */
+	buildingNumber: string;
+	apartmentNumber: string | null;
+	postalCode: string;
+	city: string;
 };
 
 /** Usuwa białe znaki; pięć cyfr bez myślnika zamienia na format NN-NNN. */
@@ -30,10 +33,27 @@ export function formatPolishPostalCodeInput(value: string): string {
 		: digits;
 }
 
-/** Adres do wyświetlenia w dwóch liniach: „ulica i numer”, „kod miasto”. */
-export function formatAddressLines(address: Address): string[] {
-	const locality = [address.postalCode, address.city].filter(Boolean).join(" ");
-	return [address.street, locality].filter((line): line is string =>
-		Boolean(line),
-	);
+/** „ul. Długa 5/12”: ulica, numer budynku i opcjonalnie lokalu. */
+export function formatStreetLine(
+	address: Pick<Address, "street" | "buildingNumber" | "apartmentNumber">,
+): string {
+	const number = address.apartmentNumber
+		? `${address.buildingNumber}/${address.apartmentNumber}`
+		: address.buildingNumber;
+	return `${address.street} ${number}`;
+}
+
+/**
+ * Adres do wyświetlenia: „ulica i numer”, „kod miasto” oraz — dla adresów
+ * zagranicznych — nazwa kraju jako trzecia linia.
+ */
+export function formatAddressLines(
+	address: Address,
+	countryName?: string | null,
+): string[] {
+	const lines = [
+		formatStreetLine(address),
+		`${address.postalCode} ${address.city}`,
+	];
+	return countryName ? [...lines, countryName] : lines;
 }

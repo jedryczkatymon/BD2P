@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ReserveButton } from "~/components/reserve-button";
-import { BOOK_FORMAT_LABELS } from "~/lib/library-rules";
 import { getSession } from "~/server/better-auth/server";
 import { api, HydrateClient } from "~/trpc/server";
 
@@ -138,9 +137,9 @@ export default async function WorkPage({ params }: WorkPageProps) {
 											<th className="px-3 py-2 font-medium">Rok</th>
 											<th className="px-3 py-2 font-medium">Wydawca</th>
 											<th className="px-3 py-2 font-medium">Język</th>
-											<th className="px-3 py-2 font-medium">Oprawa</th>
+											<th className="px-3 py-2 font-medium">Okładka</th>
 											<th className="px-3 py-2 font-medium">Strony</th>
-											<th className="px-3 py-2 font-medium">EAN</th>
+											<th className="px-3 py-2 font-medium">ISBN</th>
 											<th className="px-3 py-2 font-medium">Dostępne</th>
 										</tr>
 									</thead>
@@ -163,15 +162,10 @@ export default async function WorkPage({ params }: WorkPageProps) {
 													) : (
 														edition.publisher.name
 													)}
-													{edition.publisher.city ||
-													edition.publisher.country ? (
+													{edition.publisher.address ? (
 														<span className="block text-stone-500 text-xs">
-															{[
-																edition.publisher.city,
-																edition.publisher.country?.name,
-															]
-																.filter(Boolean)
-																.join(", ")}
+															{edition.publisher.address.city},{" "}
+															{edition.publisher.address.country.name}
 														</span>
 													) : null}
 												</td>
@@ -179,13 +173,13 @@ export default async function WorkPage({ params }: WorkPageProps) {
 													{edition.language.name}
 												</td>
 												<td className="px-3 py-2 text-stone-700">
-													{BOOK_FORMAT_LABELS[edition.format]}
+													{edition.coverType.name}
 												</td>
 												<td className="px-3 py-2 text-stone-700">
 													{edition.pageCount}
 												</td>
 												<td className="px-3 py-2 font-mono text-stone-700 text-xs">
-													{edition.ean}
+													{edition.isbn}
 												</td>
 												<td
 													className={

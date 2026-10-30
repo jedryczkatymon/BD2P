@@ -34,7 +34,7 @@ ALTER TABLE "Country"
 
 ALTER TABLE "Language" DROP CONSTRAINT IF EXISTS language_code_format;
 ALTER TABLE "Language"
-  ADD CONSTRAINT language_code_format CHECK ("code" ~ '^[a-z]{2}$');
+  ADD CONSTRAINT language_code_format CHECK ("code" ~ '^[a-z]{3}$');
 
 -- 3d. Atrybuty autorów i wydawnictw -----------------------------------------
 
@@ -53,29 +53,43 @@ ALTER TABLE "Publisher"
   ADD CONSTRAINT publisher_website_format
   CHECK ("website" IS NULL OR "website" ~ '^https?://');
 
--- 3e. Adresy: polski kod pocztowy NN-NNN --------------------------------------
+-- 3e. Adresy: części niepuste, polski kod pocztowy NN-NNN dla PL ------------
+--   Wydawnictwo zagraniczne może mieć kod w innym formacie.
 
-ALTER TABLE "user" DROP CONSTRAINT IF EXISTS user_postal_code_format;
-ALTER TABLE "user"
-  ADD CONSTRAINT user_postal_code_format
-  CHECK ("postalCode" ~ '^[0-9]{2}-[0-9]{3}$');
+ALTER TABLE "Address" DROP CONSTRAINT IF EXISTS address_postal_code_format;
+ALTER TABLE "Address"
+  ADD CONSTRAINT address_postal_code_format
+  CHECK ("countryCode" <> 'PL' OR "postalCode" ~ '^[0-9]{2}-[0-9]{3}$');
 
--- Wydawnictwo zagraniczne może mieć kod w innym formacie.
-ALTER TABLE "Publisher" DROP CONSTRAINT IF EXISTS publisher_postal_code_format;
-ALTER TABLE "Publisher"
-  ADD CONSTRAINT publisher_postal_code_format
+ALTER TABLE "Address" DROP CONSTRAINT IF EXISTS address_parts_not_blank;
+ALTER TABLE "Address"
+  ADD CONSTRAINT address_parts_not_blank
   CHECK (
-    "postalCode" IS NULL
-    OR "countryCode" IS DISTINCT FROM 'PL'
-    OR "postalCode" ~ '^[0-9]{2}-[0-9]{3}$'
+    btrim("street") <> ''
+    AND btrim("buildingNumber") <> ''
+    AND btrim("postalCode") <> ''
+    AND btrim("city") <> ''
+    AND ("apartmentNumber" IS NULL OR btrim("apartmentNumber") <> '')
   );
 
-ALTER TABLE "Publisher" DROP CONSTRAINT IF EXISTS publisher_address_needs_city;
-ALTER TABLE "Publisher"
-  ADD CONSTRAINT publisher_address_needs_city
-  CHECK (("street" IS NULL AND "postalCode" IS NULL) OR "city" IS NOT NULL);
+-- 3f. Katalog: ISBN-13 i rok powstania pozycji -------------------------------
+--   Cyfrę kontrolną ISBN sprawdza aplikacja; baza wymusza 13 cyfr
+--   z prefiksem 978 lub 979.
 
--- 3f. Rezerwacja: data zamknięcia <=> status inny niż PENDING ---------------
+ALTER TABLE "Edition" DROP CONSTRAINT IF EXISTS edition_isbn_format;
+ALTER TABLE "Edition"
+  ADD CONSTRAINT edition_isbn_format CHECK ("isbn" ~ '^97[89][0-9]{10}$');
+
+-- Rok może być przybliżony („ok. 1850”, „XIX w.”), więc jest tekstem.
+ALTER TABLE "Work" DROP CONSTRAINT IF EXISTS work_original_year_format;
+ALTER TABLE "Work"
+  ADD CONSTRAINT work_original_year_format
+  CHECK (
+    "originalYear" IS NULL
+    OR (btrim("originalYear") <> '' AND char_length("originalYear") <= 30)
+  );
+
+-- 3g. Rezerwacja: data zamknięcia <=> status inny niż PENDING ---------------
 
 ALTER TABLE "Reservation" DROP CONSTRAINT IF EXISTS reservation_closed_at_matches_status;
 ALTER TABLE "Reservation"

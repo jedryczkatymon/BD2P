@@ -6,6 +6,8 @@ import { useState } from "react";
 import {
 	AddressFields,
 	type AddressFormValue,
+	addressFormValue,
+	toAddressInput,
 } from "~/components/address-fields";
 import { api } from "~/trpc/react";
 
@@ -16,9 +18,13 @@ type ProfileFormProps = {
 		lastName: string;
 		phone: string | null;
 		pesel: string;
-		street: string;
-		postalCode: string;
-		city: string;
+		address: {
+			street: string;
+			buildingNumber: string;
+			apartmentNumber: string | null;
+			postalCode: string;
+			city: string;
+		};
 		role: string;
 	};
 };
@@ -41,11 +47,9 @@ export function ProfileForm({ user }: ProfileFormProps) {
 	const [firstName, setFirstName] = useState(user.firstName);
 	const [lastName, setLastName] = useState(user.lastName);
 	const [phone, setPhone] = useState(user.phone ?? "");
-	const [address, setAddress] = useState<AddressFormValue>({
-		street: user.street,
-		postalCode: user.postalCode,
-		city: user.city,
-	});
+	const [address, setAddress] = useState<AddressFormValue>(() =>
+		addressFormValue(user.address),
+	);
 	const [success, setSuccess] = useState(false);
 
 	const updateProfile = api.user.updateProfile.useMutation({
@@ -65,9 +69,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
 			firstName,
 			lastName,
 			phone,
-			street: address.street.trim(),
-			postalCode: address.postalCode,
-			city: address.city.trim(),
+			address: toAddressInput(address),
 		});
 	}
 
@@ -137,7 +139,6 @@ export function ProfileForm({ user }: ProfileFormProps) {
 				inputClassName={inputClassName}
 				labelClassName={`${labelClassName} mb-1 block`}
 				onChange={setAddress}
-				postalCodeMode="pl"
 				required
 				value={address}
 			/>

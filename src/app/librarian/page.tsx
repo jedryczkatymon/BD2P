@@ -5,6 +5,7 @@ import { ActiveLoansTable } from "~/components/active-loans-table";
 import { ActiveReservationsTable } from "~/components/active-reservations-table";
 import { AuthorAdmin } from "~/components/author-admin";
 import { CatalogAdmin } from "~/components/catalog-admin";
+import { CoverTypeAdmin } from "~/components/cover-type-admin";
 import { CreateLoanForm } from "~/components/create-loan-form";
 import { CreateMemberForm } from "~/components/create-member-form";
 import { GenreAdmin } from "~/components/genre-admin";
@@ -242,7 +243,7 @@ async function ActiveTab({
 							</label>
 						}
 						pageSize={pageSize}
-						placeholder="Tytuł, EAN, nr egzemplarza, czytelnik…"
+						placeholder="Tytuł, ISBN, nr egzemplarza, czytelnik…"
 						q={q}
 					/>
 				</div>
@@ -324,7 +325,7 @@ async function ArchiveTab({
 					<LibrarianSearchForm
 						actionTab="archive"
 						pageSize={pageSize}
-						placeholder="Tytuł, EAN, nr egzemplarza, czytelnik…"
+						placeholder="Tytuł, ISBN, nr egzemplarza, czytelnik…"
 						q={q}
 					/>
 				</div>
@@ -366,7 +367,7 @@ async function ArchiveTab({
 							</label>
 						}
 						pageSize={pageSize}
-						placeholder="Tytuł, EAN, czytelnik…"
+						placeholder="Tytuł, ISBN, czytelnik…"
 						q={q}
 					/>
 				</div>
@@ -400,10 +401,11 @@ async function CatalogTab({
 	workId?: string;
 	editionId?: string;
 }) {
-	const [works, filterOptions, genreRows] = await Promise.all([
+	const [works, filterOptions, genreRows, coverTypeRows] = await Promise.all([
 		api.librarian.listWorks({ page, pageSize, q }),
 		api.work.filterOptions(),
 		api.librarian.listGenres(),
+		api.librarian.listCoverTypes(),
 	]);
 
 	return (
@@ -423,11 +425,12 @@ async function CatalogTab({
 				<LibrarianSearchForm
 					actionTab="catalog"
 					pageSize={pageSize}
-					placeholder="Tytuł, EAN wydania, wydawnictwo…"
+					placeholder="Tytuł, ISBN wydania, wydawnictwo…"
 					q={q}
 				/>
 			</div>
 			<CatalogAdmin
+				coverTypes={coverTypeRows}
 				genres={filterOptions.genres}
 				languages={filterOptions.languages}
 				selectedEditionId={editionId}
@@ -449,6 +452,12 @@ async function CatalogTab({
 					Gatunki ({genreRows.length})
 				</h2>
 				<GenreAdmin items={genreRows} />
+			</section>
+			<section className="mt-8 border-stone-200 border-t pt-6">
+				<h2 className="font-medium text-stone-900">
+					Typy okładek ({coverTypeRows.length})
+				</h2>
+				<CoverTypeAdmin items={coverTypeRows} />
 			</section>
 		</div>
 	);

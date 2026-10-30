@@ -90,13 +90,6 @@ export function isForeignKeyViolation(error: unknown): boolean {
 	return code === "P2003" || code === "23503";
 }
 
-export const BOOK_FORMAT_LABELS = {
-	HARDCOVER: "twarda",
-	PAPERBACK: "miękka",
-} as const;
-
-export type BookFormatValue = keyof typeof BOOK_FORMAT_LABELS;
-
 export type BorrowBlock = {
 	code: "FORBIDDEN" | "BAD_REQUEST";
 	message: string;

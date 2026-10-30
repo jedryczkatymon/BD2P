@@ -3,18 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { BOOK_FORMAT_LABELS, type BookFormatValue } from "~/lib/library-rules";
 import { api } from "~/trpc/react";
 
 type DictionaryOption = { code: string; name: string };
+type NamedOption = { id: string; name: string };
 
 type EditionListItem = {
 	id: string;
-	ean: string;
+	isbn: string;
 	pageCount: number;
 	publicationYear: number;
 	language: DictionaryOption;
-	format: BookFormatValue;
+	coverType: NamedOption;
 	publisher: { id: string; name: string };
 	copiesCount: number;
 };
@@ -23,6 +23,7 @@ type EditionAdminProps = {
 	workId: string;
 	editions: EditionListItem[];
 	languages: DictionaryOption[];
+	coverTypes: NamedOption[];
 	selectedEditionId?: string;
 	/** Called after any change so the parent can refetch the work. */
 	onChanged: () => void;
@@ -34,20 +35,20 @@ const labelClassName =
 	"mb-1 block font-medium text-stone-500 text-xs uppercase tracking-wide";
 
 type EditionFormState = {
-	ean: string;
+	isbn: string;
 	pageCount: string;
 	publicationYear: string;
 	languageCode: string;
-	format: BookFormatValue;
+	coverTypeId: string;
 	publisherName: string;
 };
 
-const emptyForm = (): EditionFormState => ({
-	ean: "",
+const emptyForm = (coverTypeId = ""): EditionFormState => ({
+	isbn: "",
 	pageCount: "",
 	publicationYear: String(new Date().getFullYear()),
-	languageCode: "pl",
-	format: "PAPERBACK",
+	languageCode: "pol",
+	coverTypeId,
 	publisherName: "",
 });
 
@@ -55,9 +56,11 @@ export function EditionAdmin({
 	workId,
 	editions,
 	languages,
+	coverTypes,
 	selectedEditionId,
 	onChanged,
 }: EditionAdminProps) {
+	const defaultCoverTypeId = coverTypes[0]?.id;
 	const router = useRouter();
 	const [mode, setMode] = useState<"create" | "edit">(
 		selectedEditionId ? "edit" : "create",
@@ -65,7 +68,9 @@ export function EditionAdmin({
 	const [selectedId, setSelectedId] = useState<string | undefined>(
 		selectedEditionId,
 	);
-	const [form, setForm] = useState<EditionFormState>(() => emptyForm());
+	const [form, setForm] = useState<EditionFormState>(() =>
+		emptyForm(defaultCoverTypeId),
+	);
 	const [inventoryNo, setInventoryNo] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
@@ -79,11 +84,11 @@ export function EditionAdmin({
 		if (!editionQuery.data || mode !== "edit") return;
 		const edition = editionQuery.data;
 		setForm({
-			ean: edition.ean,
+			isbn: edition.isbn,
 			pageCount: String(edition.pageCount),
 			publicationYear: String(edition.publicationYear),
 			languageCode: edition.language.code,
-			format: edition.format,
+			coverTypeId: edition.coverType.id,
 			publisherName: edition.publisher.name,
 		});
 	}, [editionQuery.data, mode]);
@@ -98,7 +103,7 @@ export function EditionAdmin({
 	const selectEdition = (id: string | undefined) => {
 		setSelectedId(id);
 		setMode(id ? "edit" : "create");
-		if (!id) setForm(emptyForm());
+		if (!id) setForm(emptyForm(defaultCoverTypeId));
 		setMessage(null);
 		setError(null);
 		router.replace(id ? `${workHref}&editionId=${id}` : workHref);
@@ -171,14 +176,17 @@ export function EditionAdmin({
 	function parseForm() {
 		const pageCount = Number(form.pageCount);
 		const publicationYear = Number(form.publicationYear);
-		if (!form.ean.trim()) {
-			throw new Error("EAN jest wymagany");
+		if (!form.isbn.trim()) {
+			throw new Error("ISBN jest wymagany");
 		}
 		if (!form.publisherName.trim()) {
 			throw new Error("Podaj wydawnictwo");
 		}
 		if (!form.languageCode) {
 			throw new Error("Wybierz język wydania");
+		}
+		if (!form.coverTypeId) {
+			throw new Error("Wybierz typ okładki");
 		}
 		if (!Number.isInteger(pageCount) || pageCount < 1) {
 			throw new Error("Nieprawidłowa liczba stron");
@@ -187,11 +195,11 @@ export function EditionAdmin({
 			throw new Error("Nieprawidłowy rok wydania");
 		}
 		return {
-			ean: form.ean.trim(),
+			isbn: form.isbn.trim(),
 			pageCount,
 			publicationYear,
 			languageCode: form.languageCode,
-			format: form.format,
+			coverTypeId: form.coverTypeId,
 			publisherName: form.publisherName.trim(),
 		};
 	}
@@ -221,8 +229,8 @@ export function EditionAdmin({
 								<th className="px-3 py-2 font-medium">Rok</th>
 								<th className="px-3 py-2 font-medium">Wydawca</th>
 								<th className="px-3 py-2 font-medium">Język</th>
-								<th className="px-3 py-2 font-medium">Oprawa</th>
-								<th className="px-3 py-2 font-medium">EAN</th>
+								<th className="px-3 py-2 font-medium">Okładka</th>
+								<th className="px-3 py-2 font-medium">ISBN</th>
 								<th className="px-3 py-2 font-medium">Egz.</th>
 								<th className="px-3 py-2 font-medium" />
 							</tr>
@@ -245,10 +253,10 @@ export function EditionAdmin({
 										{edition.language.name}
 									</td>
 									<td className="px-3 py-2 text-stone-700">
-										{BOOK_FORMAT_LABELS[edition.format]}
+										{edition.coverType.name}
 									</td>
 									<td className="px-3 py-2 font-mono text-stone-700 text-xs">
-										{edition.ean}
+										{edition.isbn}
 									</td>
 									<td className="px-3 py-2 text-stone-700">
 										{edition.copiesCount}
@@ -306,12 +314,15 @@ export function EditionAdmin({
 					}}
 				>
 					<label className="block">
-						<span className={labelClassName}>EAN</span>
+						<span className={labelClassName}>ISBN-13</span>
 						<input
 							className={inputClassName}
-							onChange={(e) => setForm((f) => ({ ...f, ean: e.target.value }))}
+							inputMode="numeric"
+							maxLength={17}
+							onChange={(e) => setForm((f) => ({ ...f, isbn: e.target.value }))}
+							placeholder="np. 978-83-…"
 							required
-							value={form.ean}
+							value={form.isbn}
 						/>
 					</label>
 					<label className="block">
@@ -355,20 +366,18 @@ export function EditionAdmin({
 						</select>
 					</label>
 					<label className="block">
-						<span className={labelClassName}>Oprawa</span>
+						<span className={labelClassName}>Typ okładki</span>
 						<select
 							className={inputClassName}
 							onChange={(e) =>
-								setForm((f) => ({
-									...f,
-									format: e.target.value as BookFormatValue,
-								}))
+								setForm((f) => ({ ...f, coverTypeId: e.target.value }))
 							}
-							value={form.format}
+							required
+							value={form.coverTypeId}
 						>
-							{Object.entries(BOOK_FORMAT_LABELS).map(([value, label]) => (
-								<option key={value} value={value}>
-									{label}
+							{coverTypes.map((coverType) => (
+								<option key={coverType.id} value={coverType.id}>
+									{coverType.name}
 								</option>
 							))}
 						</select>
@@ -402,7 +411,7 @@ export function EditionAdmin({
 								onClick={() => {
 									if (
 										window.confirm(
-											`Usunąć wydanie EAN ${form.ean}? Tej operacji nie można cofnąć.`,
+											`Usunąć wydanie ISBN ${form.isbn}? Tej operacji nie można cofnąć.`,
 										)
 									) {
 										deleteEdition.mutate({ editionId: selectedId });
