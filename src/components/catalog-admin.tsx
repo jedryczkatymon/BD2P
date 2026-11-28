@@ -7,7 +7,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { EditionAdmin } from "~/components/edition-admin";
 import { api } from "~/trpc/react";
 
-type AuthorOption = { id: string; firstName: string; lastName: string };
+type AuthorOption = {
+	id: string;
+	person: { firstName: string; lastName: string };
+};
 type NamedOption = { id: string; name: string };
 type DictionaryOption = { code: string; name: string };
 
@@ -94,7 +97,7 @@ export function CatalogAdmin({
 			originalYear: work.originalYear ?? "",
 			originalLanguageCode: work.originalLanguage.code,
 			authorsText: work.authors
-				.map((a) => `${a.lastName} ${a.firstName}`)
+				.map((a) => `${a.person.lastName} ${a.person.firstName}`)
 				.join(", "),
 			genreIds: work.genres.map((c) => c.id),
 		});
@@ -193,7 +196,9 @@ export function CatalogAdmin({
 									<p className="text-stone-500 text-xs">
 										{work.authors.length > 0
 											? work.authors
-													.map((a) => `${a.lastName} ${a.firstName}`)
+													.map(
+														(a) => `${a.person.lastName} ${a.person.firstName}`,
+													)
 													.join(", ")
 											: "Autor nieznany"}
 										{work.originalYear !== null

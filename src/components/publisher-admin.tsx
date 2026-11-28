@@ -4,14 +4,17 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 
 import {
-	AddressFields,
-	type AddressFormValue,
-	addressFormValue,
-	emptyAddress,
-	isAddressBlank,
-	toAddressInput,
-} from "~/components/address-fields";
-import { formatAddressLines } from "~/lib/address";
+	AddressListFields,
+	type AddressListItem,
+	addressListFormValue,
+	toAddressListInputWithCountry,
+} from "~/components/address-list-fields";
+import {
+	type AddressType,
+	addressTypeLabel,
+	formatAddressLines,
+	mainAddress,
+} from "~/lib/address";
 import { api } from "~/trpc/react";
 
 type CountryOption = { code: string; name: string };
@@ -19,14 +22,17 @@ type CountryOption = { code: string; name: string };
 type PublisherRow = {
 	id: string;
 	name: string;
-	address: {
-		street: string;
-		buildingNumber: string;
-		apartmentNumber: string | null;
-		postalCode: string;
-		city: string;
-		country: CountryOption;
-	} | null;
+	addresses: {
+		type: AddressType;
+		address: {
+			street: string;
+			buildingNumber: string;
+			apartmentNumber: string | null;
+			postalCode: string;
+			city: string;
+			country: CountryOption;
+		};
+	}[];
 	email: string | null;
 	website: string | null;
 	editionsCount: number;
@@ -41,14 +47,14 @@ type PublisherAdminProps = {
 
 type PublisherFormState = {
 	name: string;
-	address: AddressFormValue;
+	addresses: AddressListItem[];
 	email: string;
 	website: string;
 };
 
 const emptyForm = (): PublisherFormState => ({
 	name: "",
-	address: emptyAddress(),
+	addresses: [],
 	email: "",
 	website: "",
 });
@@ -125,7 +131,7 @@ export function PublisherAdmin({
 			) : null}
 
 			<div className="overflow-x-auto border border-stone-200 bg-white">
-				<table className="w-full min-w-[44rem]t-left text-sm">
+				<table className="w-full min-w-[44rem] text-left text-sm">
 					<thead className="border-stone-200 border-b bg-stone-50 text-stone-500 text-xs uppercase tracking-wide">
 						<tr>
 							<th className="px-3 py-2 font-medium">Nazwa</th>
@@ -173,12 +179,7 @@ export function PublisherAdmin({
 												setEditingId(publisher.id);
 												setForm({
 													name: publisher.name,
-													address: publisher.address
-														? addressFormValue({
-																...publisher.address,
-																countryCode: publisher.address.country.code,
-															})
-														: emptyAddress(),
+													addresses: addressListFormValue(publisher.addresses),
 													email: publisher.email ?? "",
 													website: publisher.website ?? "",
 												});
@@ -233,12 +234,7 @@ export function PublisherAdmin({
 					setMessage(null);
 					const data = {
 						name: form.name.trim(),
-						address: isAddressBlank(form.address)
-							? null
-							: {
-									...toAddressInput(form.address),
-									countryCode: form.address.countryCode,
-								},
+						addresses: toAddressListInputWithCountry(form.addresses),
 						email: form.email.trim() || null,
 						website: form.website.trim() || null,
 					};
@@ -259,14 +255,15 @@ export function PublisherAdmin({
 						value={form.name}
 					/>
 				</label>
-				<AddressFields
+				<AddressListFields
 					className="sm:col-span-2"
 					countries={countries}
 					idPrefix="publisher"
 					inputClassName={inputClassName}
 					labelClassName={labelClassName}
-					onChange={(address) => setForm((f) => ({ ...f, address }))}
-					value={form.address}
+					onChange={(addresses) => setForm((f) => ({ ...f, addresses }))}
+					owner="publisher"
+					value={form.addresses}
 				/>
 				<label className="block">
 					<span className={labelClassName}>E-mail</span>
@@ -313,16 +310,31 @@ export function PublisherAdmin({
 	);
 }
 
-/** Seat column: address lines, then the country in muted text. */
+/**
+ * Seat column: the registered office (MAIN) address lines and country,
+ * then a count of other addresses; all addresses on hover.
+ */
 function PublisherSeat({ publisher }: { publisher: PublisherRow }) {
-	const { address } = publisher;
-	if (!address) return <>—</>;
+	const main = mainAddress(publisher.addresses);
+	if (!main) return <>—</>;
+	const otherCount = publisher.addresses.length - 1;
+	const title = publisher.addresses
+		.map(
+			(entry) =>
+				`${addressTypeLabel(entry.type, "publisher")}: ${formatAddressLines(entry.address, entry.address.country.name).join(", ")}`,
+		)
+		.join("\n");
 	return (
-		<>
-			{formatAddressLines(address).map((line) => (
+		<div title={title}>
+			{formatAddressLines(main.address).map((line) => (
 				<p key={line}>{line}</p>
 			))}
-			<p className="text-stone-500 text-xs">{address.country.name}</p>
-		</>
+			<p className="text-stone-500 text-xs">{main.address.country.name}</p>
+			{otherCount > 0 ? (
+				<p className="text-stone-400 text-xs">
+					+{otherCount} {otherCount === 1 ? "adres" : "adresy"}
+				</p>
+			) : null}
+		</div>
 	);
 }

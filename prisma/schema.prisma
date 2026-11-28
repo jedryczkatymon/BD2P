@@ -2,12 +2,17 @@
 // Better Auth docs: https://better-auth.com/docs/concepts/database
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  /// partialIndexes: indeksy częściowe (where); postgresqlExtensions: pg_trgm dla indeksów trigramowych;
+  /// views: bloki `view` dla widoków SQL z prisma/sql/views.sql.
+  previewFeatures = ["postgresqlExtensions", "partialIndexes", "views"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  /// pg_trgm: klasa operatorów gin_trgm_ops dla wyszukiwania LIKE / ILIKE '%fragment%'.
+  extensions = [pg_trgm]
 }
 
 enum Role {
@@ -30,7 +35,8 @@ enum ReservationStatus {
 
 /// App user: Better Auth identity fields + library domain fields.
 /// Passwords live on Account.password (credential provider), not on User.
-/// `name` is required by Better Auth and kept as a derived field: firstName + lastName.
+/// First and last name live in Person (personId, 1:1).
+/// `name` is required by Better Auth and kept as a derived field: person.firstName + person.lastName.
 model User {
   id            String   @id
   name          String
@@ -40,23 +46,34 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now()) @updatedAt
 
-  firstName String
-  lastName  String
-  phone     String?
-  /// Required, own row (1:1); always a Polish address (countryCode = "PL").
-  addressId String  @unique
+  /// Required, own row (1:1): first and last name.
+  personId String  @unique
   /// Required, 11 digits, immutable after registration (enforced in app + DB CHECK).
-  pesel     String  @unique
-  role      Role    @default(MEMBER)
-  isActive  Boolean @default(true)
+  pesel    String  @unique
+  role     Role    @default(MEMBER)
+  isActive Boolean @default(true)
 
-  address      Address       @relation(fields: [addressId], references: [id], onDelete: Restrict)
+  person       Person        @relation(fields: [personId], references: [id], onDelete: Restrict)
+  /// 0..n phone numbers (UserPhone → Phone, M:N).
+  phones       UserPhone[]
+  /// 1..n Polish addresses (UserAddress, M:N); exactly one MAIN (DB: at most one, app: at least one).
+  addresses    UserAddress[]
   sessions     Session[]
   accounts     Account[]
   loans        Loan[]
   reservations Reservation[]
 
+  /// Widoki (prisma/sql/views.sql).
+  loanStats          VUserLoanStats?
+  loanDetails        VLoanDetails[]
+  reservationDetails VReservationDetails[]
+
   @@unique([email])
+  /// Trigramowe GIN: wyszukiwanie czytelnika (userSearchWhere, listUsers).
+  /// Imię i nazwisko są indeksowane w Person.
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_email_trgm")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_name_trgm")
+  @@index([pesel(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_pesel_trgm")
   @@map("user")
 }
 
@@ -72,6 +89,8 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([token])
+  @@index([userId])
+  @@index([expiresAt])
   @@map("session")
 }
 
@@ -91,6 +110,8 @@ model Account {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
+  @@index([userId])
+  @@index([providerId, accountId])
   @@map("account")
 }
 
@@ -102,6 +123,8 @@ model Verification {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now()) @updatedAt
 
+  @@index([identifier])
+  @@index([expiresAt])
   @@map("verification")
 }
 
@@ -123,14 +146,32 @@ model Language {
   editions Edition[]
 }
 
+/// Person: first and last name shared by User and Author (generalization).
+/// Each owner has its own row (1:1 via personId @unique); one person may be both.
+model Person {
+  id        String @id @default(cuid())
+  firstName String
+  lastName  String
+
+  user   User?
+  author Author?
+
+  /// Listy czytelników i autorów sortowane po nazwisku i imieniu.
+  @@index([lastName, firstName])
+  /// Trigramowe GIN: wyszukiwanie czytelnika i autora, resolveAuthorId (ILIKE).
+  @@index([firstName(ops: raw("gin_trgm_ops"))], type: Gin, map: "person_first_name_trgm")
+  @@index([lastName(ops: raw("gin_trgm_ops"))], type: Gin, map: "person_last_name_trgm")
+}
+
 model Author {
   id          String  @id @default(cuid())
-  firstName   String
-  lastName    String
+  /// Required, own row (1:1): first and last name.
+  personId    String  @unique
   /// Optional: authors created implicitly from the work form only know their name.
   countryCode String?
   birthYear   Int?
 
+  person  Person        @relation(fields: [personId], references: [id], onDelete: Restrict)
   country Country?      @relation(fields: [countryCode], references: [code], onDelete: Restrict)
   works   WorkAuthor[]
   genres  AuthorGenre[]
@@ -138,7 +179,42 @@ model Author {
   @@index([countryCode])
 }
 
-/// Postal address, shared by User and Publisher (each owner has its own row).
+/// Type of an owner's address: MAIN = place of residence (user) or registered office (publisher).
+enum AddressType {
+  MAIN
+  CORRESPONDENCE
+}
+
+/// Phone number linked M:N to users (UserPhone): one row per number,
+/// so e.g. members of one household can share a landline.
+/// Stored normalized: optional "+" and 6–15 digits (app + DB CHECK).
+model Phone {
+  id     String @id @default(cuid())
+  /// Jeden wiersz na numer; ten sam numer wskazuje wielu użytkowników przez UserPhone.
+  number String @unique
+
+  users UserPhone[]
+
+  /// Trigramowe GIN: wyszukiwanie czytelnika po fragmencie numeru (listUsers).
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "phone_number_trgm")
+}
+
+/// User ↔ Phone (M:N).
+model UserPhone {
+  userId  String
+  phoneId String
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone Phone @relation(fields: [phoneId], references: [id], onDelete: Restrict)
+
+  /// Ten sam numer najwyżej raz na użytkownika; obsługuje też listę telefonów użytkownika.
+  @@id([userId, phoneId])
+  /// Klucz obcy phoneId: użytkownicy z danym numerem, usuwanie osieroconych numerów.
+  @@index([phoneId])
+}
+
+/// Postal address linked M:N to users (UserAddress) and publishers (PublisherAddress),
+/// so e.g. members of one household can share a row.
 /// Polish postal code NN-NNN required only when countryCode = "PL" (DB CHECK).
 model Address {
   id              String  @id @default(cuid())
@@ -150,23 +226,64 @@ model Address {
   city            String
   countryCode     String
 
-  country   Country    @relation(fields: [countryCode], references: [code], onDelete: Restrict)
-  user      User?
-  publisher Publisher?
+  country    Country            @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  users      UserAddress[]
+  publishers PublisherAddress[]
 
   @@index([countryCode])
+  /// Trigramowe GIN: wyszukiwanie po adresie (addressSearchWhere).
+  @@index([street(ops: raw("gin_trgm_ops"))], type: Gin, map: "address_street_trgm")
+  @@index([city(ops: raw("gin_trgm_ops"))], type: Gin, map: "address_city_trgm")
+  @@index([postalCode(ops: raw("gin_trgm_ops"))], type: Gin, map: "address_postal_code_trgm")
+}
+
+/// User ↔ Address (M:N) with the address type.
+model UserAddress {
+  userId    String
+  addressId String
+  type      AddressType
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address Address @relation(fields: [addressId], references: [id], onDelete: Restrict)
+
+  @@id([userId, addressId])
+  /// Klucz obcy addressId: użytkownicy współdzielący adres, blokada usunięcia adresu.
+  @@index([addressId])
+  /// Częściowy unikalny: najwyżej jeden adres zamieszkania (MAIN) na użytkownika.
+  @@unique([userId], where: raw("\"type\" = 'MAIN'"), map: "user_address_one_main")
 }
 
 model Publisher {
-  id        String  @id @default(cuid())
-  name      String  @unique
-  /// Optional; the publisher's country is the address country.
-  addressId String? @unique
-  email     String?
-  website   String?
+  id      String  @id @default(cuid())
+  name    String  @unique
+  email   String?
+  website String?
 
-  address  Address?  @relation(fields: [addressId], references: [id], onDelete: Restrict)
-  editions Edition[]
+  /// 0..n addresses (PublisherAddress, M:N); when present, exactly one MAIN (registered office).
+  /// The publisher's country is the MAIN address country.
+  addresses PublisherAddress[]
+  editions  Edition[]
+  /// Widok v_publisher_seat: siedziba (adres MAIN).
+  seat      VPublisherSeat?
+
+  /// Trigramowe GIN: wyszukiwarka, resolvePublisherId / assertPublisherNameFree (ILIKE).
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "publisher_name_trgm")
+}
+
+/// Publisher ↔ Address (M:N) with the address type.
+model PublisherAddress {
+  publisherId String
+  addressId   String
+  type        AddressType
+
+  publisher Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  address   Address   @relation(fields: [addressId], references: [id], onDelete: Restrict)
+
+  @@id([publisherId, addressId])
+  /// Klucz obcy addressId: wydawnictwa pod danym adresem, blokada usunięcia adresu.
+  @@index([addressId])
+  /// Częściowy unikalny: najwyżej jedna siedziba (MAIN) na wydawnictwo.
+  @@unique([publisherId], where: raw("\"type\" = 'MAIN'"), map: "publisher_address_one_main")
 }
 
 model Genre {
@@ -175,6 +292,9 @@ model Genre {
 
   works   WorkGenre[]
   authors AuthorGenre[]
+
+  /// Trigramowe GIN: wyszukiwarka katalogu po nazwie gatunku.
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "genre_name_trgm")
 }
 
 /// Bibliographic work (e.g. "Pan Tadeusz" by Adam Mickiewicz), independent of any edition.
@@ -195,8 +315,16 @@ model Work {
   editions         Edition[]
   reservations     Reservation[]
 
+  /// Widoki (prisma/sql/views.sql).
+  availability       VWorkAvailability?
+  reservationDetails VReservationDetails[]
+
   @@index([title])
   @@index([originalLanguageCode])
+  /// Trigramowe GIN: wyszukiwarka katalogu i panelu bibliotekarza.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "work_title_trgm")
+  @@index([originalTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "work_original_title_trgm")
+  @@index([originalYear(ops: raw("gin_trgm_ops"))], type: Gin, map: "work_original_year_trgm")
 }
 
 /// Many-to-many Work ↔ Author with authorship order (1 = primary author).
@@ -207,10 +335,14 @@ model WorkAuthor {
   authorOrder Int
 
   work   Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
-  author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// Restrict: autora przypisanego do pozycji nie można usunąć (WF-26), także przy równoległych żądaniach.
+  author Author @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
   @@unique([workId, authorId])
-  @@index([authorId])
+  /// Kolejność autorstwa jest unikalna w obrębie pozycji; indeks obsługuje orderBy authorOrder.
+  @@unique([workId, authorOrder])
+  /// Kierunek autor -> pozycje; workId czyni indeks pokrywającym.
+  @@index([authorId, workId])
 }
 
 /// Many-to-many Work ↔ Genre.
@@ -219,10 +351,11 @@ model WorkGenre {
   genreId String
 
   work  Work  @relation(fields: [workId], references: [id], onDelete: Cascade)
-  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  /// Restrict: gatunku przypisanego do pozycji nie można usunąć (WF-35); powiązania z autorami (AuthorGenre) są kaskadowe.
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Restrict)
 
   @@id([workId, genreId])
-  @@index([genreId])
+  @@index([genreId, workId])
 }
 
 /// Many-to-many Author ↔ Genre (genres the author writes in).
@@ -234,7 +367,7 @@ model AuthorGenre {
   genre  Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
 
   @@id([authorId, genreId])
-  @@index([genreId])
+  @@index([genreId, authorId])
 }
 
 /// Cover type dictionary (e.g. "twarda", "miękka"), managed by librarians.
@@ -260,13 +393,19 @@ model Edition {
   work      Work      @relation(fields: [workId], references: [id], onDelete: Restrict)
   language  Language  @relation(fields: [languageCode], references: [code], onDelete: Restrict)
   coverType CoverType @relation(fields: [coverTypeId], references: [id], onDelete: Restrict)
-  publisher Publisher @relation(fields: [publisherId], references: [id])
+  publisher Publisher @relation(fields: [publisherId], references: [id], onDelete: Restrict)
   copies    Copy[]
+  /// Widok v_edition_availability.
+  availability VEditionAvailability?
 
-  @@index([workId])
+  /// Wydania pozycji w kolejności wyświetlania (najnowsze najpierw, potem ISBN).
+  @@index([workId, publicationYear(sort: Desc), isbn])
   @@index([publisherId])
   @@index([languageCode])
   @@index([coverTypeId])
+  @@index([publicationYear])
+  /// Trigramowe GIN: wyszukiwanie po fragmencie ISBN.
+  @@index([isbn(ops: raw("gin_trgm_ops"))], type: Gin, map: "edition_isbn_trgm")
 }
 
 /// Physical library item that can be loaned.
@@ -280,14 +419,20 @@ model Copy {
 
   edition Edition @relation(fields: [editionId], references: [id], onDelete: Restrict)
   loans   Loan[]
+  /// Widok v_copy_state: stan pochodny (AVAILABLE / ON_LOAN / LOST / MAINTENANCE).
+  state   VCopyState?
 
-  @@index([editionId])
+  /// Egzemplarze wydania posortowane po numerze inwentarzowym.
+  @@index([editionId, inventoryNo])
   @@index([status])
+  /// Sprawne egzemplarze wydania (v_copy_state.is_loanable).
+  @@index([editionId], where: raw("\"status\" = 'AVAILABLE'"), map: "copy_available_edition")
+  /// Trigramowe GIN: wyszukiwanie wypożyczeń po numerze inwentarzowym.
+  @@index([inventoryNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "copy_inventory_no_trgm")
 }
 
 /// Loan of a Copy to a User. Active loan <=> returnedAt IS NULL.
-/// Enforce at most one active loan per copy with a partial unique index in SQL:
-///   CREATE UNIQUE INDEX loan_one_active_per_copy ON "Loan" ("copyId") WHERE "returnedAt" IS NULL;
+/// At most one active loan per copy: partial unique index loan_one_active_per_copy.
 model Loan {
   id         String    @id @default(cuid())
   copyId     String
@@ -299,12 +444,25 @@ model Loan {
   copy Copy @relation(fields: [copyId], references: [id], onDelete: Restrict)
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  /// Najwyżej jedno aktywne wypożyczenie egzemplarza (także przy równoległych żądaniach).
+  /// Uwaga: Prisma dopuszcza przez to findUnique({ where: { copyId } }), ale unikalność
+  /// dotyczy tylko aktywnych wypożyczeń — używaj findFirst z returnedAt: null.
+  @@unique([copyId], where: raw("\"returnedAt\" IS NULL"), map: "loan_one_active_per_copy")
   @@index([userId])
   @@index([copyId])
   @@index([dueAt])
+  /// Aktywne wypożyczenia: lista według terminu, liczba przeterminowanych.
+  @@index([dueAt], where: raw("\"returnedAt\" IS NULL"), map: "loan_active_due")
+  /// Aktywne wypożyczenia czytelnika: limit, przeterminowane, user.me.
+  @@index([userId, dueAt], where: raw("\"returnedAt\" IS NULL"), map: "loan_active_user_due")
+  /// Archiwum wypożyczeń.
+  @@index([returnedAt(sort: Desc)], where: raw("\"returnedAt\" IS NOT NULL"), map: "loan_history_returned")
+  /// Historia wypożyczeń czytelnika.
+  @@index([userId, returnedAt(sort: Desc)], where: raw("\"returnedAt\" IS NOT NULL"), map: "loan_history_user_returned")
 }
 
 /// Queue reservation for a Work when no Copy of any of its editions is AVAILABLE.
+/// At most one PENDING reservation per (user, work): partial unique index reservation_one_pending_per_user_work.
 model Reservation {
   id        String            @id @default(cuid())
   workId    String
@@ -317,6 +475,195 @@ model Reservation {
   work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  /// Najwyżej jedna oczekująca rezerwacja czytelnika na pozycję.
+  /// Uwaga: Prisma dopuszcza przez to findUnique({ where: { userId_workId } }), ale
+  /// unikalność dotyczy tylko PENDING — używaj findFirst ze status: "PENDING".
+  @@unique([userId, workId], where: raw("\"status\" = 'PENDING'"), map: "reservation_one_pending_per_user_work")
   @@index([workId, status])
   @@index([userId, status])
+  /// Kolejka oczekujących rezerwacji.
+  @@index([createdAt], where: raw("\"status\" = 'PENDING'"), map: "reservation_pending_created")
+  /// Oczekujące rezerwacje czytelnika (user.me).
+  @@index([userId, createdAt], where: raw("\"status\" = 'PENDING'"), map: "reservation_pending_user_created")
+  /// Archiwum rezerwacji.
+  @@index([closedAt(sort: Desc)], where: raw("\"status\" <> 'PENDING'"), map: "reservation_history_closed")
+}
+
+// ---------------------------------------------------------------------------
+// Widoki SQL (preview feature "views"). Definicje: prisma/sql/views.sql —
+// `prisma db push` ich nie tworzy; nakłada je `pnpm db:constraints`.
+// Tylko do odczytu. Modelowane są widoki używane przez aplikację; pozostałe
+// (v_loan_state, v_reservation_state, v_author_stats, v_publisher_stats,
+// v_public_catalog, v_public_edition, v_user_overview) służą rolom PostgreSQL.
+// ---------------------------------------------------------------------------
+
+/// Warstwa 1. Stan egzemplarza; isLoanable = AVAILABLE i brak aktywnego wypożyczenia.
+view VCopyState {
+  copyId           String     @unique @map("copy_id")
+  editionId        String     @map("edition_id")
+  workId           String     @map("work_id")
+  inventoryNo      String     @map("inventory_no")
+  status           CopyStatus
+  createdAt        DateTime   @map("created_at")
+  activeLoanId     String?    @map("active_loan_id")
+  activeLoanUserId String?    @map("active_loan_user_id")
+  dueAt            DateTime?  @map("due_at")
+  /// AVAILABLE | ON_LOAN | LOST | MAINTENANCE
+  state            String
+  isLoanable       Boolean    @map("is_loanable")
+
+  copy Copy @relation(fields: [copyId], references: [id])
+
+  @@map("v_copy_state")
+}
+
+/// Warstwa 1. Siedziba wydawnictwa (adres MAIN).
+view VPublisherSeat {
+  publisherId     String  @unique @map("publisher_id")
+  addressId       String  @map("address_id")
+  street          String
+  buildingNumber  String  @map("building_number")
+  apartmentNumber String? @map("apartment_number")
+  postalCode      String  @map("postal_code")
+  city            String
+  countryCode     String  @map("country_code")
+  countryName     String  @map("country_name")
+
+  publisher Publisher @relation(fields: [publisherId], references: [id])
+
+  @@map("v_publisher_seat")
+}
+
+/// Warstwa 2. Liczniki egzemplarzy wydania.
+view VEditionAvailability {
+  editionId   String @unique @map("edition_id")
+  workId      String @map("work_id")
+  totalCopies Int    @map("total_copies")
+  available   Int
+  onLoan      Int    @map("on_loan")
+  unavailable Int
+
+  edition Edition @relation(fields: [editionId], references: [id])
+
+  @@map("v_edition_availability")
+}
+
+/// Warstwa 2. Liczniki egzemplarzy pozycji ze wszystkich wydań.
+view VWorkAvailability {
+  workId        String  @unique @map("work_id")
+  editionsCount Int     @map("editions_count")
+  totalCopies   Int     @map("total_copies")
+  available     Int
+  onLoan        Int     @map("on_loan")
+  unavailable   Int
+  isAvailable   Boolean @map("is_available")
+
+  work Work @relation(fields: [workId], references: [id])
+
+  @@map("v_work_availability")
+}
+
+/// Warstwa 2. Wypożyczenia i rezerwacje użytkownika; canBorrow = warunek WF-16.
+view VUserLoanStats {
+  userId              String  @unique @map("user_id")
+  isActive            Boolean @map("is_active")
+  activeLoans         Int     @map("active_loans")
+  overdueLoans        Int     @map("overdue_loans")
+  pendingReservations Int     @map("pending_reservations")
+  canBorrow           Boolean @map("can_borrow")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("v_user_loan_stats")
+}
+
+/// Warstwa 3, czytelnik. Własne wypożyczenia (filtr po userId z sesji).
+view VMemberLoan {
+  loanId      String    @unique @map("loan_id")
+  userId      String    @map("user_id")
+  workId      String    @map("work_id")
+  title       String
+  inventoryNo String    @map("inventory_no")
+  loanedAt    DateTime  @map("loaned_at")
+  dueAt       DateTime  @map("due_at")
+  returnedAt  DateTime? @map("returned_at")
+  isActive    Boolean   @map("is_active")
+  isOverdue   Boolean   @map("is_overdue")
+  daysOverdue Int       @map("days_overdue")
+
+  @@map("v_member_loans")
+}
+
+/// Warstwa 3, czytelnik. Własne rezerwacje z pozycją w kolejce.
+view VMemberReservation {
+  reservationId String            @unique @map("reservation_id")
+  userId        String            @map("user_id")
+  workId        String            @map("work_id")
+  title         String
+  status        ReservationStatus
+  createdAt     DateTime          @map("created_at")
+  closedAt      DateTime?         @map("closed_at")
+  isPending     Boolean           @map("is_pending")
+  queuePosition Int?              @map("queue_position")
+
+  @@map("v_member_reservations")
+}
+
+/// Warstwa 3, bibliotekarz. Wypożyczenia z danymi czytelnika i egzemplarza.
+view VLoanDetails {
+  loanId        String    @unique @map("loan_id")
+  copyId        String    @map("copy_id")
+  inventoryNo   String    @map("inventory_no")
+  editionId     String    @map("edition_id")
+  isbn          String
+  workId        String    @map("work_id")
+  title         String
+  userId        String    @map("user_id")
+  userEmail     String    @map("user_email")
+  userFirstName String    @map("user_first_name")
+  userLastName  String    @map("user_last_name")
+  loanedAt      DateTime  @map("loaned_at")
+  dueAt         DateTime  @map("due_at")
+  returnedAt    DateTime? @map("returned_at")
+  isActive      Boolean   @map("is_active")
+  isOverdue     Boolean   @map("is_overdue")
+  daysOverdue   Int       @map("days_overdue")
+
+  /// Wyszukiwanie po danych czytelnika (userSearchWhere).
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("v_loan_details")
+}
+
+/// Warstwa 3, bibliotekarz. Aktywne wypożyczenia po terminie.
+view VOverdueLoan {
+  loanId      String  @unique @map("loan_id")
+  userId      String  @map("user_id")
+  daysOverdue Int     @map("days_overdue")
+  userPhones  String? @map("user_phones")
+
+  @@map("v_overdue_loans")
+}
+
+/// Warstwa 3, bibliotekarz. Rezerwacje z czytelnikiem, kolejką i gotowością do realizacji.
+view VReservationDetails {
+  reservationId  String            @unique @map("reservation_id")
+  workId         String            @map("work_id")
+  title          String
+  userId         String            @map("user_id")
+  userEmail      String            @map("user_email")
+  userFirstName  String            @map("user_first_name")
+  userLastName   String            @map("user_last_name")
+  status         ReservationStatus
+  createdAt      DateTime          @map("created_at")
+  closedAt       DateTime?         @map("closed_at")
+  isPending      Boolean           @map("is_pending")
+  queuePosition  Int?              @map("queue_position")
+  readyToFulfill Boolean           @map("ready_to_fulfill")
+
+  /// Wyszukiwanie po danych czytelnika i ISBN wydań pozycji.
+  user User @relation(fields: [userId], references: [id])
+  work Work @relation(fields: [workId], references: [id])
+
+  @@map("v_reservation_details")
 }

@@ -1,4 +1,6 @@
--- Ograniczenia integralności, których Prisma nie potrafi wyrazić w schema.prisma.
+-- Ograniczenia integralności, których Prisma nie potrafi wyrazić w schema.prisma
+-- (CHECK, wyzwalacze). Wszystkie indeksy, także częściowe i trigramowe,
+-- są zadeklarowane w schema.prisma.
 -- Plik jest idempotentny: można go uruchamiać wielokrotnie (`pnpm db:constraints`).
 -- Uruchamiany automatycznie po `pnpm db:push` oraz na początku `pnpm db:seed`.
 
@@ -9,10 +11,7 @@ DROP TRIGGER IF EXISTS loan_sync_copy_status ON "Loan";
 DROP FUNCTION IF EXISTS sync_copy_status_on_loan();
 
 -- 2. Co najwyżej jedno aktywne wypożyczenie na egzemplarz --------------------
-
-CREATE UNIQUE INDEX IF NOT EXISTS loan_one_active_per_copy
-  ON "Loan" ("copyId")
-  WHERE "returnedAt" IS NULL;
+--   Częściowy indeks unikalny loan_one_active_per_copy: schema.prisma (model Loan).
 
 -- 3. Termin zwrotu musi być po dacie wypożyczenia ---------------------------
 
@@ -72,6 +71,17 @@ ALTER TABLE "Address"
     AND ("apartmentNumber" IS NULL OR btrim("apartmentNumber") <> '')
   );
 
+-- 3e'. Telefony: numer znormalizowany (opcjonalny "+", 6–15 cyfr) ----------
+--   Aplikacja usuwa spacje, myślniki i nawiasy przed zapisem (normalizePhone).
+--   Numer jest unikalny (jeden wiersz "Phone" na numer, użytkownicy przez "UserPhone").
+--   Najwyżej jeden adres MAIN na właściciela wymuszają częściowe indeksy
+--   unikalne user_address_one_main i publisher_address_one_main (schema.prisma).
+
+ALTER TABLE "Phone" DROP CONSTRAINT IF EXISTS phone_number_format;
+ALTER TABLE "Phone"
+  ADD CONSTRAINT phone_number_format
+  CHECK ("number" ~ '^\+?[0-9]{6,15}$');
+
 -- 3f. Katalog: ISBN-13 i rok powstania pozycji -------------------------------
 --   Cyfrę kontrolną ISBN sprawdza aplikacja; baza wymusza 13 cyfr
 --   z prefiksem 978 lub 979.
@@ -107,14 +117,24 @@ ALTER TABLE "Reservation"
 --   * egzemplarza z aktywnym wypożyczeniem nie można oznaczyć jako LOST
 --     ani MAINTENANCE — najpierw trzeba zarejestrować zwrot.
 
+--   Blokada FOR SHARE wiersza Copy usuwa wyścig z równoległą zmianą statusu:
+--   UPDATE "Copy" czeka na zakończenie transakcji wypożyczenia i wtedy jego
+--   wyzwalacz widzi już aktywne wypożyczenie (i odwrotnie — INSERT czeka na
+--   UPDATE i widzi nowy status).
+
 CREATE OR REPLACE FUNCTION check_copy_loanable() RETURNS trigger AS $$
+DECLARE
+  copy_status text;
 BEGIN
-  IF NEW."returnedAt" IS NULL AND EXISTS (
-    SELECT 1 FROM "Copy" c
-    WHERE c."id" = NEW."copyId" AND c."status" <> 'AVAILABLE'
-  ) THEN
-    RAISE EXCEPTION 'Egzemplarz % nie ma statusu AVAILABLE', NEW."copyId"
-      USING ERRCODE = 'check_violation';
+  IF NEW."returnedAt" IS NULL THEN
+    SELECT c."status"::text INTO copy_status
+    FROM "Copy" c
+    WHERE c."id" = NEW."copyId"
+    FOR SHARE;
+    IF copy_status IS NOT NULL AND copy_status <> 'AVAILABLE' THEN
+      RAISE EXCEPTION 'Egzemplarz % nie ma statusu AVAILABLE', NEW."copyId"
+        USING ERRCODE = 'check_violation';
+    END IF;
   END IF;
   RETURN NEW;
 END;

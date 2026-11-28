@@ -7,6 +7,7 @@ import {
 	DATABASE_URL,
 	ensureLanguage,
 	insertCoverType,
+	insertPerson,
 	pgErrorCode,
 	randomIsbn,
 	withRollback,
@@ -17,9 +18,14 @@ async function insertAuthor(
 	values: { countryCode?: string | null; birthYear?: number | null } = {},
 ) {
 	await client.query(
-		`INSERT INTO "Author" (id, "firstName", "lastName", "countryCode", "birthYear")
-		 VALUES ($1, 'Jan', 'Testowy', $2, $3)`,
-		[randomUUID(), values.countryCode ?? null, values.birthYear ?? null],
+		`INSERT INTO "Author" (id, "personId", "countryCode", "birthYear")
+		 VALUES ($1, $2, $3, $4)`,
+		[
+			randomUUID(),
+			await insertPerson(client, "Jan"),
+			values.countryCode ?? null,
+			values.birthYear ?? null,
+		],
 	);
 }
 
@@ -249,6 +255,71 @@ describe.skipIf(!DATABASE_URL)("Pozycje i wydania", () => {
 			await insertEdition(client, { coverTypeId });
 			const error = await pgErrorCode(client, () =>
 				client.query(`DELETE FROM "CoverType" WHERE id = $1`, [coverTypeId]),
+			);
+			expect(error).toBe("23503");
+		}));
+});
+
+describe.skipIf(!DATABASE_URL)("Powiązania autorów i gatunków", () => {
+	async function insertGenre(client: pg.Client): Promise<string> {
+		const id = randomUUID();
+		await client.query(`INSERT INTO "Genre" (id, name) VALUES ($1, $2)`, [
+			id,
+			`Gatunek ${id}`,
+		]);
+		return id;
+	}
+
+	async function insertAuthorId(client: pg.Client): Promise<string> {
+		const id = randomUUID();
+		await client.query(
+			`INSERT INTO "Author" (id, "personId") VALUES ($1, $2)`,
+			[id, await insertPerson(client, "Jan")],
+		);
+		return id;
+	}
+
+	it("blokuje usunięcie gatunku przypisanego do pozycji (RESTRICT)", () =>
+		withRollback(async (client) => {
+			const genreId = await insertGenre(client);
+			const workId = await insertWork(client);
+			await client.query(
+				`INSERT INTO "WorkGenre" ("workId", "genreId") VALUES ($1, $2)`,
+				[workId, genreId],
+			);
+			const error = await pgErrorCode(client, () =>
+				client.query(`DELETE FROM "Genre" WHERE id = $1`, [genreId]),
+			);
+			expect(error).toBe("23503");
+		}));
+
+	it("usuwa powiązania gatunku z autorami razem z gatunkiem (CASCADE)", () =>
+		withRollback(async (client) => {
+			const genreId = await insertGenre(client);
+			const authorId = await insertAuthorId(client);
+			await client.query(
+				`INSERT INTO "AuthorGenre" ("authorId", "genreId") VALUES ($1, $2)`,
+				[authorId, genreId],
+			);
+			await client.query(`DELETE FROM "Genre" WHERE id = $1`, [genreId]);
+			const { rowCount } = await client.query(
+				`SELECT 1 FROM "AuthorGenre" WHERE "authorId" = $1`,
+				[authorId],
+			);
+			expect(rowCount).toBe(0);
+		}));
+
+	it("blokuje usunięcie autora przypisanego do pozycji (RESTRICT)", () =>
+		withRollback(async (client) => {
+			const authorId = await insertAuthorId(client);
+			const workId = await insertWork(client);
+			await client.query(
+				`INSERT INTO "WorkAuthor" (id, "workId", "authorId", "authorOrder")
+				 VALUES ($1, $2, $3, 1)`,
+				[randomUUID(), workId, authorId],
+			);
+			const error = await pgErrorCode(client, () =>
+				client.query(`DELETE FROM "Author" WHERE id = $1`, [authorId]),
 			);
 			expect(error).toBe("23503");
 		}));

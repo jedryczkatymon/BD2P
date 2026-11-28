@@ -5,21 +5,31 @@ import { isValidIsbn13, normalizeIsbn } from "~/lib/isbn";
 import type { AuthorName } from "~/lib/library-rules";
 import {
 	addDays,
-	COPY_AVAILABILITY_SELECT,
 	getBorrowBlockReason,
-	isCopyOnLoan,
 	isForeignKeyViolation,
 	isUniqueViolation,
 	LOAN_DAYS,
-	LOANABLE_COPY_WHERE,
 	parseAuthorsText,
 } from "~/lib/library-rules";
 import { isValidPesel, normalizePesel } from "~/lib/pesel";
 import {
-	addressShape,
-	addressWithCountrySchema,
+	addressSearchWhere,
 	assertAddress,
+	ownerAddressesSelect,
+	phoneListSchema,
+	phoneNumbers,
+	publisherAddressListSchema,
+	replacePublisherAddresses,
+	replaceUserAddresses,
+	replaceUserPhones,
+	userAddressListSchema,
+	userPhonesSelect,
 } from "~/server/api/address";
+import {
+	personNameOrderBy,
+	personNameSearch,
+	personNameSelect,
+} from "~/server/api/person";
 import { createTRPCRouter, librarianProcedure } from "~/server/api/trpc";
 import { auth } from "~/server/better-auth";
 import type { Prisma } from "../../../../generated/prisma/client";
@@ -96,7 +106,7 @@ const authorWriteInput = z.object({
 
 const publisherWriteInput = z.object({
 	name: z.string().trim().min(1).max(200),
-	address: addressWithCountrySchema.nullable(),
+	addresses: publisherAddressListSchema,
 	email: z
 		.string()
 		.trim()
@@ -141,8 +151,10 @@ async function resolveAuthorId(
 ): Promise<string> {
 	const existing = await tx.author.findFirst({
 		where: {
-			firstName: { equals: author.firstName, mode: "insensitive" },
-			lastName: { equals: author.lastName, mode: "insensitive" },
+			person: {
+				firstName: { equals: author.firstName, mode: "insensitive" },
+				lastName: { equals: author.lastName, mode: "insensitive" },
+			},
 		},
 		select: { id: true },
 	});
@@ -150,8 +162,9 @@ async function resolveAuthorId(
 
 	const created = await tx.author.create({
 		data: {
-			firstName: author.firstName,
-			lastName: author.lastName,
+			person: {
+				create: { firstName: author.firstName, lastName: author.lastName },
+			},
 		},
 		select: { id: true },
 	});
@@ -204,6 +217,28 @@ async function withDictionaryCheck<T>(fn: () => Promise<T>): Promise<T> {
 	}
 }
 
+/**
+ * Maps a unique violation of a dictionary name (@unique on name, hit by a
+ * concurrent write that passed assert*NameFree) to a user-facing error.
+ */
+async function withUniqueNameCheck<T>(
+	message: string,
+	fn: () => Promise<T>,
+): Promise<T> {
+	try {
+		return await fn();
+	} catch (error) {
+		if (isUniqueViolation(error)) {
+			throw new TRPCError({ code: "BAD_REQUEST", message });
+		}
+		throw error;
+	}
+}
+
+const GENRE_NAME_TAKEN = "Gatunek o tej nazwie już istnieje";
+const COVER_TYPE_NAME_TAKEN = "Typ okładki o tej nazwie już istnieje";
+const PUBLISHER_NAME_TAKEN = "Wydawnictwo o tej nazwie już istnieje";
+
 async function assertPublisherNameFree(
 	db: Prisma.TransactionClient | typeof import("~/server/db").db,
 	name: string,
@@ -219,7 +254,7 @@ async function assertPublisherNameFree(
 	if (existing) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
-			message: "Wydawnictwo o tej nazwie już istnieje",
+			message: PUBLISHER_NAME_TAKEN,
 		});
 	}
 }
@@ -227,35 +262,13 @@ async function assertPublisherNameFree(
 const languageSelect = { select: { code: true, name: true } } as const;
 const coverTypeSelect = { select: { id: true, name: true } } as const;
 
-const addressSelect = {
-	select: {
-		street: true,
-		buildingNumber: true,
-		apartmentNumber: true,
-		postalCode: true,
-		city: true,
-		country: { select: { code: true, name: true } },
-	},
-} as const;
-
-function addressSearchWhere(q: string): Prisma.AddressWhereInput {
-	return {
-		OR: [
-			{ street: { contains: q, mode: "insensitive" } },
-			{ postalCode: { contains: q } },
-			{ city: { contains: q, mode: "insensitive" } },
-		],
-	};
-}
-
 const authorInclude = {
 	orderBy: { authorOrder: "asc" },
 	include: {
 		author: {
 			select: {
 				id: true,
-				firstName: true,
-				lastName: true,
+				person: { select: personNameSelect },
 			},
 		},
 	},
@@ -265,56 +278,41 @@ function userSearchWhere(q: string): Prisma.UserWhereInput {
 	return {
 		OR: [
 			{ email: { contains: q, mode: "insensitive" } },
-			{ firstName: { contains: q, mode: "insensitive" } },
-			{ lastName: { contains: q, mode: "insensitive" } },
+			...personNameSearch(q),
 			{ name: { contains: q, mode: "insensitive" } },
 		],
 	};
 }
 
+/**
+ * Warunki wypożyczenia po stronie czytelnika (WF-16) z widoku v_user_loan_stats:
+ * konto aktywne, brak przeterminowanych, mniej niż MAX_ACTIVE_LOANS aktywnych.
+ * Komunikat odmowy wybiera getBorrowBlockReason.
+ */
 async function assertMemberCanBorrow(
-	db: {
-		user: { findUnique: typeof import("~/server/db").db.user.findUnique };
-		loan: { count: typeof import("~/server/db").db.loan.count };
-	},
+	db: Prisma.TransactionClient,
 	userId: string,
 ) {
-	const user = await db.user.findUnique({
-		where: { id: userId },
-		select: { id: true, isActive: true, role: true },
+	const stats = await db.vUserLoanStats.findUnique({
+		where: { userId },
+		select: { isActive: true, activeLoans: true, overdueLoans: true },
 	});
 
-	if (!user) {
+	if (!stats) {
 		throw new TRPCError({
 			code: "NOT_FOUND",
 			message: "Nie znaleziono czytelnika",
 		});
 	}
 
-	const now = new Date();
-	const [activeCount, overdueCount] = await Promise.all([
-		db.loan.count({
-			where: { userId, returnedAt: null },
-		}),
-		db.loan.count({
-			where: {
-				userId,
-				returnedAt: null,
-				dueAt: { lt: now },
-			},
-		}),
-	]);
-
 	const block = getBorrowBlockReason({
-		isActive: user.isActive,
-		activeCount,
-		overdueCount,
+		isActive: stats.isActive,
+		activeCount: stats.activeLoans,
+		overdueCount: stats.overdueLoans,
 	});
 	if (block) {
 		throw new TRPCError(block);
 	}
-
-	return user;
 }
 
 async function createLoanForCopy(
@@ -323,14 +321,10 @@ async function createLoanForCopy(
 ) {
 	await assertMemberCanBorrow(db, params.userId);
 
-	const copy = await db.copy.findUnique({
-		where: { id: params.copyId },
-		select: {
-			id: true,
-			status: true,
-			inventoryNo: true,
-			edition: { select: { workId: true } },
-		},
+	// Widok v_copy_state: stan techniczny i aktywne wypożyczenie w jednym wierszu.
+	const copy = await db.vCopyState.findUnique({
+		where: { copyId: params.copyId },
+		select: { copyId: true, workId: true, inventoryNo: true, state: true },
 	});
 
 	if (!copy) {
@@ -340,22 +334,17 @@ async function createLoanForCopy(
 		});
 	}
 
-	if (copy.status !== "AVAILABLE") {
-		throw new TRPCError({
-			code: "BAD_REQUEST",
-			message: "Egzemplarz nie jest dostępny",
-		});
-	}
-
-	const activeOnCopy = await db.loan.findFirst({
-		where: { copyId: copy.id, returnedAt: null },
-		select: { id: true },
-	});
-
-	if (activeOnCopy) {
+	if (copy.state === "ON_LOAN") {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
 			message: "Egzemplarz ma już aktywne wypożyczenie",
+		});
+	}
+
+	if (copy.state !== "AVAILABLE") {
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "Egzemplarz nie jest dostępny",
 		});
 	}
 
@@ -364,7 +353,7 @@ async function createLoanForCopy(
 	try {
 		loan = await db.loan.create({
 			data: {
-				copyId: copy.id,
+				copyId: copy.copyId,
 				userId: params.userId,
 				loanedAt: now,
 				dueAt: addDays(now, LOAN_DAYS),
@@ -387,7 +376,7 @@ async function createLoanForCopy(
 	await db.reservation.updateMany({
 		where: {
 			userId: params.userId,
-			workId: copy.edition.workId,
+			workId: copy.workId,
 			status: "PENDING",
 		},
 		data: { status: "FULFILLED", closedAt: new Date() },
@@ -395,7 +384,7 @@ async function createLoanForCopy(
 
 	return {
 		loanId: loan.id,
-		workId: copy.edition.workId,
+		workId: copy.workId,
 		inventoryNo: copy.inventoryNo,
 	};
 }
@@ -417,7 +406,7 @@ async function assertGenreNameFree(
 	if (existing) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
-			message: "Gatunek o tej nazwie już istnieje",
+			message: GENRE_NAME_TAKEN,
 		});
 	}
 }
@@ -439,9 +428,61 @@ async function assertCoverTypeNameFree(
 	if (existing) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
-			message: "Typ okładki o tej nazwie już istnieje",
+			message: COVER_TYPE_NAME_TAKEN,
 		});
 	}
+}
+
+/** Wyszukiwanie wypożyczeń w widoku v_loan_details (indeksy trigramowe tabel bazowych). */
+function loanDetailsSearchWhere(q: string): Prisma.VLoanDetailsWhereInput[] {
+	return [
+		{ inventoryNo: { contains: q, mode: "insensitive" } },
+		{ title: { contains: q, mode: "insensitive" } },
+		{ isbn: { contains: q, mode: "insensitive" } },
+		{ user: userSearchWhere(q) },
+	];
+}
+
+/** Wyszukiwanie rezerwacji w widoku v_reservation_details. */
+function reservationDetailsSearchWhere(
+	q: string,
+): Prisma.VReservationDetailsWhereInput[] {
+	return [
+		{ title: { contains: q, mode: "insensitive" } },
+		{
+			work: {
+				editions: { some: { isbn: { contains: q, mode: "insensitive" } } },
+			},
+		},
+		{ user: userSearchWhere(q) },
+	];
+}
+
+/** Czytelnik w kształcie oczekiwanym przez tabele panelu. */
+function detailsUser(row: {
+	userId: string;
+	userEmail: string;
+	userFirstName: string;
+	userLastName: string;
+}) {
+	return {
+		id: row.userId,
+		email: row.userEmail,
+		person: { firstName: row.userFirstName, lastName: row.userLastName },
+	};
+}
+
+function mapLoanDetails(row: Prisma.VLoanDetailsGetPayload<object>) {
+	return {
+		id: row.loanId,
+		loanedAt: row.loanedAt,
+		dueAt: row.dueAt,
+		user: detailsUser(row),
+		inventoryNo: row.inventoryNo,
+		copyId: row.copyId,
+		work: { id: row.workId, title: row.title },
+		edition: { id: row.editionId, isbn: row.isbn },
+	};
 }
 
 export const librarianRouter = createTRPCRouter({
@@ -450,60 +491,23 @@ export const librarianRouter = createTRPCRouter({
 		.query(async ({ ctx, input }) => {
 			const { page, pageSize, q, overdueOnly } = input;
 			const skip = (page - 1) * pageSize;
-			const now = new Date();
 
-			const where: Prisma.LoanWhereInput = { returnedAt: null };
-			if (overdueOnly) {
-				where.dueAt = { lt: now };
-			}
+			// Flagi aktywności i przeterminowania liczy widok v_loan_details.
+			const where: Prisma.VLoanDetailsWhereInput = overdueOnly
+				? { isOverdue: true }
+				: { isActive: true };
 			if (q) {
-				where.OR = [
-					{ copy: { inventoryNo: { contains: q, mode: "insensitive" } } },
-					{
-						copy: {
-							edition: {
-								work: { title: { contains: q, mode: "insensitive" } },
-							},
-						},
-					},
-					{ copy: { edition: { isbn: { contains: q, mode: "insensitive" } } } },
-					{ user: userSearchWhere(q) },
-				];
+				where.OR = loanDetailsSearchWhere(q);
 			}
 
 			const [total, overdueTotal, loans] = await Promise.all([
-				ctx.db.loan.count({ where }),
-				ctx.db.loan.count({
-					where: { returnedAt: null, dueAt: { lt: now } },
-				}),
-				ctx.db.loan.findMany({
+				ctx.db.vLoanDetails.count({ where }),
+				ctx.db.vOverdueLoan.count(),
+				ctx.db.vLoanDetails.findMany({
 					where,
 					skip,
 					take: pageSize,
-					orderBy: { dueAt: "asc" },
-					include: {
-						user: {
-							select: {
-								id: true,
-								email: true,
-								firstName: true,
-								lastName: true,
-							},
-						},
-						copy: {
-							select: {
-								id: true,
-								inventoryNo: true,
-								edition: {
-									select: {
-										id: true,
-										isbn: true,
-										work: { select: { id: true, title: true } },
-									},
-								},
-							},
-						},
-					},
+					orderBy: [{ dueAt: "asc" }, { loanId: "asc" }],
 				}),
 			]);
 
@@ -513,15 +517,8 @@ export const librarianRouter = createTRPCRouter({
 				page,
 				pageSize,
 				items: loans.map((loan) => ({
-					id: loan.id,
-					loanedAt: loan.loanedAt,
-					dueAt: loan.dueAt,
-					overdue: loan.dueAt < now,
-					user: loan.user,
-					inventoryNo: loan.copy.inventoryNo,
-					copyId: loan.copy.id,
-					work: loan.copy.edition.work,
-					edition: { id: loan.copy.edition.id, isbn: loan.copy.edition.isbn },
+					...mapLoanDetails(loan),
+					overdue: loan.isOverdue,
 				})),
 			};
 		}),
@@ -532,41 +529,18 @@ export const librarianRouter = createTRPCRouter({
 			const { page, pageSize, q } = input;
 			const skip = (page - 1) * pageSize;
 
-			const where: Prisma.ReservationWhereInput = { status: "PENDING" };
+			const where: Prisma.VReservationDetailsWhereInput = { isPending: true };
 			if (q) {
-				where.OR = [
-					{ work: { title: { contains: q, mode: "insensitive" } } },
-					{
-						work: {
-							editions: {
-								some: { isbn: { contains: q, mode: "insensitive" } },
-							},
-						},
-					},
-					{ user: userSearchWhere(q) },
-				];
+				where.OR = reservationDetailsSearchWhere(q);
 			}
 
 			const [total, reservations] = await Promise.all([
-				ctx.db.reservation.count({ where }),
-				ctx.db.reservation.findMany({
+				ctx.db.vReservationDetails.count({ where }),
+				ctx.db.vReservationDetails.findMany({
 					where,
 					skip,
 					take: pageSize,
-					orderBy: { createdAt: "asc" },
-					include: {
-						user: {
-							select: {
-								id: true,
-								email: true,
-								firstName: true,
-								lastName: true,
-							},
-						},
-						work: {
-							select: { id: true, title: true },
-						},
-					},
+					orderBy: [{ createdAt: "asc" }, { reservationId: "asc" }],
 				}),
 			]);
 
@@ -575,10 +549,12 @@ export const librarianRouter = createTRPCRouter({
 				page,
 				pageSize,
 				items: reservations.map((r) => ({
-					id: r.id,
+					id: r.reservationId,
 					createdAt: r.createdAt,
-					user: r.user,
-					work: r.work,
+					queuePosition: r.queuePosition,
+					readyToFulfill: r.readyToFulfill,
+					user: detailsUser(r),
+					work: { id: r.workId, title: r.title },
 				})),
 			};
 		}),
@@ -589,54 +565,18 @@ export const librarianRouter = createTRPCRouter({
 			const { page, pageSize, q } = input;
 			const skip = (page - 1) * pageSize;
 
-			const where: Prisma.LoanWhereInput = {
-				returnedAt: { not: null },
-			};
+			const where: Prisma.VLoanDetailsWhereInput = { isActive: false };
 			if (q) {
-				where.OR = [
-					{ copy: { inventoryNo: { contains: q, mode: "insensitive" } } },
-					{
-						copy: {
-							edition: {
-								work: { title: { contains: q, mode: "insensitive" } },
-							},
-						},
-					},
-					{ copy: { edition: { isbn: { contains: q, mode: "insensitive" } } } },
-					{ user: userSearchWhere(q) },
-				];
+				where.OR = loanDetailsSearchWhere(q);
 			}
 
 			const [total, loans] = await Promise.all([
-				ctx.db.loan.count({ where }),
-				ctx.db.loan.findMany({
+				ctx.db.vLoanDetails.count({ where }),
+				ctx.db.vLoanDetails.findMany({
 					where,
 					skip,
 					take: pageSize,
-					orderBy: { returnedAt: "desc" },
-					include: {
-						user: {
-							select: {
-								id: true,
-								email: true,
-								firstName: true,
-								lastName: true,
-							},
-						},
-						copy: {
-							select: {
-								id: true,
-								inventoryNo: true,
-								edition: {
-									select: {
-										id: true,
-										isbn: true,
-										work: { select: { id: true, title: true } },
-									},
-								},
-							},
-						},
-					},
+					orderBy: [{ returnedAt: "desc" }, { loanId: "asc" }],
 				}),
 			]);
 
@@ -646,22 +586,7 @@ export const librarianRouter = createTRPCRouter({
 				pageSize,
 				items: loans.flatMap((loan) => {
 					if (!loan.returnedAt) return [];
-					return [
-						{
-							id: loan.id,
-							loanedAt: loan.loanedAt,
-							dueAt: loan.dueAt,
-							returnedAt: loan.returnedAt,
-							user: loan.user,
-							inventoryNo: loan.copy.inventoryNo,
-							copyId: loan.copy.id,
-							work: loan.copy.edition.work,
-							edition: {
-								id: loan.copy.edition.id,
-								isbn: loan.copy.edition.isbn,
-							},
-						},
-					];
+					return [{ ...mapLoanDetails(loan), returnedAt: loan.returnedAt }];
 				}),
 			};
 		}),
@@ -676,44 +601,20 @@ export const librarianRouter = createTRPCRouter({
 			const { page, pageSize, q, status } = input;
 			const skip = (page - 1) * pageSize;
 
-			const where: Prisma.ReservationWhereInput = status
+			const where: Prisma.VReservationDetailsWhereInput = status
 				? { status }
-				: { status: { in: ["FULFILLED", "CANCELLED"] } };
-
+				: { isPending: false };
 			if (q) {
-				where.OR = [
-					{ work: { title: { contains: q, mode: "insensitive" } } },
-					{
-						work: {
-							editions: {
-								some: { isbn: { contains: q, mode: "insensitive" } },
-							},
-						},
-					},
-					{ user: userSearchWhere(q) },
-				];
+				where.OR = reservationDetailsSearchWhere(q);
 			}
 
 			const [total, reservations] = await Promise.all([
-				ctx.db.reservation.count({ where }),
-				ctx.db.reservation.findMany({
+				ctx.db.vReservationDetails.count({ where }),
+				ctx.db.vReservationDetails.findMany({
 					where,
 					skip,
 					take: pageSize,
-					orderBy: { closedAt: "desc" },
-					include: {
-						user: {
-							select: {
-								id: true,
-								email: true,
-								firstName: true,
-								lastName: true,
-							},
-						},
-						work: {
-							select: { id: true, title: true },
-						},
-					},
+					orderBy: [{ closedAt: "desc" }, { reservationId: "asc" }],
 				}),
 			]);
 
@@ -722,12 +623,12 @@ export const librarianRouter = createTRPCRouter({
 				page,
 				pageSize,
 				items: reservations.map((r) => ({
-					id: r.id,
+					id: r.reservationId,
 					status: r.status,
 					createdAt: r.createdAt,
 					closedAt: r.closedAt,
-					user: r.user,
-					work: r.work,
+					user: detailsUser(r),
+					work: { id: r.workId, title: r.title },
 				})),
 			};
 		}),
@@ -888,7 +789,9 @@ export const librarianRouter = createTRPCRouter({
 						select: {
 							id: true,
 							inventoryNo: true,
-							...COPY_AVAILABILITY_SELECT,
+							status: true,
+							// Widok v_copy_state: czy egzemplarz ma aktywne wypożyczenie.
+							state: { select: { state: true } },
 						},
 					},
 				},
@@ -914,7 +817,7 @@ export const librarianRouter = createTRPCRouter({
 					id: copy.id,
 					inventoryNo: copy.inventoryNo,
 					status: copy.status,
-					onLoan: isCopyOnLoan(copy),
+					onLoan: copy.state?.state === "ON_LOAN",
 				})),
 			};
 		}),
@@ -1011,12 +914,9 @@ export const librarianRouter = createTRPCRouter({
 					});
 				}
 
-				const availableCopy = await tx.copy.findFirst({
-					where: {
-						edition: { workId: reservation.workId },
-						...LOANABLE_COPY_WHERE,
-					},
-					select: { id: true },
+				const availableCopy = await tx.vCopyState.findFirst({
+					where: { workId: reservation.workId, isLoanable: true },
+					select: { copyId: true },
 					orderBy: { inventoryNo: "asc" },
 				});
 
@@ -1029,7 +929,7 @@ export const librarianRouter = createTRPCRouter({
 
 				// createLoanForCopy ustawia też status rezerwacji na FULFILLED.
 				const loan = await createLoanForCopy(tx, {
-					copyId: availableCopy.id,
+					copyId: availableCopy.copyId,
 					userId: reservation.userId,
 				});
 
@@ -1380,17 +1280,9 @@ export const librarianRouter = createTRPCRouter({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			const copy = await ctx.db.copy.findUnique({
-				where: { id: input.copyId },
-				select: {
-					id: true,
-					status: true,
-					loans: {
-						where: { returnedAt: null },
-						select: { id: true },
-						take: 1,
-					},
-				},
+			const copy = await ctx.db.vCopyState.findUnique({
+				where: { copyId: input.copyId },
+				select: { copyId: true, state: true },
 			});
 
 			if (!copy) {
@@ -1400,7 +1292,7 @@ export const librarianRouter = createTRPCRouter({
 				});
 			}
 
-			if (isCopyOnLoan(copy)) {
+			if (copy.state === "ON_LOAN") {
 				throw new TRPCError({
 					code: "BAD_REQUEST",
 					message:
@@ -1409,7 +1301,7 @@ export const librarianRouter = createTRPCRouter({
 			}
 
 			await ctx.db.copy.update({
-				where: { id: copy.id },
+				where: { id: copy.copyId },
 				data: { status: input.status },
 			});
 
@@ -1463,10 +1355,12 @@ export const librarianRouter = createTRPCRouter({
 		.input(z.object({ name: genreNameSchema }))
 		.mutation(async ({ ctx, input }) => {
 			await assertGenreNameFree(ctx.db, input.name);
-			return ctx.db.genre.create({
-				data: { name: input.name },
-				select: { id: true, name: true },
-			});
+			return withUniqueNameCheck(GENRE_NAME_TAKEN, () =>
+				ctx.db.genre.create({
+					data: { name: input.name },
+					select: { id: true, name: true },
+				}),
+			);
 		}),
 
 	renameGenre: librarianProcedure
@@ -1483,10 +1377,12 @@ export const librarianRouter = createTRPCRouter({
 				});
 			}
 			await assertGenreNameFree(ctx.db, input.name, input.id);
-			await ctx.db.genre.update({
-				where: { id: input.id },
-				data: { name: input.name },
-			});
+			await withUniqueNameCheck(GENRE_NAME_TAKEN, () =>
+				ctx.db.genre.update({
+					where: { id: input.id },
+					data: { name: input.name },
+				}),
+			);
 			return { ok: true as const };
 		}),
 
@@ -1509,7 +1405,19 @@ export const librarianRouter = createTRPCRouter({
 					message: `Gatunek jest przypisany do ${genre._count.works} pozycji — nie można go usunąć`,
 				});
 			}
-			await ctx.db.genre.delete({ where: { id: input.id } });
+			// Gdy w międzyczasie gatunek przypisano do pozycji, baza odrzuca
+			// usunięcie (WorkGenre.genre: onDelete Restrict).
+			try {
+				await ctx.db.genre.delete({ where: { id: input.id } });
+			} catch (error) {
+				if (isForeignKeyViolation(error)) {
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message: "Gatunek jest przypisany do pozycji — nie można go usunąć",
+					});
+				}
+				throw error;
+			}
 			return { ok: true as const };
 		}),
 
@@ -1533,10 +1441,12 @@ export const librarianRouter = createTRPCRouter({
 		.input(z.object({ name: coverTypeNameSchema }))
 		.mutation(async ({ ctx, input }) => {
 			await assertCoverTypeNameFree(ctx.db, input.name);
-			return ctx.db.coverType.create({
-				data: { name: input.name },
-				select: { id: true, name: true },
-			});
+			return withUniqueNameCheck(COVER_TYPE_NAME_TAKEN, () =>
+				ctx.db.coverType.create({
+					data: { name: input.name },
+					select: { id: true, name: true },
+				}),
+			);
 		}),
 
 	renameCoverType: librarianProcedure
@@ -1553,10 +1463,12 @@ export const librarianRouter = createTRPCRouter({
 				});
 			}
 			await assertCoverTypeNameFree(ctx.db, input.name, input.id);
-			await ctx.db.coverType.update({
-				where: { id: input.id },
-				data: { name: input.name },
-			});
+			await withUniqueNameCheck(COVER_TYPE_NAME_TAKEN, () =>
+				ctx.db.coverType.update({
+					where: { id: input.id },
+					data: { name: input.name },
+				}),
+			);
 			return { ok: true as const };
 		}),
 
@@ -1588,12 +1500,7 @@ export const librarianRouter = createTRPCRouter({
 		.query(async ({ ctx, input }) => {
 			const { page, pageSize, q } = input;
 			const where: Prisma.AuthorWhereInput = q
-				? {
-						OR: [
-							{ firstName: { contains: q, mode: "insensitive" } },
-							{ lastName: { contains: q, mode: "insensitive" } },
-						],
-					}
+				? { OR: personNameSearch(q) }
 				: {};
 
 			const [total, authors] = await Promise.all([
@@ -1602,8 +1509,9 @@ export const librarianRouter = createTRPCRouter({
 					where,
 					skip: (page - 1) * pageSize,
 					take: pageSize,
-					orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+					orderBy: personNameOrderBy(),
 					include: {
+						person: { select: personNameSelect },
 						country: { select: { code: true, name: true } },
 						genres: {
 							orderBy: { genre: { name: "asc" } },
@@ -1620,8 +1528,7 @@ export const librarianRouter = createTRPCRouter({
 				pageSize,
 				items: authors.map((a) => ({
 					id: a.id,
-					firstName: a.firstName,
-					lastName: a.lastName,
+					person: a.person,
 					birthYear: a.birthYear,
 					country: a.country,
 					genres: a.genres.map((ag) => ag.genre),
@@ -1633,14 +1540,22 @@ export const librarianRouter = createTRPCRouter({
 	createAuthor: librarianProcedure
 		.input(authorWriteInput)
 		.mutation(async ({ ctx, input }) => {
-			const { genreIds, ...data } = input;
+			const { genreIds, firstName, lastName, ...data } = input;
+			// Imię i nazwisko trafiają do własnego wiersza Person (1:1).
 			return withDictionaryCheck(() =>
-				ctx.db.author.create({
-					data: {
-						...data,
-						genres: { create: genreIds.map((genreId) => ({ genreId })) },
-					},
-					select: { id: true },
+				ctx.db.$transaction(async (tx) => {
+					const person = await tx.person.create({
+						data: { firstName, lastName },
+						select: { id: true },
+					});
+					return tx.author.create({
+						data: {
+							...data,
+							personId: person.id,
+							genres: { create: genreIds.map((genreId) => ({ genreId })) },
+						},
+						select: { id: true },
+					});
 				}),
 			);
 		}),
@@ -1648,10 +1563,14 @@ export const librarianRouter = createTRPCRouter({
 	updateAuthor: librarianProcedure
 		.input(authorWriteInput.extend({ id: z.string().min(1) }))
 		.mutation(async ({ ctx, input }) => {
-			const { id, genreIds, ...data } = input;
+			const { id, genreIds, firstName, lastName, ...data } = input;
 			const author = await ctx.db.author.findUnique({
 				where: { id },
-				select: { id: true },
+				select: {
+					id: true,
+					personId: true,
+					person: { select: { user: { select: { id: true } } } },
+				},
 			});
 			if (!author) {
 				throw new TRPCError({
@@ -1660,16 +1579,32 @@ export const librarianRouter = createTRPCRouter({
 				});
 			}
 			await withDictionaryCheck(() =>
-				ctx.db.author.update({
-					where: { id },
-					data: {
-						...data,
-						genres: {
-							deleteMany: {},
-							create: genreIds.map((genreId) => ({ genreId })),
+				ctx.db.$transaction([
+					ctx.db.person.update({
+						where: { id: author.personId },
+						data: { firstName, lastName },
+					}),
+					// Osoba może być też użytkownikiem: pole pochodne User.name musi
+					// pozostać zgodne z Person.
+					...(author.person.user
+						? [
+								ctx.db.user.update({
+									where: { id: author.person.user.id },
+									data: { name: `${firstName} ${lastName}`.trim() },
+								}),
+							]
+						: []),
+					ctx.db.author.update({
+						where: { id },
+						data: {
+							...data,
+							genres: {
+								deleteMany: {},
+								create: genreIds.map((genreId) => ({ genreId })),
+							},
 						},
-					},
-				}),
+					}),
+				]),
 			);
 			return { ok: true as const };
 		}),
@@ -1679,7 +1614,12 @@ export const librarianRouter = createTRPCRouter({
 		.mutation(async ({ ctx, input }) => {
 			const author = await ctx.db.author.findUnique({
 				where: { id: input.id },
-				select: { id: true, _count: { select: { works: true } } },
+				select: {
+					id: true,
+					personId: true,
+					person: { select: { user: { select: { id: true } } } },
+					_count: { select: { works: true } },
+				},
 			});
 			if (!author) {
 				throw new TRPCError({
@@ -1693,7 +1633,25 @@ export const librarianRouter = createTRPCRouter({
 					message: `Autor jest przypisany do ${author._count.works} pozycji — nie można go usunąć`,
 				});
 			}
-			await ctx.db.author.delete({ where: { id: input.id } });
+			// Osobę usuwamy razem z autorem, chyba że jest też użytkownikiem.
+			// Gdy w międzyczasie autora przypisano do pozycji, baza odrzuca
+			// usunięcie (WorkAuthor.author: onDelete Restrict).
+			try {
+				await ctx.db.$transaction([
+					ctx.db.author.delete({ where: { id: input.id } }),
+					...(author.person.user
+						? []
+						: [ctx.db.person.delete({ where: { id: author.personId } })]),
+				]);
+			} catch (error) {
+				if (isForeignKeyViolation(error)) {
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message: "Autor jest przypisany do pozycji — nie można go usunąć",
+					});
+				}
+				throw error;
+			}
 			return { ok: true as const };
 		}),
 
@@ -1705,7 +1663,7 @@ export const librarianRouter = createTRPCRouter({
 				? {
 						OR: [
 							{ name: { contains: q, mode: "insensitive" } },
-							{ address: addressSearchWhere(q) },
+							{ addresses: { some: { address: addressSearchWhere(q) } } },
 						],
 					}
 				: {};
@@ -1718,7 +1676,7 @@ export const librarianRouter = createTRPCRouter({
 					take: pageSize,
 					orderBy: { name: "asc" },
 					include: {
-						address: addressSelect,
+						addresses: ownerAddressesSelect,
 						_count: { select: { editions: true } },
 					},
 				}),
@@ -1731,7 +1689,7 @@ export const librarianRouter = createTRPCRouter({
 				items: publishers.map((p) => ({
 					id: p.id,
 					name: p.name,
-					address: p.address,
+					addresses: p.addresses,
 					email: p.email,
 					website: p.website,
 					editionsCount: p._count.editions,
@@ -1742,27 +1700,30 @@ export const librarianRouter = createTRPCRouter({
 	createPublisher: librarianProcedure
 		.input(publisherWriteInput)
 		.mutation(async ({ ctx, input }) => {
-			const { address, ...data } = input;
-			if (address) assertAddress(address);
+			const { addresses, ...data } = input;
+			for (const address of addresses) assertAddress(address);
 			await assertPublisherNameFree(ctx.db, input.name);
-			return withDictionaryCheck(() =>
-				ctx.db.publisher.create({
-					data: {
-						...data,
-						...(address ? { address: { create: address } } : {}),
-					},
-					select: { id: true },
-				}),
+			return withUniqueNameCheck(PUBLISHER_NAME_TAKEN, () =>
+				withDictionaryCheck(() =>
+					ctx.db.$transaction(async (tx) => {
+						const publisher = await tx.publisher.create({
+							data,
+							select: { id: true },
+						});
+						await replacePublisherAddresses(tx, publisher.id, addresses);
+						return publisher;
+					}),
+				),
 			);
 		}),
 
 	updatePublisher: librarianProcedure
 		.input(publisherWriteInput.extend({ id: z.string().min(1) }))
 		.mutation(async ({ ctx, input }) => {
-			const { id, address, ...data } = input;
+			const { id, addresses, ...data } = input;
 			const publisher = await ctx.db.publisher.findUnique({
 				where: { id },
-				select: { id: true, addressId: true },
+				select: { id: true },
 			});
 			if (!publisher) {
 				throw new TRPCError({
@@ -1770,24 +1731,16 @@ export const librarianRouter = createTRPCRouter({
 					message: "Nie znaleziono wydawnictwa",
 				});
 			}
-			if (address) assertAddress(address);
+			for (const address of addresses) assertAddress(address);
 			await assertPublisherNameFree(ctx.db, data.name, id);
-			await withDictionaryCheck(() =>
-				ctx.db.$transaction(async (tx) => {
-					await tx.publisher.update({
-						where: { id },
-						data: {
-							...data,
-							...(address
-								? { address: { upsert: { create: address, update: address } } }
-								: { address: { disconnect: true } }),
-						},
-					});
-					// Adres należy tylko do tego wydawnictwa — po odłączeniu jest zbędny.
-					if (!address && publisher.addressId) {
-						await tx.address.delete({ where: { id: publisher.addressId } });
-					}
-				}),
+			await withUniqueNameCheck(PUBLISHER_NAME_TAKEN, () =>
+				withDictionaryCheck(() =>
+					ctx.db.$transaction(async (tx) => {
+						await tx.publisher.update({ where: { id }, data });
+						// Nowa lista adresów; adresy bez powiązań są usuwane.
+						await replacePublisherAddresses(tx, id, addresses);
+					}),
+				),
 			);
 			return { ok: true as const };
 		}),
@@ -1799,7 +1752,6 @@ export const librarianRouter = createTRPCRouter({
 				where: { id: input.id },
 				select: {
 					id: true,
-					addressId: true,
 					_count: { select: { editions: true } },
 				},
 			});
@@ -1816,10 +1768,9 @@ export const librarianRouter = createTRPCRouter({
 				});
 			}
 			await ctx.db.$transaction(async (tx) => {
+				// Pusta lista usuwa powiązania i adresy, których nikt inny nie używa.
+				await replacePublisherAddresses(tx, input.id, []);
 				await tx.publisher.delete({ where: { id: input.id } });
-				if (publisher.addressId) {
-					await tx.address.delete({ where: { id: publisher.addressId } });
-				}
 			});
 			return { ok: true as const };
 		}),
@@ -1829,15 +1780,14 @@ export const librarianRouter = createTRPCRouter({
 		.query(async ({ ctx, input }) => {
 			const { page, pageSize, q } = input;
 			const skip = (page - 1) * pageSize;
-			const now = new Date();
 
 			const where: Prisma.UserWhereInput = q
 				? {
 						OR: [
 							...(userSearchWhere(q).OR ?? []),
-							{ phone: { contains: q, mode: "insensitive" } },
+							{ phones: { some: { phone: { number: { contains: q } } } } },
 							{ pesel: { contains: q } },
-							{ address: addressSearchWhere(q) },
+							{ addresses: { some: { address: addressSearchWhere(q) } } },
 						],
 					}
 				: {};
@@ -1848,54 +1798,33 @@ export const librarianRouter = createTRPCRouter({
 					where,
 					skip,
 					take: pageSize,
-					orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+					orderBy: personNameOrderBy(),
 					select: {
 						id: true,
-						firstName: true,
-						lastName: true,
+						person: { select: personNameSelect },
 						email: true,
-						phone: true,
+						phones: userPhonesSelect,
 						pesel: true,
-						address: addressSelect,
+						addresses: ownerAddressesSelect,
 						role: true,
 						isActive: true,
 						createdAt: true,
+						// Widok v_user_loan_stats: liczniki aktywnych i przeterminowanych.
+						loanStats: { select: { activeLoans: true, overdueLoans: true } },
 					},
 				}),
 			]);
-
-			const ids = users.map((u) => u.id);
-			const [active, overdue] = ids.length
-				? await Promise.all([
-						ctx.db.loan.groupBy({
-							by: ["userId"],
-							where: { userId: { in: ids }, returnedAt: null },
-							_count: { _all: true },
-						}),
-						ctx.db.loan.groupBy({
-							by: ["userId"],
-							where: {
-								userId: { in: ids },
-								returnedAt: null,
-								dueAt: { lt: now },
-							},
-							_count: { _all: true },
-						}),
-					])
-				: [[], []];
-
-			const activeMap = new Map(active.map((r) => [r.userId, r._count._all]));
-			const overdueMap = new Map(overdue.map((r) => [r.userId, r._count._all]));
 
 			return {
 				total,
 				page,
 				pageSize,
 				currentUserId: ctx.session.user.id,
-				items: users.map((u) => ({
+				items: users.map(({ loanStats, phones, ...u }) => ({
 					...u,
-					activeLoans: activeMap.get(u.id) ?? 0,
-					overdueLoans: overdueMap.get(u.id) ?? 0,
+					phones: phoneNumbers(phones),
+					activeLoans: loanStats?.activeLoans ?? 0,
+					overdueLoans: loanStats?.overdueLoans ?? 0,
 				})),
 			};
 		}),
@@ -1940,14 +1869,9 @@ export const librarianRouter = createTRPCRouter({
 				firstName: z.string().trim().min(1).max(100),
 				lastName: z.string().trim().min(1).max(100),
 				email: z.string().trim().toLowerCase().email(),
-				phone: z
-					.string()
-					.trim()
-					.max(32)
-					.optional()
-					.transform((value) => (value ? value : undefined)),
+				phones: phoneListSchema,
 				pesel: z.string().transform(normalizePesel),
-				address: z.object(addressShape),
+				addresses: userAddressListSchema,
 				password: z.string().min(8).max(128),
 			}),
 		)
@@ -1958,9 +1882,12 @@ export const librarianRouter = createTRPCRouter({
 					message: "PESEL musi składać się z 11 cyfr",
 				});
 			}
-			// Czytelnicy mają adres w Polsce.
-			const address = { ...input.address, countryCode: "PL" };
-			assertAddress(address);
+			// Czytelnicy mają adresy w Polsce.
+			const addresses = input.addresses.map((address) => ({
+				...address,
+				countryCode: "PL",
+			}));
+			for (const address of addresses) assertAddress(address);
 
 			const existing = await ctx.db.user.findUnique({
 				where: { email: input.email },
@@ -1979,11 +1906,14 @@ export const librarianRouter = createTRPCRouter({
 			const authCtx = await auth.$context;
 			const hash = await authCtx.password.hash(input.password);
 
-			// Adres jest osobnym wierszem; createUser dostaje tylko jego ID.
-			const { id: addressId } = await ctx.db.address.create({
-				data: address,
+			// Osoba (imię, nazwisko) jest osobnym wierszem; createUser dostaje jej ID.
+			// Adresy i telefony (osobne tabele) zapisujemy po utworzeniu konta.
+			const { id: personId } = await ctx.db.person.create({
+				data: { firstName: input.firstName, lastName: input.lastName },
 				select: { id: true },
 			});
+			const removePerson = () =>
+				ctx.db.person.delete({ where: { id: personId } });
 
 			let userId: string;
 			try {
@@ -1992,17 +1922,14 @@ export const librarianRouter = createTRPCRouter({
 						name: `${input.firstName} ${input.lastName}`,
 						email: input.email,
 						emailVerified: false,
-						firstName: input.firstName,
-						lastName: input.lastName,
-						phone: input.phone,
+						personId,
 						pesel: input.pesel,
-						addressId,
 					},
 					{ method: "email-password" },
 				);
 				userId = user.id;
 			} catch (error) {
-				await ctx.db.address.delete({ where: { id: addressId } });
+				await removePerson();
 				if (error instanceof APIError) {
 					throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
 				}
@@ -2023,10 +1950,15 @@ export const librarianRouter = createTRPCRouter({
 					accountId: userId,
 					password: hash,
 				});
+				await ctx.db.$transaction(async (tx) => {
+					await replaceUserAddresses(tx, userId, addresses);
+					await replaceUserPhones(tx, userId, input.phones);
+				});
 			} catch (error) {
-				// Bez konta credential użytkownik nie mógłby się zalogować.
+				// Bez konta credential lub adresu konto byłoby niepełne.
+				// Usunięcie użytkownika kaskadowo usuwa konto oraz powiązania z adresami i telefonami.
 				await ctx.db.user.delete({ where: { id: userId } });
-				await ctx.db.address.delete({ where: { id: addressId } });
+				await removePerson();
 				throw error;
 			}
 
@@ -2041,8 +1973,7 @@ export const librarianRouter = createTRPCRouter({
 				select: {
 					id: true,
 					email: true,
-					firstName: true,
-					lastName: true,
+					person: { select: personNameSelect },
 					isActive: true,
 					role: true,
 				},

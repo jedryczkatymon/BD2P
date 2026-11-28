@@ -10,9 +10,13 @@ type WorkPageProps = {
 	params: Promise<{ id: string }>;
 };
 
-function formatAuthors(authors: { firstName: string; lastName: string }[]) {
+function formatAuthors(
+	authors: { person: { firstName: string; lastName: string } }[],
+) {
 	if (authors.length === 0) return "Autor nieznany";
-	return authors.map((a) => `${a.firstName} ${a.lastName}`).join(", ");
+	return authors
+		.map((a) => `${a.person.firstName} ${a.person.lastName}`)
+		.join(", ");
 }
 
 function formatAuthorDetails(author: {
@@ -102,7 +106,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
 											const details = formatAuthorDetails(author);
 											return (
 												<li key={author.id}>
-													{author.firstName} {author.lastName}
+													{author.person.firstName} {author.person.lastName}
 													{details ? (
 														<span className="text-stone-500"> ({details})</span>
 													) : null}

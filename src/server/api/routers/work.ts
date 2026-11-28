@@ -1,11 +1,11 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { isUniqueViolation } from "~/lib/library-rules";
 import {
-	COPY_AVAILABILITY_SELECT,
-	isCopyLoanable,
-	isCopyOnLoan,
-	LOANABLE_COPY_WHERE,
-} from "~/lib/library-rules";
+	personNameOrderBy,
+	personNameSearch,
+	personNameSelect,
+} from "~/server/api/person";
 import {
 	createTRPCRouter,
 	protectedProcedure,
@@ -27,8 +27,7 @@ const authorSelect = {
 		author: {
 			select: {
 				id: true,
-				firstName: true,
-				lastName: true,
+				person: { select: personNameSelect },
 			},
 		},
 	},
@@ -40,8 +39,7 @@ const authorDetailsSelect = {
 		author: {
 			select: {
 				id: true,
-				firstName: true,
-				lastName: true,
+				person: { select: personNameSelect },
 				birthYear: true,
 				country: { select: { code: true, name: true } },
 			},
@@ -79,12 +77,7 @@ function buildWorkWhere(input: {
 			{
 				authors: {
 					some: {
-						author: {
-							OR: [
-								{ firstName: { contains: q, mode: "insensitive" } },
-								{ lastName: { contains: q, mode: "insensitive" } },
-							],
-						},
+						author: { OR: personNameSearch(q) },
 					},
 				},
 			},
@@ -143,9 +136,8 @@ function buildWorkWhere(input: {
 	}
 
 	if (input.availableOnly) {
-		and.push({
-			editions: { some: { copies: { some: LOANABLE_COPY_WHERE } } },
-		});
+		// Widok v_work_availability: co najmniej jeden egzemplarz do wypożyczenia.
+		and.push({ availability: { is: { isAvailable: true } } });
 	}
 
 	if (and.length > 0) {
@@ -155,16 +147,29 @@ function buildWorkWhere(input: {
 	return where;
 }
 
-function summarizeCopies(copies: { status: string; loans: unknown[] }[]) {
-	let available = 0;
-	let loaned = 0;
-	let other = 0;
-	for (const copy of copies) {
-		if (isCopyOnLoan(copy)) loaned += 1;
-		else if (isCopyLoanable(copy)) available += 1;
-		else other += 1;
-	}
-	return { available, loaned, other, total: copies.length };
+/** Liczniki z widoków v_edition_availability / v_work_availability. */
+type AvailabilityCounts = {
+	totalCopies: number;
+	available: number;
+	onLoan: number;
+	unavailable: number;
+};
+
+const EMPTY_AVAILABILITY: AvailabilityCounts = {
+	totalCopies: 0,
+	available: 0,
+	onLoan: 0,
+	unavailable: 0,
+};
+
+function summarizeCopies(counts: AvailabilityCounts | null) {
+	const c = counts ?? EMPTY_AVAILABILITY;
+	return {
+		available: c.available,
+		loaned: c.onLoan,
+		other: c.unavailable,
+		total: c.totalCopies,
+	};
 }
 
 export const workRouter = createTRPCRouter({
@@ -172,8 +177,8 @@ export const workRouter = createTRPCRouter({
 		const [authors, publishers, genres, countries, languages] =
 			await Promise.all([
 				ctx.db.author.findMany({
-					select: { id: true, firstName: true, lastName: true },
-					orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+					select: { id: true, person: { select: personNameSelect } },
+					orderBy: personNameOrderBy(),
 				}),
 				ctx.db.publisher.findMany({
 					select: { id: true, name: true },
@@ -224,26 +229,21 @@ export const workRouter = createTRPCRouter({
 					orderBy: { title: "asc" },
 					include: {
 						authors: authorSelect,
-						editions: {
-							select: { copies: { select: COPY_AVAILABILITY_SELECT } },
-						},
+						availability: true,
 					},
 				}),
 			]);
 
-			const items = works.map((work) => {
-				const copies = work.editions.flatMap((e) => e.copies);
-				return {
-					id: work.id,
-					title: work.title,
-					originalTitle: work.originalTitle,
-					originalYear: work.originalYear,
-					authors: work.authors.map((wa) => wa.author),
-					editionsCount: work.editions.length,
-					availableCount: copies.filter(isCopyLoanable).length,
-					totalCopies: copies.length,
-				};
-			});
+			const items = works.map((work) => ({
+				id: work.id,
+				title: work.title,
+				originalTitle: work.originalTitle,
+				originalYear: work.originalYear,
+				authors: work.authors.map((wa) => wa.author),
+				editionsCount: work.availability?.editionsCount ?? 0,
+				availableCount: work.availability?.available ?? 0,
+				totalCopies: work.availability?.totalCopies ?? 0,
+			}));
 
 			return { items, total, page, pageSize };
 		}),
@@ -256,6 +256,7 @@ export const workRouter = createTRPCRouter({
 				include: {
 					authors: authorDetailsSelect,
 					originalLanguage: languageSelect,
+					availability: true,
 					genres: {
 						include: {
 							genre: { select: { id: true, name: true } },
@@ -269,17 +270,19 @@ export const workRouter = createTRPCRouter({
 									id: true,
 									name: true,
 									website: true,
-									address: {
+									// Widok v_publisher_seat: miasto i kraj siedziby.
+									seat: {
 										select: {
 											city: true,
-											country: { select: { code: true, name: true } },
+											countryCode: true,
+											countryName: true,
 										},
 									},
 								},
 							},
 							language: languageSelect,
 							coverType: { select: { id: true, name: true } },
-							copies: { select: COPY_AVAILABILITY_SELECT },
+							availability: true,
 						},
 					},
 				},
@@ -308,10 +311,23 @@ export const workRouter = createTRPCRouter({
 					publicationYear: edition.publicationYear,
 					language: edition.language,
 					coverType: edition.coverType,
-					publisher: edition.publisher,
-					copiesSummary: summarizeCopies(edition.copies),
+					publisher: {
+						id: edition.publisher.id,
+						name: edition.publisher.name,
+						website: edition.publisher.website,
+						address: edition.publisher.seat
+							? {
+									city: edition.publisher.seat.city,
+									country: {
+										code: edition.publisher.seat.countryCode,
+										name: edition.publisher.seat.countryName,
+									},
+								}
+							: null,
+					},
+					copiesSummary: summarizeCopies(edition.availability),
 				})),
-				copiesSummary: summarizeCopies(work.editions.flatMap((e) => e.copies)),
+				copiesSummary: summarizeCopies(work.availability),
 			};
 		}),
 
@@ -346,23 +362,20 @@ export const workRouter = createTRPCRouter({
 				});
 			}
 
-			const work = await ctx.db.work.findUnique({
-				where: { id: input.workId },
-				select: { id: true },
+			// Widok v_work_availability ma wiersz dla każdej istniejącej pozycji.
+			const availability = await ctx.db.vWorkAvailability.findUnique({
+				where: { workId: input.workId },
+				select: { available: true },
 			});
 
-			if (!work) {
+			if (!availability) {
 				throw new TRPCError({
 					code: "NOT_FOUND",
 					message: "Nie znaleziono pozycji",
 				});
 			}
 
-			const availableCount = await ctx.db.copy.count({
-				where: { edition: { workId: input.workId }, ...LOANABLE_COPY_WHERE },
-			});
-
-			if (availableCount > 0) {
+			if (availability.available > 0) {
 				throw new TRPCError({
 					code: "BAD_REQUEST",
 					message: "Rezerwacja możliwa tylko, gdy brak dostępnych egzemplarzy",
@@ -385,16 +398,26 @@ export const workRouter = createTRPCRouter({
 				});
 			}
 
-			const reservation = await ctx.db.reservation.create({
-				data: {
-					workId: input.workId,
-					userId,
-					status: "PENDING",
-				},
-				select: { id: true },
-			});
-
-			return reservation;
+			try {
+				return await ctx.db.reservation.create({
+					data: {
+						workId: input.workId,
+						userId,
+						status: "PENDING",
+					},
+					select: { id: true },
+				});
+			} catch (error) {
+				// Wyścig dwóch zgłoszeń — odrzuca je indeks
+				// reservation_one_pending_per_user_work w bazie.
+				if (isUniqueViolation(error)) {
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message: "Masz już aktywną rezerwację tej pozycji",
+					});
+				}
+				throw error;
+			}
 		}),
 
 	cancelReservation: protectedProcedure

@@ -12,8 +12,7 @@ type ReservationRow = {
 	user: {
 		id: string;
 		email: string;
-		firstName: string;
-		lastName: string;
+		person: { firstName: string; lastName: string };
 	};
 	work: { id: string; title: string };
 };
@@ -92,7 +91,8 @@ export function ActiveReservationsTable({
 							</td>
 							<td className="px-3 py-2">
 								<p className="text-stone-900">
-									{reservation.user.firstName} {reservation.user.lastName}
+									{reservation.user.person.firstName}{" "}
+									{reservation.user.person.lastName}
 								</p>
 								<p className="text-stone-500 text-xs">
 									{reservation.user.email}

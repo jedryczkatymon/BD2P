@@ -10,8 +10,7 @@ type GenreOption = { id: string; name: string };
 
 type AuthorRow = {
 	id: string;
-	firstName: string;
-	lastName: string;
+	person: { firstName: string; lastName: string };
 	birthYear: number | null;
 	country: CountryOption | null;
 	genres: GenreOption[];
@@ -154,7 +153,7 @@ export function AuthorAdmin({
 								key={author.id}
 							>
 								<td className="px-3 py-2 text-stone-900">
-									{author.lastName} {author.firstName}
+									{author.person.lastName} {author.person.firstName}
 								</td>
 								<td className="px-3 py-2 text-stone-700">
 									{author.country?.name ?? "—"}
@@ -178,8 +177,8 @@ export function AuthorAdmin({
 											onClick={() => {
 												setEditingId(author.id);
 												setForm({
-													firstName: author.firstName,
-													lastName: author.lastName,
+													firstName: author.person.firstName,
+													lastName: author.person.lastName,
 													countryCode: author.country?.code ?? "",
 													birthYear:
 														author.birthYear === null
@@ -208,7 +207,7 @@ export function AuthorAdmin({
 											onClick={() => {
 												if (
 													window.confirm(
-														`Usunąć autora „${author.firstName} ${author.lastName}”?`,
+														`Usunąć autora „${author.person.firstName} ${author.person.lastName}”?`,
 													)
 												) {
 													remove.mutate({ id: author.id });

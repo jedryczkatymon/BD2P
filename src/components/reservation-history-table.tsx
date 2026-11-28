@@ -8,8 +8,7 @@ type HistoryRow = {
 	user: {
 		id: string;
 		email: string;
-		firstName: string;
-		lastName: string;
+		person: { firstName: string; lastName: string };
 	};
 	work: { id: string; title: string };
 };
@@ -62,7 +61,7 @@ export function ReservationHistoryTable({
 							</td>
 							<td className="px-3 py-2">
 								<p className="text-stone-900">
-									{row.user.firstName} {row.user.lastName}
+									{row.user.person.firstName} {row.user.person.lastName}
 								</p>
 								<p className="text-stone-500 text-xs">{row.user.email}</p>
 							</td>

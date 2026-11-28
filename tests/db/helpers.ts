@@ -52,6 +52,20 @@ export type AddressValues = {
 	countryCode?: string;
 };
 
+/** Wstawia osobę (imię i nazwisko użytkownika lub autora); zwraca jej ID. */
+export async function insertPerson(
+	client: pg.Client,
+	firstName = "Test",
+	lastName = "Testowy",
+): Promise<string> {
+	const id = randomUUID();
+	await client.query(
+		`INSERT INTO "Person" (id, "firstName", "lastName") VALUES ($1, $2, $3)`,
+		[id, firstName, lastName],
+	);
+	return id;
+}
+
 /** Wstawia adres (domyślnie polski, poprawny); zwraca jego ID. */
 export async function insertAddress(
 	client: pg.Client,
@@ -76,6 +90,10 @@ export async function insertAddress(
 	return id;
 }
 
+/**
+ * Wstawia użytkownika z adresem zamieszkania (MAIN): podanym `addressId`
+ * (np. współdzielonym) albo nowym poprawnym adresem.
+ */
 export async function insertUser(
 	client: pg.Client,
 	overrides: { pesel?: string | null; addressId?: string } = {},
@@ -83,12 +101,94 @@ export async function insertUser(
 	const id = randomUUID();
 	const pesel = "pesel" in overrides ? overrides.pesel : randomPesel();
 	const addressId = overrides.addressId ?? (await insertAddress(client));
+	const personId = await insertPerson(client);
 	await client.query(
-		`INSERT INTO "user" (id, name, email, "firstName", "lastName", pesel, "addressId", "updatedAt")
-		 VALUES ($1, 'Test Test', $2, 'Test', 'Test', $3, $4, now())`,
-		[id, `${id}@test.local`, pesel, addressId],
+		`INSERT INTO "user" (id, name, email, "personId", pesel, "updatedAt")
+		 VALUES ($1, 'Test Testowy', $2, $3, $4, now())`,
+		[id, `${id}@test.local`, personId, pesel],
 	);
+	await linkUserAddress(client, id, addressId, "MAIN");
 	return id;
+}
+
+export type AddressType = "MAIN" | "CORRESPONDENCE";
+
+/** Powiązanie użytkownika z adresem (UserAddress). */
+export async function linkUserAddress(
+	client: pg.Client,
+	userId: string,
+	addressId: string,
+	type: AddressType,
+): Promise<void> {
+	await client.query(
+		`INSERT INTO "UserAddress" ("userId", "addressId", type) VALUES ($1, $2, $3)`,
+		[userId, addressId, type],
+	);
+}
+
+/** Wstawia wydawnictwo bez adresów; zwraca jego ID. */
+export async function insertPublisher(client: pg.Client): Promise<string> {
+	const id = randomUUID();
+	await client.query(`INSERT INTO "Publisher" (id, name) VALUES ($1, $2)`, [
+		id,
+		`Wydawnictwo ${id}`,
+	]);
+	return id;
+}
+
+/** Powiązanie wydawnictwa z adresem (PublisherAddress). */
+export async function linkPublisherAddress(
+	client: pg.Client,
+	publisherId: string,
+	addressId: string,
+	type: AddressType,
+): Promise<void> {
+	await client.query(
+		`INSERT INTO "PublisherAddress" ("publisherId", "addressId", type) VALUES ($1, $2, $3)`,
+		[publisherId, addressId, type],
+	);
+}
+
+/**
+ * Zwraca ID wiersza Phone dla numeru (w postaci znormalizowanej), tworząc go,
+ * gdy jeszcze nie istnieje (numer jest unikalny).
+ */
+export async function insertPhone(
+	client: pg.Client,
+	number: string,
+): Promise<string> {
+	const { rows } = await client.query<{ id: string }>(
+		`INSERT INTO "Phone" (id, number) VALUES ($1, $2)
+		 ON CONFLICT (number) DO UPDATE SET number = EXCLUDED.number
+		 RETURNING id`,
+		[randomUUID(), number],
+	);
+	const id = rows[0]?.id;
+	if (!id) throw new Error("Nie utworzono telefonu");
+	return id;
+}
+
+/** Powiązanie użytkownika z telefonem (UserPhone). */
+export async function linkUserPhone(
+	client: pg.Client,
+	userId: string,
+	phoneId: string,
+): Promise<void> {
+	await client.query(
+		`INSERT INTO "UserPhone" ("userId", "phoneId") VALUES ($1, $2)`,
+		[userId, phoneId],
+	);
+}
+
+/** Dodaje użytkownikowi numer telefonu; zwraca ID wiersza Phone. */
+export async function addUserPhone(
+	client: pg.Client,
+	userId: string,
+	number: string,
+): Promise<string> {
+	const phoneId = await insertPhone(client, number);
+	await linkUserPhone(client, userId, phoneId);
+	return phoneId;
 }
 
 /** Zapewnia wpis słownika języków (seed może nie być uruchomiony). */

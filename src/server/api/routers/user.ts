@@ -1,74 +1,49 @@
 import { z } from "zod";
 
-import { addressShape, assertAddress } from "~/server/api/address";
+import {
+	assertAddress,
+	ownerAddressesSelect,
+	phoneListSchema,
+	phoneNumbers,
+	replaceUserAddresses,
+	replaceUserPhones,
+	userAddressListSchema,
+	userPhonesSelect,
+} from "~/server/api/address";
+import { personNameSelect } from "~/server/api/person";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 
 const requiredNamePart = z.string().trim().min(1).max(100);
-const optionalPhone = z
-	.string()
-	.trim()
-	.optional()
-	.transform((value) => (value ? value : null));
 
 const profileSelect = {
 	id: true,
 	email: true,
-	firstName: true,
-	lastName: true,
-	phone: true,
+	person: { select: personNameSelect },
+	phones: userPhonesSelect,
 	pesel: true,
-	address: {
-		select: {
-			street: true,
-			buildingNumber: true,
-			apartmentNumber: true,
-			postalCode: true,
-			city: true,
-		},
-	},
+	addresses: ownerAddressesSelect,
 	role: true,
 	isActive: true,
 	createdAt: true,
 } as const;
 
-const loanInclude = {
-	copy: {
-		select: {
-			id: true,
-			inventoryNo: true,
-			edition: {
-				select: {
-					work: {
-						select: {
-							id: true,
-							title: true,
-						},
-					},
-				},
-			},
-		},
-	},
-} as const;
-
-function mapLoan<
-	T extends {
-		id: string;
-		loanedAt: Date;
-		dueAt: Date;
-		returnedAt: Date | null;
-		copy: {
-			inventoryNo: string;
-			edition: { work: { id: string; title: string } };
-		};
-	},
->(loan: T) {
+/** Wypożyczenie z widoku v_member_loans w kształcie oczekiwanym przez /account. */
+function mapLoan(loan: {
+	loanId: string;
+	loanedAt: Date;
+	dueAt: Date;
+	returnedAt: Date | null;
+	inventoryNo: string;
+	workId: string;
+	title: string;
+}) {
 	return {
-		id: loan.id,
+		id: loan.loanId,
 		loanedAt: loan.loanedAt,
 		dueAt: loan.dueAt,
 		returnedAt: loan.returnedAt,
-		inventoryNo: loan.copy.inventoryNo,
-		work: loan.copy.edition.work,
+		inventoryNo: loan.inventoryNo,
+		work: { id: loan.workId, title: loan.title },
 	};
 }
 
@@ -85,40 +60,35 @@ export const userRouter = createTRPCRouter({
 			select: profileSelect,
 		});
 
+		// Widoki czytelnika zawężone do użytkownika wskazanego przez sesję.
 		const [loans, loanHistory, reservations] = await Promise.all([
-			ctx.db.loan.findMany({
-				where: { userId, returnedAt: null },
-				orderBy: { dueAt: "asc" },
-				include: loanInclude,
+			ctx.db.vMemberLoan.findMany({
+				where: { userId, isActive: true },
+				orderBy: [{ dueAt: "asc" }, { loanId: "asc" }],
 			}),
-			ctx.db.loan.findMany({
-				where: { userId, returnedAt: { not: null } },
-				orderBy: { returnedAt: "desc" },
+			ctx.db.vMemberLoan.findMany({
+				where: { userId, isActive: false },
+				orderBy: [{ returnedAt: "desc" }, { loanId: "asc" }],
 				take: 50,
-				include: loanInclude,
 			}),
-			ctx.db.reservation.findMany({
-				where: { userId, status: "PENDING" },
-				orderBy: { createdAt: "asc" },
-				include: {
-					work: {
-						select: {
-							id: true,
-							title: true,
-						},
-					},
-				},
+			ctx.db.vMemberReservation.findMany({
+				where: { userId, isPending: true },
+				orderBy: [{ createdAt: "asc" }, { reservationId: "asc" }],
 			}),
 		]);
 
 		return {
-			user,
-			loans: loans.map(mapLoan),
+			user: { ...user, phones: phoneNumbers(user.phones) },
+			loans: loans.map((loan) => ({
+				...mapLoan(loan),
+				overdue: loan.isOverdue,
+			})),
 			loanHistory: loanHistory.map(mapLoan),
 			reservations: reservations.map((r) => ({
-				id: r.id,
+				id: r.reservationId,
 				createdAt: r.createdAt,
-				work: r.work,
+				queuePosition: r.queuePosition,
+				work: { id: r.workId, title: r.title },
 			})),
 		};
 	}),
@@ -128,24 +98,34 @@ export const userRouter = createTRPCRouter({
 			z.object({
 				firstName: requiredNamePart,
 				lastName: requiredNamePart,
-				phone: optionalPhone,
-				address: z.object(addressShape),
+				phones: phoneListSchema,
+				addresses: userAddressListSchema,
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			// Czytelnicy mają adres w Polsce.
-			assertAddress({ ...input.address, countryCode: "PL" });
-			const user = await ctx.db.user.update({
-				where: { id: ctx.session.user.id },
-				data: {
-					firstName: input.firstName,
-					lastName: input.lastName,
-					phone: input.phone,
-					address: { update: input.address },
-					name: derivedDisplayName(input.firstName, input.lastName),
-				},
-				select: profileSelect,
+			// Czytelnicy mają adresy w Polsce.
+			const addresses = input.addresses.map((address) => ({
+				...address,
+				countryCode: "PL",
+			}));
+			for (const address of addresses) assertAddress(address);
+			const userId = ctx.session.user.id;
+			return ctx.db.$transaction(async (tx) => {
+				await tx.user.update({
+					where: { id: userId },
+					data: {
+						person: {
+							update: { firstName: input.firstName, lastName: input.lastName },
+						},
+						name: derivedDisplayName(input.firstName, input.lastName),
+					},
+				});
+				await replaceUserPhones(tx, userId, input.phones);
+				await replaceUserAddresses(tx, userId, addresses);
+				return tx.user.findUniqueOrThrow({
+					where: { id: userId },
+					select: profileSelect,
+				});
 			});
-			return user;
 		}),
 });

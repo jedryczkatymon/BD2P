@@ -4,27 +4,36 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
-	AddressFields,
-	type AddressFormValue,
-	addressFormValue,
-	toAddressInput,
-} from "~/components/address-fields";
+	AddressListFields,
+	type AddressListItem,
+	addressListFormValue,
+	toAddressListInput,
+} from "~/components/address-list-fields";
+import {
+	PhoneListFields,
+	type PhoneListItem,
+	phoneListFormValue,
+	toPhoneListInput,
+} from "~/components/phone-list-fields";
+import type { AddressType } from "~/lib/address";
 import { api } from "~/trpc/react";
 
 type ProfileFormProps = {
 	user: {
 		email: string;
-		firstName: string;
-		lastName: string;
-		phone: string | null;
+		person: { firstName: string; lastName: string };
+		phones: { number: string }[];
 		pesel: string;
-		address: {
-			street: string;
-			buildingNumber: string;
-			apartmentNumber: string | null;
-			postalCode: string;
-			city: string;
-		};
+		addresses: {
+			type: AddressType;
+			address: {
+				street: string;
+				buildingNumber: string;
+				apartmentNumber: string | null;
+				postalCode: string;
+				city: string;
+			};
+		}[];
 		role: string;
 	};
 };
@@ -44,11 +53,13 @@ const readonlyValueClassName =
 
 export function ProfileForm({ user }: ProfileFormProps) {
 	const router = useRouter();
-	const [firstName, setFirstName] = useState(user.firstName);
-	const [lastName, setLastName] = useState(user.lastName);
-	const [phone, setPhone] = useState(user.phone ?? "");
-	const [address, setAddress] = useState<AddressFormValue>(() =>
-		addressFormValue(user.address),
+	const [firstName, setFirstName] = useState(user.person.firstName);
+	const [lastName, setLastName] = useState(user.person.lastName);
+	const [phones, setPhones] = useState<PhoneListItem[]>(() =>
+		phoneListFormValue(user.phones),
+	);
+	const [addresses, setAddresses] = useState<AddressListItem[]>(() =>
+		addressListFormValue(user.addresses),
 	);
 	const [success, setSuccess] = useState(false);
 
@@ -68,8 +79,8 @@ export function ProfileForm({ user }: ProfileFormProps) {
 		updateProfile.mutate({
 			firstName,
 			lastName,
-			phone,
-			address: toAddressInput(address),
+			phones: toPhoneListInput(phones),
+			addresses: toAddressListInput(addresses),
 		});
 	}
 
@@ -105,19 +116,6 @@ export function ProfileForm({ user }: ProfileFormProps) {
 				</div>
 
 				<div className={fieldClassName}>
-					<label className={labelClassName} htmlFor="profile-phone">
-						Telefon
-					</label>
-					<input
-						className={inputClassName}
-						id="profile-phone"
-						onChange={(e) => setPhone(e.target.value)}
-						type="tel"
-						value={phone}
-					/>
-				</div>
-
-				<div className={fieldClassName}>
 					<p className={labelClassName}>PESEL</p>
 					<p className={readonlyValueClassName}>{user.pesel}</p>
 				</div>
@@ -133,14 +131,24 @@ export function ProfileForm({ user }: ProfileFormProps) {
 				</div>
 			</div>
 
-			<AddressFields
+			<PhoneListFields
+				className="max-w-sm"
+				idPrefix="profile"
+				inputClassName={inputClassName}
+				labelClassName={`${labelClassName} mb-1 block`}
+				onChange={setPhones}
+				value={phones}
+			/>
+
+			<AddressListFields
 				className="max-w-2xl"
 				idPrefix="profile"
 				inputClassName={inputClassName}
 				labelClassName={`${labelClassName} mb-1 block`}
-				onChange={setAddress}
+				onChange={setAddresses}
+				owner="user"
 				required
-				value={address}
+				value={addresses}
 			/>
 
 			{updateProfile.error && (

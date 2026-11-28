@@ -17,12 +17,11 @@ export const auth = betterAuth({
 	},
 	user: {
 		additionalFields: {
-			firstName: { type: "string", required: true },
-			lastName: { type: "string", required: true },
-			phone: { type: "string", required: false },
+			// Imię i nazwisko to osobny wiersz Person, tworzony przed kontem (createMember).
+			personId: { type: "string", required: true, input: false },
 			pesel: { type: "string", required: true },
-			// Adres to osobny wiersz Address, tworzony przed kontem (createMember).
-			addressId: { type: "string", required: true, input: false },
+			// Telefony (UserPhone → Phone) i adresy (UserAddress → Address) są w osobnych
+			// tabelach, zapisywanych po utworzeniu konta (createMember).
 			role: {
 				type: "string",
 				required: false,

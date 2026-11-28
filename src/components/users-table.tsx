@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { type Address, formatAddressLines } from "~/lib/address";
+import {
+	type Address,
+	type AddressType,
+	addressTypeLabel,
+	formatAddressLines,
+	mainAddress,
+} from "~/lib/address";
 import { api } from "~/trpc/react";
 
 type UserRow = {
 	id: string;
-	firstName: string;
-	lastName: string;
+	person: { firstName: string; lastName: string };
 	email: string;
-	phone: string | null;
+	phones: { number: string }[];
 	pesel: string;
-	address: Address;
+	addresses: { type: AddressType; address: Address }[];
 	role: "LIBRARIAN" | "MEMBER";
 	isActive: boolean;
 	activeLoans: number;
@@ -119,7 +124,7 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 								>
 									<td className="px-3 py-2">
 										<p className="truncate text-stone-900">
-											{user.firstName} {user.lastName}
+											{user.person.firstName} {user.person.lastName}
 										</p>
 										<p className="truncate text-stone-500 text-xs">
 											{user.email}
@@ -185,17 +190,37 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 	);
 }
 
-/** Phone on top, address below in muted text; full address on hover. */
+/**
+ * Phones on top, the residence (MAIN) address below in muted text and a
+ * count of other addresses; all phones and addresses on hover.
+ */
 function ContactCell({ user }: { user: UserRow }) {
-	const addressLines = formatAddressLines(user.address);
+	const main = mainAddress(user.addresses);
+	const mainLines = main ? formatAddressLines(main.address) : [];
+	const otherCount = user.addresses.length - (main ? 1 : 0);
+	const phones = user.phones.map((phone) => phone.number);
+	const title = [
+		...phones,
+		...user.addresses.map(
+			(entry) =>
+				`${addressTypeLabel(entry.type, "user")}: ${formatAddressLines(entry.address).join(", ")}`,
+		),
+	].join("\n");
 	return (
-		<div title={addressLines.join(", ")}>
-			<p className="truncate text-stone-700">{user.phone ?? "—"}</p>
-			{addressLines.map((line) => (
+		<div title={title}>
+			<p className="truncate text-stone-700">
+				{phones.length > 0 ? phones.join(", ") : "—"}
+			</p>
+			{mainLines.map((line) => (
 				<p className="truncate text-stone-500 text-xs" key={line}>
 					{line}
 				</p>
 			))}
+			{otherCount > 0 ? (
+				<p className="text-stone-400 text-xs">
+					+{otherCount} {otherCount === 1 ? "adres" : "adresy"}
+				</p>
+			) : null}
 		</div>
 	);
 }

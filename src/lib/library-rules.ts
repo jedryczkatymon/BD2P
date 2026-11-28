@@ -1,33 +1,12 @@
 import { TRPCError } from "@trpc/server";
 
 import { MAX_ACTIVE_LOANS } from "~/lib/loan-limits";
-import type { Prisma } from "../../generated/prisma/client";
 
 /** Termin zwrotu liczony od dnia wypożyczenia. */
 export const LOAN_DAYS = 14;
 
-/**
- * Egzemplarz można wypożyczyć, gdy jest sprawny (AVAILABLE) i nie ma aktywnego
- * wypożyczenia. Wypożyczenie nie jest zapisywane w Copy.status — wynika z Loan.
- */
-export const LOANABLE_COPY_WHERE = {
-	status: "AVAILABLE",
-	loans: { none: { returnedAt: null } },
-} satisfies Prisma.CopyWhereInput;
-
-/** Select potrzebny do ustalenia dostępności egzemplarza (patrz isCopyLoanable). */
-export const COPY_AVAILABILITY_SELECT = {
-	status: true,
-	loans: { where: { returnedAt: null }, select: { id: true }, take: 1 },
-} satisfies Prisma.CopySelect;
-
-export function isCopyOnLoan(copy: { loans: unknown[] }) {
-	return copy.loans.length > 0;
-}
-
-export function isCopyLoanable(copy: { status: string; loans: unknown[] }) {
-	return copy.status === "AVAILABLE" && !isCopyOnLoan(copy);
-}
+// Dostępność egzemplarza (status AVAILABLE i brak aktywnego wypożyczenia)
+// definiuje widok v_copy_state w prisma/sql/views.sql.
 
 export type AuthorName = { firstName: string; lastName: string };
 

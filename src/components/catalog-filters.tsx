@@ -4,8 +4,7 @@ import type { CatalogFilterValues } from "~/lib/catalog-query";
 
 type AuthorOption = {
 	id: string;
-	firstName: string;
-	lastName: string;
+	person: { firstName: string; lastName: string };
 };
 
 type NamedOption = {
@@ -76,7 +75,7 @@ export function CatalogFilters({
 						<option value="">Wszyscy</option>
 						{authors.map((author) => (
 							<option key={author.id} value={author.id}>
-								{author.lastName} {author.firstName}
+								{author.person.lastName} {author.person.firstName}
 							</option>
 						))}
 					</select>

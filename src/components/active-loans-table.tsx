@@ -15,8 +15,7 @@ type LoanRow = {
 	user: {
 		id: string;
 		email: string;
-		firstName: string;
-		lastName: string;
+		person: { firstName: string; lastName: string };
 	};
 	work: { id: string; title: string };
 	edition: { id: string; isbn: string };
@@ -93,7 +92,7 @@ export function ActiveLoansTable({ items }: ActiveLoansTableProps) {
 							</td>
 							<td className="px-3 py-2">
 								<p className="text-stone-900">
-									{loan.user.firstName} {loan.user.lastName}
+									{loan.user.person.firstName} {loan.user.person.lastName}
 								</p>
 								<p className="text-stone-500 text-xs">{loan.user.email}</p>
 							</td>

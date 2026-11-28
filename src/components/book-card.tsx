@@ -1,8 +1,7 @@
 import Link from "next/link";
 
 type Author = {
-	firstName: string;
-	lastName: string;
+	person: { firstName: string; lastName: string };
 };
 
 type BookCardProps = {
@@ -17,7 +16,9 @@ type BookCardProps = {
 
 function formatAuthors(authors: Author[]) {
 	if (authors.length === 0) return "Autor nieznany";
-	return authors.map((a) => `${a.firstName} ${a.lastName}`).join(", ");
+	return authors
+		.map((a) => `${a.person.firstName} ${a.person.lastName}`)
+		.join(", ");
 }
 
 export function BookCard({

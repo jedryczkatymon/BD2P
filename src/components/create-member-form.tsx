@@ -4,11 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
-	AddressFields,
-	type AddressFormValue,
-	emptyAddress,
-	toAddressInput,
-} from "~/components/address-fields";
+	AddressListFields,
+	type AddressListItem,
+	newAddressItem,
+	toAddressListInput,
+} from "~/components/address-list-fields";
+import {
+	newPhoneItem,
+	PhoneListFields,
+	type PhoneListItem,
+	toPhoneListInput,
+} from "~/components/phone-list-fields";
 import { isValidPesel, normalizePesel } from "~/lib/pesel";
 import { api } from "~/trpc/react";
 
@@ -22,11 +28,11 @@ export function CreateMemberForm() {
 	const [password, setPassword] = useState("");
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
-	const [phone, setPhone] = useState("");
+	const [phones, setPhones] = useState<PhoneListItem[]>(() => [newPhoneItem()]);
 	const [pesel, setPesel] = useState("");
-	const [address, setAddress] = useState<AddressFormValue>(() =>
-		emptyAddress(),
-	);
+	const [addresses, setAddresses] = useState<AddressListItem[]>(() => [
+		newAddressItem("MAIN"),
+	]);
 	const [error, setError] = useState<string | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
 
@@ -40,9 +46,9 @@ export function CreateMemberForm() {
 			setPassword("");
 			setFirstName("");
 			setLastName("");
-			setPhone("");
+			setPhones([newPhoneItem()]);
 			setPesel("");
-			setAddress(emptyAddress());
+			setAddresses([newAddressItem("MAIN")]);
 			router.refresh();
 		},
 		onError: (err) => {
@@ -66,9 +72,9 @@ export function CreateMemberForm() {
 			firstName: firstName.trim(),
 			lastName: lastName.trim(),
 			email: email.trim(),
-			phone: phone.trim() || undefined,
+			phones: toPhoneListInput(phones),
 			pesel: normalizedPesel,
-			address: toAddressInput(address),
+			addresses: toAddressListInput(addresses),
 			password,
 		});
 	}
@@ -119,19 +125,6 @@ export function CreateMemberForm() {
 					/>
 				</div>
 				<div>
-					<label className={labelClassName} htmlFor="member-phone">
-						Telefon
-					</label>
-					<input
-						autoComplete="off"
-						className={inputClassName}
-						id="member-phone"
-						onChange={(e) => setPhone(e.target.value)}
-						type="tel"
-						value={phone}
-					/>
-				</div>
-				<div>
 					<label className={labelClassName} htmlFor="member-pesel">
 						PESEL
 					</label>
@@ -173,14 +166,24 @@ export function CreateMemberForm() {
 				</div>
 			</div>
 
-			<AddressFields
+			<PhoneListFields
+				className="max-w-sm"
+				idPrefix="member"
+				inputClassName={inputClassName}
+				labelClassName={labelClassName}
+				onChange={setPhones}
+				value={phones}
+			/>
+
+			<AddressListFields
 				className="max-w-2xl"
 				idPrefix="member"
 				inputClassName={inputClassName}
 				labelClassName={labelClassName}
-				onChange={setAddress}
+				onChange={setAddresses}
+				owner="user"
 				required
-				value={address}
+				value={addresses}
 			/>
 
 			{error && (

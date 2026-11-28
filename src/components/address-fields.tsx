@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { formatPolishPostalCodeInput } from "~/lib/address";
 
 export type AddressFormValue = {
@@ -75,6 +77,8 @@ type AddressFieldsProps = {
 	inputClassName: string;
 	labelClassName: string;
 	className?: string;
+	/** Group caption; defaults to „Adres”. */
+	legend?: ReactNode;
 };
 
 /**
@@ -91,6 +95,7 @@ export function AddressFields({
 	inputClassName,
 	labelClassName,
 	className,
+	legend = "Adres",
 }: AddressFieldsProps) {
 	const isPl = value.countryCode === "PL";
 	// An optional address is all or nothing (apart from the apartment number).
@@ -99,7 +104,9 @@ export function AddressFields({
 
 	return (
 		<fieldset className={className}>
-			<legend className="mb-2 font-medium text-sm text-stone-900">Adres</legend>
+			<legend className="mb-2 font-medium text-sm text-stone-900">
+				{legend}
+			</legend>
 			<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem]">
 				<div>
 					<label className={labelClassName} htmlFor={`${idPrefix}-street`}>

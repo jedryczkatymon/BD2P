@@ -513,6 +513,9 @@ function pickN<T>(rng: () => number, items: readonly T[], n: number): T[] {
 	return result;
 }
 
+/** Wiersz Person: imię i nazwisko użytkownika lub autora (1:1). */
+type PersonRow = { id: string; firstName: string; lastName: string };
+
 type AddressRow = {
 	id: string;
 	street: string;
@@ -624,13 +627,20 @@ async function wipe() {
 	await prisma.workAuthor.deleteMany();
 	await prisma.work.deleteMany();
 	await prisma.author.deleteMany();
+	await prisma.publisherAddress.deleteMany();
 	await prisma.publisher.deleteMany();
 	await prisma.genre.deleteMany();
 	await prisma.session.deleteMany();
 	await prisma.account.deleteMany();
 	await prisma.verification.deleteMany();
+	await prisma.userPhone.deleteMany();
+	await prisma.userAddress.deleteMany();
 	await prisma.user.deleteMany();
-	// Adresy po użytkownikach i wydawnictwach, kraje po adresach.
+	// Telefony po powiązaniach z użytkownikami.
+	await prisma.phone.deleteMany();
+	// Osoby po użytkownikach i autorach.
+	await prisma.person.deleteMany();
+	// Adresy po powiązaniach z użytkownikami i wydawnictwami, kraje po adresach.
 	await prisma.address.deleteMany();
 	await prisma.country.deleteMany();
 	await prisma.language.deleteMany();
@@ -643,19 +653,84 @@ async function seedUsers(passwordHash: string) {
 		name: string;
 		email: string;
 		emailVerified: boolean;
-		firstName: string;
-		lastName: string;
-		phone: string;
+		personId: string;
 		pesel: string;
-		addressId: string;
 		role: "LIBRARIAN" | "MEMBER";
 		isActive: boolean;
 	}[] = [];
+	const persons: PersonRow[] = [];
+	const nextPersonId = (firstName: string, lastName: string) => {
+		const id = randomUUID();
+		persons.push({ id, firstName, lastName });
+		return id;
+	};
 	const addresses: AddressRow[] = [];
-	const nextAddressId = () => {
-		const address = randomPolishAddress(rng);
-		addresses.push(address);
-		return address.id;
+	const userAddresses: {
+		userId: string;
+		addressId: string;
+		type: "MAIN" | "CORRESPONDENCE";
+	}[] = [];
+	const phones: { id: string; number: string }[] = [];
+	const phoneIds = new Map<string, string>();
+	const userPhones: { userId: string; phoneId: string }[] = [];
+	const userPhoneKeys = new Set<string>();
+	/** Jeden wiersz Phone na numer (UNIQUE), użytkownicy przez UserPhone (M:N). */
+	const linkPhone = (userId: string, number: string) => {
+		let phoneId = phoneIds.get(number);
+		if (!phoneId) {
+			phoneId = randomUUID();
+			phoneIds.set(number, phoneId);
+			phones.push({ id: phoneId, number });
+		}
+		const key = `${userId}:${phoneId}`;
+		if (!userPhoneKeys.has(key)) {
+			userPhoneKeys.add(key);
+			userPhones.push({ userId, phoneId });
+		}
+	};
+	let previousMainId: string | null = null;
+	let previousLandline: string | null = null;
+	/**
+	 * Adres zamieszkania (MAIN): ok. 10% czytelników mieszka z poprzednim
+	 * (gospodarstwo domowe — wspólny wiersz Address, związek M:N).
+	 * Ok. 15% ma dodatkowo adres korespondencyjny.
+	 * Telefony: pierwszy komórkowy według numeru konta, czasem drugi i trzeci.
+	 * Domownik dzieli z poprzednim czytelnikiem także telefon stacjonarny
+	 * (wspólny wiersz Phone, związek M:N).
+	 */
+	const addContacts = (userId: string, phonePrefix: string, n: number) => {
+		const shareHousehold = previousMainId !== null && rng() < 0.1;
+		let mainId: string;
+		if (shareHousehold && previousMainId) {
+			mainId = previousMainId;
+		} else {
+			const address = randomPolishAddress(rng);
+			addresses.push(address);
+			mainId = address.id;
+		}
+		userAddresses.push({ userId, addressId: mainId, type: "MAIN" });
+		previousMainId = mainId;
+		if (rng() < 0.15) {
+			const correspondence = randomPolishAddress(rng);
+			addresses.push(correspondence);
+			userAddresses.push({
+				userId,
+				addressId: correspondence.id,
+				type: "CORRESPONDENCE",
+			});
+		}
+		linkPhone(userId, `${phonePrefix}${String(100000 + n).slice(0, 6)}`);
+		if (shareHousehold && previousLandline) {
+			linkPhone(userId, previousLandline);
+		} else if (rng() < 0.25) {
+			previousLandline = `+4822${6000000 + n}`;
+			linkPhone(userId, previousLandline);
+		} else {
+			previousLandline = null;
+		}
+		if (rng() < 0.05) {
+			linkPhone(userId, `+48600${String(200000 + n)}`);
+		}
 	};
 	const accounts: {
 		id: string;
@@ -674,14 +749,12 @@ async function seedUsers(passwordHash: string) {
 			name: `${firstName} ${lastName}`,
 			email: `bibliotekarz${i}@example.com`,
 			emailVerified: true,
-			firstName,
-			lastName,
-			phone: `+48500${String(100000 + i).slice(0, 6)}`,
+			personId: nextPersonId(firstName, lastName),
 			pesel: peselForIndex(i),
-			addressId: nextAddressId(),
 			role: "LIBRARIAN",
 			isActive: true,
 		});
+		addContacts(id, "+48500", i);
 		accounts.push({
 			id: randomUUID(),
 			accountId: id,
@@ -700,14 +773,12 @@ async function seedUsers(passwordHash: string) {
 			name: `${firstName} ${lastName}`,
 			email: `czytelnik${i}@example.com`,
 			emailVerified: true,
-			firstName,
-			lastName,
-			phone: `+48501${String(100000 + i).slice(0, 6)}`,
+			personId: nextPersonId(firstName, lastName),
 			pesel: peselForIndex(COUNTS.librarians + i),
-			addressId: nextAddressId(),
 			role: "MEMBER",
 			isActive: true,
 		});
+		addContacts(id, "+48501", i);
 		accounts.push({
 			id: randomUUID(),
 			accountId: id,
@@ -720,11 +791,23 @@ async function seedUsers(passwordHash: string) {
 	await createManyBatched("addresses", addresses, (batch) =>
 		prisma.address.createMany({ data: batch }),
 	);
+	await createManyBatched("persons", persons, (batch) =>
+		prisma.person.createMany({ data: batch }),
+	);
 	await createManyBatched("users", users, (batch) =>
 		prisma.user.createMany({ data: batch }),
 	);
 	await createManyBatched("accounts", accounts, (batch) =>
 		prisma.account.createMany({ data: batch }),
+	);
+	await createManyBatched("user addresses", userAddresses, (batch) =>
+		prisma.userAddress.createMany({ data: batch }),
+	);
+	await createManyBatched("phones", phones, (batch) =>
+		prisma.phone.createMany({ data: batch }),
+	);
+	await createManyBatched("user phones", userPhones, (batch) =>
+		prisma.userPhone.createMany({ data: batch }),
 	);
 
 	return users.filter((u) => u.role === "MEMBER").map((u) => u.id);
@@ -745,6 +828,7 @@ async function seedCatalog() {
 	const rng = createRng(42);
 
 	// Większość autorów pisze po polsku; pozostali po angielsku lub w innym języku.
+	const authorPersons: PersonRow[] = [];
 	const authors = Array.from({ length: COUNTS.authors }, () => {
 		const roll = rng();
 		const writingLanguage: LanguageCode =
@@ -753,16 +837,24 @@ async function seedCatalog() {
 				: roll < 0.8
 					? "eng"
 					: pick(rng, LANGUAGES.slice(2)).code;
-		return {
+		const person: PersonRow = {
 			id: randomUUID(),
 			firstName: pick(rng, FIRST_NAMES),
 			lastName: pick(rng, LAST_NAMES),
+		};
+		authorPersons.push(person);
+		return {
+			id: randomUUID(),
+			personId: person.id,
 			countryCode:
 				rng() < 0.9 ? pick(rng, COUNTRIES_BY_LANGUAGE[writingLanguage]) : null,
 			birthYear: rng() < 0.85 ? 1780 + Math.floor(rng() * 221) : null,
 			writingLanguage,
 		};
 	});
+	await createManyBatched("authorPersons", authorPersons, (batch) =>
+		prisma.person.createMany({ data: batch }),
+	);
 	await createManyBatched("authors", authors, (batch) =>
 		prisma.author.createMany({
 			data: batch.map(({ writingLanguage: _, ...author }) => author),
@@ -771,6 +863,11 @@ async function seedCatalog() {
 
 	// Część polskich wydawnictw nie ma znanego adresu.
 	const publisherAddresses: AddressRow[] = [];
+	const publisherAddressLinks: {
+		publisherId: string;
+		addressId: string;
+		type: "MAIN" | "CORRESPONDENCE";
+	}[] = [];
 	const publishers = [
 		...PUBLISHER_NAMES.slice(
 			0,
@@ -784,12 +881,29 @@ async function seedCatalog() {
 			address: { id: randomUUID(), apartmentNumber: null, ...address },
 		})),
 	].map(({ name, address }) => {
-		if (address) publisherAddresses.push(address);
+		const id = randomUUID();
+		if (address) {
+			// Siedziba (MAIN); ok. 10% ma też adres korespondencyjny w Polsce.
+			publisherAddresses.push(address);
+			publisherAddressLinks.push({
+				publisherId: id,
+				addressId: address.id,
+				type: "MAIN",
+			});
+			if (rng() < 0.1) {
+				const correspondence = randomPolishAddress(rng);
+				publisherAddresses.push(correspondence);
+				publisherAddressLinks.push({
+					publisherId: id,
+					addressId: correspondence.id,
+					type: "CORRESPONDENCE",
+				});
+			}
+		}
 		const slug = slugify(name);
 		return {
-			id: randomUUID(),
+			id,
 			name,
-			addressId: address?.id ?? null,
 			// Domena .example (RFC 2606) — nie wskazuje prawdziwych serwisów.
 			email: rng() < 0.8 ? `kontakt@${slug}.example` : null,
 			website: rng() < 0.9 ? `https://www.${slug}.example` : null,
@@ -800,6 +914,11 @@ async function seedCatalog() {
 	);
 	await createManyBatched("publishers", publishers, (batch) =>
 		prisma.publisher.createMany({ data: batch }),
+	);
+	await createManyBatched(
+		"publisher addresses",
+		publisherAddressLinks,
+		(batch) => prisma.publisherAddress.createMany({ data: batch }),
 	);
 
 	const coverTypes = COVER_TYPES.map(({ name, weight }) => ({

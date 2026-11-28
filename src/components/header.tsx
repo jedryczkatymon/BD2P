@@ -35,9 +35,7 @@ export async function Header() {
 								Konto
 							</Link>
 							<span className="hidden text-stone-400 sm:inline">
-								{[session.user.firstName, session.user.lastName]
-									.filter(Boolean)
-									.join(" ") || session.user.name}
+								{session.user.name}
 							</span>
 							<form>
 								<button

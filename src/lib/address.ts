@@ -1,5 +1,28 @@
 const POLISH_POSTAL_CODE_REGEX = /^\d{2}-\d{3}$/;
 
+/** Typ adresu właściciela (enum AddressType w schemacie Prisma). */
+export const ADDRESS_TYPES = ["MAIN", "CORRESPONDENCE"] as const;
+export type AddressType = (typeof ADDRESS_TYPES)[number];
+
+/** Najwięcej adresów jednego użytkownika lub wydawnictwa. */
+export const MAX_ADDRESSES = 3;
+
+/** Etykieta typu adresu; MAIN to adres zamieszkania (użytkownik) albo siedziba (wydawnictwo). */
+export function addressTypeLabel(
+	type: AddressType,
+	owner: "user" | "publisher",
+): string {
+	if (type === "CORRESPONDENCE") return "korespondencyjny";
+	return owner === "user" ? "zamieszkania" : "siedziba";
+}
+
+/** Adres główny (MAIN) z listy adresów właściciela albo `null`. */
+export function mainAddress<T extends { type: AddressType }>(
+	addresses: readonly T[],
+): T | null {
+	return addresses.find((entry) => entry.type === "MAIN") ?? null;
+}
+
 export type Address = {
 	street: string;
 	/** Numer domu lub bloku, np. „12A”. */
