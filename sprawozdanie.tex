@@ -175,6 +175,11 @@
 % Numeracja listingów kodu (zerowana w każdym punkcie).
 \newcounter{bdcode}[subsection]
 \renewcommand{\thebdcode}{\thesubsection.\arabic{bdcode}}
+% Listingi „obok siebie” (SQL | Prisma): dwie kolumny minipage z nagłówkiem.
+\lstdefinestyle{bdside}{basicstyle=\ttfamily\scriptsize,breaklines=true,
+  breakatwhitespace=false,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,aboveskip=3pt,belowskip=0pt}
+\newcommand\bdsidehead[1]{{\footnotesize\bfseries #1}\par\vspace{1pt}\hrule\vspace{1pt}}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\textfraction}{0.08}
 \renewcommand{\floatpagefraction}{0.7}
@@ -1686,6 +1691,153 @@ model Loan {
 }
 \end{lstlisting}
 
+\noindent\textbf{Odwzorowanie elementów SQL w schemacie Prisma}
+
+\begin{sloppypar}
+Porównanie listingów~\ref{lst:loan-ddl} i~\ref{lst:loan-model} pokazuje, jak introspekcja przekłada definicję tabeli na model Prisma. Każda kolumna staje się polem o typie Prisma wyprowadzonym z typu PostgreSQL. Brak \texttt{NOT NULL} oznacza znak \texttt{?} przy typie. Klucz główny, unikalność i wartość domyślna stają się atrybutami pola (\texttt{@id}, \texttt{@unique}, \texttt{@default}) lub modelu (\texttt{@@id}, \texttt{@@unique}, \texttt{@@index}). Każdy klucz obcy daje dwa pola relacji: po stronie tabeli z kluczem obcym pole z atrybutem \texttt{@relation(fields: \dots, references: \dots)}, a po stronie tabeli wskazywanej listę (np. \texttt{Copy.loans: Loan[]}). Pola relacji nie są kolumnami: istnieją tylko w kliencie Prisma i pozwalają dołączać powiązane rekordy (\texttt{include}) oraz filtrować przez relacje. Pełne reguły odwzorowania stosowane w projekcie zestawia tabela~\ref{tab:sql-prisma}.~\cite{prisma-postgresql,prisma-schema}
+\end{sloppypar}
+
+\begin{table}[htbp]
+\centering
+\caption{Odwzorowanie elementów schematu PostgreSQL w schemacie Prisma. Opracowanie własne na podstawie~\cite{prisma-postgresql,prisma-schema,prisma-referential}.}
+\label{tab:sql-prisma}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+\textbf{Element SQL} & \textbf{Zapis w schemacie Prisma} & \textbf{Przykład z projektu} \\
+\midrule
+\texttt{TEXT} & \texttt{String} & \texttt{Loan.loanId} \\
+\texttt{VARCHAR(n)} & \texttt{String @db.VarChar(n)} & \texttt{Book.title} \\
+\texttt{INTEGER} & \texttt{Int} & \texttt{BookAuthor.authorOrder} \\
+\texttt{BOOLEAN} & \texttt{Boolean} & \texttt{User.active} \\
+\texttt{TIMESTAMP(3)} & \texttt{DateTime} & \texttt{Loan.dueDate} \\
+kolumna bez \texttt{NOT NULL} & typ z \texttt{?}, np. \texttt{DateTime?} & \texttt{Loan.returnDate} \\\addlinespace
+nazwa tabeli, kolumny & \texttt{@@map("loan")}, \texttt{@map("start\_date")} & wszystkie modele \\
+\texttt{PRIMARY KEY} (jedna kolumna) & \texttt{@id} & \texttt{Loan.loanId} \\
+\texttt{PRIMARY KEY (a, b)} & \texttt{@@id([a, b])} & \texttt{BookGenre} \\
+\texttt{DEFAULT} wyrażenie & \texttt{@default(dbgenerated("\dots"))} & \texttt{Loan.startDate} \\
+\texttt{DEFAULT} stała & \texttt{@default("AVAILABLE")} & \texttt{Copy.statusTechnicalId} \\
+\texttt{UNIQUE} (kolumna, zestaw) & \texttt{@unique}, \texttt{@@unique([a, b])} & \texttt{Genre.genreName}, \texttt{BookAuthor} \\\addlinespace
+\texttt{FOREIGN KEY \dots{} REFERENCES} & pole relacji \texttt{@relation(fields: [\dots], references: [\dots])} i lista \texttt{Model[]} po drugiej stronie & \texttt{Loan.copy}, \texttt{Copy.loans} \\
+\texttt{ON DELETE CASCADE} & \texttt{onDelete: Cascade} & \texttt{BookGenre.book} \\
+\texttt{ON DELETE RESTRICT}, \texttt{ON UPDATE CASCADE} & pomijane w relacji obowiązkowej (wartości domyślne Prisma); w relacji opcjonalnej jawne \texttt{onDelete: Restrict} & \texttt{Loan.copy}, \texttt{Book.countryOrigin} \\\addlinespace
+\texttt{CREATE INDEX} (B-tree) & \texttt{@@index([a, b])} & \texttt{Book}: \texttt{@@index([title])} \\
+\texttt{CREATE INDEX \dots{} USING gin (c gin\_trgm\_ops)} & \texttt{@@index([c(ops: raw("gin\_trgm\_ops"))], type: Gin)} & \texttt{book\_title\_trgm} \\
+\texttt{CREATE UNIQUE INDEX \dots{} WHERE} & \texttt{@@unique([\dots], where: raw("\dots"))} & \texttt{loan\_one\_active\_per\_copy} \\
+\texttt{CREATE EXTENSION pg\_trgm} & \texttt{extensions = [pg\_trgm]} w bloku \texttt{datasource} & --- \\
+\texttt{CREATE VIEW} & blok \texttt{view}; klucz \texttt{@unique} i relacje dopisane ręcznie & \texttt{VBookAvailability} \\\addlinespace
+\texttt{CHECK}, \texttt{DEFERRABLE}, wyzwalacze, funkcje PL/pgSQL, role i uprawnienia & brak odpowiednika; introspekcja dodaje jedynie komentarz \texttt{///} przy modelu & \texttt{BookAuthor}, \texttt{Copy} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Listing~\ref{lst:m2n-prisma} przedstawia odwzorowanie tabeli asocjacyjnej związku wiele-do-wielu pozycji z gatunkami. Złożony klucz główny staje się atrybutem \texttt{@@id}, a każdy z dwóch kluczy obcych --- polem relacji. Akcja \texttt{ON DELETE CASCADE} klucza \texttt{book\_id} jest zapisana jako \texttt{onDelete: Cascade}. Akcje \texttt{ON DELETE RESTRICT} klucza \texttt{genre\_id} i \texttt{ON UPDATE CASCADE} obu kluczy są wartościami domyślnymi Prisma dla relacji obowiązkowej, więc introspekcja ich nie zapisuje. Indeks z pliku \texttt{03\_indexes.sql} trafia do tego samego modelu jako \texttt{@@index}. Prisma nie tworzy niejawnej relacji wiele-do-wielu: tabela \texttt{book\_genre} jest jawnym modelem \texttt{BookGenre}, a modele \texttt{Book} i \texttt{Genre} mają listy jego rekordów.
+
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{3pt plus 1pt}
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Tabela asocjacyjna w SQL i jej model Prisma}
+\label{lst:m2n-prisma}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{database/02\_tables.sql}, \texttt{database/03\_indexes.sql}, \texttt{prisma/schema.prisma} (fragmenty; długie wiersze zawinięto).\par}
+\nopagebreak
+\noindent\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{SQL}
+\begin{lstlisting}[style=bdside,language=SQL]
+CREATE TABLE book_genre (
+  book_id  TEXT NOT NULL
+    REFERENCES book (id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  genre_id TEXT NOT NULL
+    REFERENCES genre (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  PRIMARY KEY (book_id, genre_id)
+);
+
+-- 03_indexes.sql
+CREATE INDEX book_genre_genre_id_book_id_idx
+  ON book_genre (genre_id, book_id);
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{Prisma}
+\begin{lstlisting}[style=bdside]
+model BookGenre {
+  bookId  String @map("book_id")
+  genreId String @map("genre_id")
+  book    Book   @relation(fields: [bookId],
+                   references: [id],
+                   onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId],
+                   references: [id])
+
+  @@id([bookId, genreId])
+  @@index([genreId, bookId])
+  @@map("book_genre")
+}
+
+// druga strona relacji
+model Book  { ... genres BookGenre[] ... }
+model Genre { ... books  BookGenre[] ... }
+\end{lstlisting}
+\end{minipage}
+\end{minipage}
+
+\medskip
+Widok jest odwzorowywany blokiem \texttt{view} (listing~\ref{lst:view-prisma}). Introspekcja odczytuje nazwy i typy kolumn wynikowych widoku: rzutowanie \texttt{::int} daje typ \texttt{Int}, a wyrażenie \texttt{coalesce(bool\_or(\dots), false)} --- typ \texttt{Boolean}. Treść zapytania nie trafia do schematu Prisma, ponieważ jedynym jej źródłem pozostaje plik \texttt{06\_views.sql} (pełna definicja w listingu~\ref{lst:widoki-agregujace}). Widok nie ma klucza głównego ani kluczy obcych, dlatego klucz \texttt{@unique} pola \texttt{bookId} i relację \texttt{book} z modelem \texttt{Book} dopisano w schemacie ręcznie; kolejna introspekcja je zachowuje. Dzięki relacji widok można dołączyć do pozycji (\texttt{include: \{ availability: true \}}) albo filtrować przez niego pozycje (listing~\ref{lst:katalog-prisma}).
+
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{3pt plus 1pt}
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Widok w SQL i odpowiadający mu blok \texttt{view}}
+\label{lst:view-prisma}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{database/06\_views.sql}, \texttt{prisma/schema.prisma} (fragmenty; warunki \texttt{FILTER} skrócono).\par}
+\nopagebreak
+\noindent\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{SQL}
+\begin{lstlisting}[style=bdside,language=SQL]
+CREATE VIEW v_book_availability AS
+SELECT
+  b.id                         AS book_id,
+  count(DISTINCT e.id)::int    AS editions_count,
+  count(cs.copy_id)::int       AS total_copies,
+  count(*) FILTER (...)::int   AS available,
+  count(*) FILTER (...)::int   AS on_loan,
+  count(*) FILTER (...)::int   AS unavailable,
+  coalesce(bool_or(cs.is_loanable), false)
+                               AS is_available
+FROM book b
+LEFT JOIN edition e ON e.book_id = b.id
+LEFT JOIN v_copy_state cs
+  ON cs.edition_id = e.id
+GROUP BY b.id;
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{Prisma}
+\begin{lstlisting}[style=bdside]
+view VBookAvailability {
+  bookId        String  @unique @map("book_id")
+  editionsCount Int     @map("editions_count")
+  totalCopies   Int     @map("total_copies")
+  available     Int
+  onLoan        Int     @map("on_loan")
+  unavailable   Int
+  isAvailable   Boolean @map("is_available")
+  book          Book    @relation(fields: [bookId],
+                          references: [id])
+
+  @@map("v_book_availability")
+}
+
+// druga strona relacji
+model Book {
+  ...
+  availability VBookAvailability?
+}
+\end{lstlisting}
+\end{minipage}
+\end{minipage}
+
 \subsubsection{Indeksy}
 \label{subsec:indeksy}
 
@@ -2541,7 +2693,7 @@ Dane testowe wstawia skrypt \texttt{prisma/seed.ts}, uruchamiany poleceniem \tex
     \item wstawia słowniki (kraje, języki, typy okładek, gatunki), użytkowników z osobami, adresami i telefonami, katalog (autorzy, tłumacze, wydawnictwa, pozycje, wydania, egzemplarze), a następnie wypożyczenia i rezerwacje.
 \end{enumerate}
 
-Dane są wstawiane przy aktywnych ograniczeniach \texttt{CHECK}, indeksach częściowych i wyzwalaczach, więc niepoprawny rekord przerwałby wypełnianie bazy. Rekordy są wstawiane partiami po 500 wierszy (\texttt{createMany}); rezerwacje są tworzone pojedynczo, ponieważ ich statusy nadają i zmieniają wyzwalacze: każda rezerwacja powstaje jako oczekująca, anulowana otrzymuje następnie status \texttt{CANCELLED}, a zrealizowana --- zakończone wypożyczenie wskazujące ją kolumną \texttt{reservation\_id}. Wartości losowe pochodzą z generatora liczb pseudolosowych o stałych ziarnach, dlatego każde uruchomienie tworzy ten sam zbiór danych. Skrypt usuwa wszystkie dane, łącznie z kontami utworzonymi ręcznie, więc nie wolno uruchamiać go na bazie produkcyjnej. Zawartość danych testowych przedstawia tabela~\ref{tab:dane-testowe}.
+Dane są wstawiane przy aktywnych ograniczeniach \texttt{CHECK}, indeksach częściowych i wyzwalaczach, więc niepoprawny rekord przerwałby wypełnianie bazy. Rekordy są wstawiane partiami po 500 wierszy (\texttt{createMany}); rezerwacje są tworzone pojedynczo, ponieważ ich statusy nadają i zmieniają wyzwalacze: każda rezerwacja powstaje jako oczekująca, anulowana otrzymuje następnie status \texttt{CANCELLED}, a zrealizowana --- zakończone wypożyczenie wskazujące ją kolumną \texttt{reservation\_id}. Wartości losowe pochodzą z generatora liczb pseudolosowych o stałych ziarnach, dlatego każde uruchomienie tworzy ten sam zbiór danych; zmieniają się jedynie daty, wyznaczane wstecz od dnia uruchomienia skryptu. Daty wypożyczeń, zwrotów i zamknięcia rezerwacji są przycinane do chwili bieżącej, więc żadne zdarzenie nie wypada w przyszłości, a zwrot po terminie pozostaje późniejszy niż termin zwrotu. Skrypt usuwa wszystkie dane, łącznie z kontami utworzonymi ręcznie, więc nie wolno uruchamiać go na bazie produkcyjnej. Zawartość danych testowych przedstawia tabela~\ref{tab:dane-testowe}.
 
 \begin{table}[htbp]
 \centering
@@ -2568,7 +2720,7 @@ Rezerwacje & 60 & Ok.~35\% \texttt{PENDING} (pozycje bez dostępnego egzemplarza
 
 \noindent\textbf{Testy ograniczeń integralności}
 
-Poprawność ograniczeń i operacji na danych weryfikują 124 automatyczne testy integracyjne w katalogu \texttt{tests/db}, uruchamiane poleceniem \texttt{pnpm test} (Vitest) razem z 68 testami jednostkowymi. Testy wykonują surowe polecenia SQL na nazwach tabel i kolumn z modelu fizycznego. Przed testami \texttt{tests/db/global-setup.ts} sprawdza jedynie, czy baza została utworzona przez \texttt{pnpm db:create}; testy nie zmieniają struktury. Każdy test tworzy własne dane w transakcji, która jest zawsze wycofywana (funkcja \texttt{withRollback}), więc nie zmienia zawartości bazy. Funkcja \texttt{pgErrorCode} wykonuje operację w punkcie zapisu (\texttt{SAVEPOINT}) i zwraca kod SQLSTATE błędu. Testy sprawdzają zarówno operacje dopuszczalne, jak i odrzucenie niepoprawnych operacji z oczekiwanym kodem: \texttt{23514} (\texttt{CHECK} lub wyzwalacz), \texttt{23505} (\texttt{UNIQUE}), \texttt{23503} (klucz obcy, \texttt{RESTRICT}) i \texttt{23502} (\texttt{NOT NULL}). Zakres testów przedstawia tabela~\ref{tab:testy-bazy}.
+Poprawność ograniczeń i operacji na danych weryfikują 124 automatyczne testy integracyjne w katalogu \texttt{tests/db}, uruchamiane poleceniem \texttt{pnpm test} (Vitest) razem z 72 testami jednostkowymi i 48 testami API (punkt~\ref{subsec:testowanie-funkcji}). Testy wykonują surowe polecenia SQL na nazwach tabel i kolumn z modelu fizycznego. Przed testami \texttt{tests/db/global-setup.ts} sprawdza jedynie, czy baza została utworzona przez \texttt{pnpm db:create}; testy nie zmieniają struktury. Każdy test tworzy własne dane w transakcji, która jest zawsze wycofywana (funkcja \texttt{withRollback}), więc nie zmienia zawartości bazy. Funkcja \texttt{pgErrorCode} wykonuje operację w punkcie zapisu (\texttt{SAVEPOINT}) i zwraca kod SQLSTATE błędu. Testy sprawdzają zarówno operacje dopuszczalne, jak i odrzucenie niepoprawnych operacji z oczekiwanym kodem: \texttt{23514} (\texttt{CHECK} lub wyzwalacz), \texttt{23505} (\texttt{UNIQUE}), \texttt{23503} (klucz obcy, \texttt{RESTRICT}) i \texttt{23502} (\texttt{NOT NULL}). Zakres testów przedstawia tabela~\ref{tab:testy-bazy}.
 
 \begin{table}[htbp]
 \centering
@@ -2854,6 +3006,34 @@ Skrócone sprawozdanie z etapu implementacji i testowania aplikacji.
 \subsection{Instalacja i konfiguracja systemu}
 \subsection{Instrukcja użytkowania aplikacji}
 \subsection{Testowanie opracowanych funkcji systemu}
+\label{subsec:testowanie-funkcji}
+
+\begin{sloppypar}
+Funkcje systemu weryfikuje 48 testów API w katalogu \texttt{tests/api}, uruchamianych poleceniem \texttt{pnpm test} razem z testami bazy (punkt~\ref{subsec:dane-testowe}) i testami jednostkowymi. Testy wywołują procedury tRPC bezpośrednio, przez \texttt{createCaller} z pliku \texttt{src/server/api/root.ts}, z sesją bibliotekarza, czytelnika albo bez sesji (funkcja \texttt{callerFor} w \texttt{tests/api/helpers.ts}). Sprawdzają więc całą ścieżkę od walidacji danych wejściowych i kontroli uprawnień, przez zapytania Prisma, po ograniczenia, wyzwalacze i widoki bazy.
+\end{sloppypar}
+
+Procedury zatwierdzają własne transakcje, dlatego testów API nie da się wycofać jak testów bazy. Są one uruchamiane wyłącznie na bazie lokalnej (warunek \texttt{LOCAL\_DB}; dla innego adresu bazy są pomijane), oznaczają tworzone rekordy losowym znacznikiem (\texttt{newTag}) i usuwają je po zakończeniu pliku (\texttt{afterAll}). Test pokrycia porównuje listę procedur zarejestrowanych w routerze z listą \texttt{COVERED\_PROCEDURES}, więc dodanie procedury bez testu powoduje jego niepowodzenie. Zakres testów przedstawia tabela~\ref{tab:testy-api}.
+
+\begin{table}[htbp]
+\centering
+\caption{Testy API procedur tRPC. Opracowanie własne.}
+\label{tab:testy-api}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.74\linewidth}@{}}
+\toprule
+\textbf{Plik testów} & \textbf{Weryfikowane funkcje} \\
+\midrule
+\texttt{access} (4) & Pokrycie testami wszystkich 48 procedur; błąd \texttt{UNAUTHORIZED} każdej procedury chronionej wywołanej bez sesji; błąd \texttt{FORBIDDEN} procedur \texttt{librarian.*} dla czytelnika; dostęp niezalogowanego do katalogu publicznego. \\\addlinespace
+\texttt{catalog} (20) & Słowniki filtrów, stronicowanie, sortowanie, wyszukiwanie i filtry katalogu; szczegóły pozycji z licznikami z widoków; dodawanie, edycja i usuwanie gatunków, typów okładek, autorów, wydawnictw (z adresem), pozycji, wydań (z tłumaczem) i egzemplarzy; odrzucanie duplikatów i niepoprawnego ISBN; wpływ stanu technicznego egzemplarza na dostępność; blokada usunięcia obiektów w użyciu. \\\addlinespace
+\texttt{circulation} (15) & Wypożyczenie po e-mailu i numerze inwentarzowym z terminem 14 dni; odmowa przy wypożyczonym egzemplarzu, złym stanie technicznym, limicie pięciu wypożyczeń, przeterminowanym wypożyczeniu i nieaktywnym koncie; zwrot i historia; rezerwacja tylko przy braku dostępnych egzemplarzy i bez duplikatów; anulowanie przez czytelnika i bibliotekarza; realizacja rezerwacji przez wypożyczenie z \texttt{reservation\_id} (status nadaje wyzwalacz); historia rezerwacji z filtrem statusu. \\\addlinespace
+\texttt{users} (9) & Zakładanie konta czytelnika z adresami i telefonami, odrzucanie duplikatów i niepoprawnych danych, logowanie hasłem początkowym; wyszukiwanie czytelników (\texttt{findMemberByEmail}, \texttt{listUsers}); blokowanie kont; profil użytkownika i jego edycja bez możliwości zmiany roli i numeru PESEL. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{sloppypar}
+Testy jednostkowe w katalogu \texttt{tests/unit} obejmują funkcje bez dostępu do bazy (walidacja PESEL i kodu pocztowego, reguły wypożyczeń, budowanie parametrów wyszukiwania), a test \texttt{prisma-naming} sprawdza regułę nazewnictwa schematu Prisma opisaną w punkcie~\ref{subsec:odwzorowanie-modelu}. Po wdrożeniu aplikację sprawdzono dodatkowo testem dymnym przez HTTP: wszystkie strony, procedury katalogu, przekierowania stron chronionych oraz logowanie i procedury bibliotekarza na koncie testowym.
+\end{sloppypar}
 
 
 \subsection{Omówienie wybranych rozwiązań programistycznych}
@@ -2919,6 +3099,174 @@ Dzięki temu procedury uzyskują dostęp do bazy przez \texttt{ctx.db}, a tożsa
 Zapytania są budowane za pomocą metod klienta Prisma, takich jak \texttt{findUnique}, \texttt{findFirst}, \texttt{findMany}, \texttt{create}, \texttt{update}, \texttt{delete} i \texttt{count}. Argumenty przekazuje się jako obiekty określające warunki \texttt{where}, dane \texttt{data}, wybierane kolumny \texttt{select} lub powiązania \texttt{include}. Prisma oddziela przekazywane wartości od składni SQL, ograniczając ryzyko wstrzyknięcia instrukcji SQL.
 
 Przykładowo procedura \texttt{user.me} wybiera wypożyczenia na podstawie identyfikatora użytkownika pochodzącego z sesji. Odczyty katalogu wykorzystują filtrowanie, sortowanie oraz stronicowanie wyników. Dane przekazywane między serwerem i interfejsem są serializowane z wykorzystaniem mechanizmu SuperJSON.
+
+\noindent\textbf{Odpowiedniki zapytań SQL w kliencie Prisma}
+
+\begin{sloppypar}
+Listingi~\ref{lst:widok-prisma-query}--\ref{lst:tx-prisma} zestawiają wywołania klienta Prisma z kodu aplikacji (po prawej) z równoważnymi zapytaniami SQL (po lewej). Zapytania SQL napisano ręcznie, aby pokazać znaczenie poszczególnych argumentów. Tekst faktycznie wysyłany przez Prisma różni się szczegółami: wartości są zawsze przekazywane jako parametry (\texttt{\$1}, \texttt{\$2}, \dots), kolumny są wymieniane z nazwy zamiast \texttt{*}, a dołączenie relacji (\texttt{include}) może zostać wykonane osobnym zapytaniem. Rzeczywiste zapytania można odczytać z dziennika \texttt{query}, włączonego w środowisku programistycznym (listing~\ref{lst:db-client}). Nazwy pól w kodzie są nazwami z modelu Prisma (\texttt{userId}, \texttt{dueDate}), a klient zamienia je na nazwy kolumn (\texttt{user\_id}, \texttt{due\_date}) zgodnie z atrybutami \texttt{@map} (tabela~\ref{tab:sql-prisma}).
+\end{sloppypar}
+
+Najprostszy przypadek to odczyt z widoku z warunkiem, sortowaniem i limitem (listing~\ref{lst:widok-prisma-query}). Obiekt \texttt{where} odpowiada klauzuli \texttt{WHERE}, której warunki są łączone przez \texttt{AND}. Tablica \texttt{orderBy} odpowiada kolejnym kolumnom \texttt{ORDER BY}, a \texttt{take} --- klauzuli \texttt{LIMIT}. Widok \texttt{v\_member\_loans} jest odpytywany tak samo jak tabela, ponieważ introspekcja odwzorowała go jako blok \texttt{view} (model \texttt{VMemberLoans}, w kliencie \texttt{vMemberLoans}).
+
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{3pt plus 1pt}
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Odczyt wypożyczeń czytelnika z widoku}
+\label{lst:widok-prisma-query}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{src/server/api/routers/user.ts}, procedura \texttt{user.me} (fragment).\par}
+\nopagebreak
+\noindent\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{SQL}
+\begin{lstlisting}[style=bdside,language=SQL]
+-- aktywne wypożyczenia
+SELECT *
+FROM v_member_loans
+WHERE user_id = $1
+  AND is_active = true
+ORDER BY due_date ASC, loan_id ASC;
+
+-- historia: 50 ostatnich zwrotów
+SELECT *
+FROM v_member_loans
+WHERE user_id = $1
+  AND is_active = false
+ORDER BY return_date DESC, loan_id ASC
+LIMIT 50;
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{Prisma}
+\begin{lstlisting}[style=bdside]
+ctx.db.vMemberLoans.findMany({
+  where: { userId, isActive: true },
+  orderBy: [{ dueDate: "asc" },
+            { loanId: "asc" }],
+});
+
+
+ctx.db.vMemberLoans.findMany({
+  where: { userId, isActive: false },
+  orderBy: [{ returnDate: "desc" },
+            { loanId: "asc" }],
+  take: 50,
+});
+\end{lstlisting}
+\end{minipage}
+\end{minipage}
+
+\medskip
+\begin{sloppypar}
+Listing~\ref{lst:katalog-prisma} przedstawia uproszczone zapytanie katalogu: pominięto dołączanie autorów i pozostałe filtry funkcji \texttt{buildBookWhere}. Warunek \texttt{contains} z opcją \texttt{mode: "insensitive"} odpowiada operatorowi \texttt{ILIKE} ze wzorcem \texttt{'\%fragment\%'}, obsługiwanemu przez indeks trigramowy (punkt~\ref{subsec:indeksy}). Warunek \texttt{availability: \{ is: \{ \dots{} \} \}} filtruje pozycje przez relację z widokiem \texttt{v\_book\_availability}, co w SQL odpowiada złączeniu z widokiem (Prisma zapisuje je jako podzapytanie), a \texttt{include: \{ availability: true \}} dołącza kolumny widoku do każdego wiersza wyniku. Stronicowanie \texttt{skip} i \texttt{take} odpowiada klauzulom \texttt{OFFSET} i \texttt{LIMIT}, a metoda \texttt{count} z tym samym obiektem \texttt{where} --- zapytaniu \texttt{SELECT count(*)}. Ten sam obiekt warunków jest więc używany w obu zapytaniach bez powielania kodu.
+\end{sloppypar}
+
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{3pt plus 1pt}
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Wyszukiwanie w katalogu ze stronicowaniem}
+\label{lst:katalog-prisma}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{src/server/api/routers/book.ts}, procedura \texttt{book.list} (fragment, uproszczony).\par}
+\nopagebreak
+\noindent\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{SQL}
+\begin{lstlisting}[style=bdside,language=SQL]
+SELECT count(*)
+FROM book b
+JOIN v_book_availability va
+  ON va.book_id = b.id
+WHERE b.title ILIKE '%' || $1 || '%'
+  AND va.is_available;
+
+SELECT b.*, va.*
+FROM book b
+LEFT JOIN v_book_availability va
+  ON va.book_id = b.id
+WHERE b.title ILIKE '%' || $1 || '%'
+  AND va.is_available
+ORDER BY b.title ASC
+LIMIT $2 OFFSET $3;
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{Prisma}
+\begin{lstlisting}[style=bdside]
+const where: Prisma.BookWhereInput = {
+  title: { contains: q, mode: "insensitive" },
+  availability: { is: { isAvailable: true } },
+};
+
+const [total, books] = await Promise.all([
+  ctx.db.book.count({ where }),
+  ctx.db.book.findMany({
+    where,
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    orderBy: { title: "asc" },
+    include: { availability: true },
+  }),
+]);
+\end{lstlisting}
+\end{minipage}
+\end{minipage}
+
+\medskip
+\begin{sloppypar}
+Zapis w transakcji przedstawia listing~\ref{lst:tx-prisma}, będący skrótem funkcji \texttt{createLoanForCopy} (pełny kod w listingach~\ref{lst:loan-tx} i~\ref{lst:loan-create}). Metoda \texttt{\$transaction} z funkcją zwrotną odpowiada blokowi \texttt{BEGIN} \dots{} \texttt{COMMIT}: wszystkie operacje wykonane przez obiekt \texttt{tx} korzystają z jednego połączenia, a wyjątek zgłoszony w funkcji zwrotnej powoduje \texttt{ROLLBACK}.~\cite{prisma-transactions} Metoda \texttt{findFirst} odpowiada zapytaniu z \texttt{LIMIT 1}, a \texttt{create} --- instrukcji \texttt{INSERT}. Argument \texttt{select} wyznacza kolumny zwracane po zapisie (klauzula \texttt{RETURNING}). Kolumny pominięte w \texttt{data}, np. \texttt{loan\_id} i \texttt{return\_date}, otrzymują wartości domyślne z definicji tabeli. Wyzwalacz \texttt{loan\_fulfills\_reservation}, zmieniający status rezerwacji, działa w tej samej transakcji, choć nie jest widoczny w kodzie aplikacji.
+\end{sloppypar}
+
+\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{3pt plus 1pt}
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Rejestracja wypożyczenia w transakcji}
+\label{lst:tx-prisma}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{src/server/api/routers/librarian.ts}, funkcja \texttt{createLoanForCopy} (fragment, uproszczony).\par}
+\nopagebreak
+\noindent\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{SQL}
+\begin{lstlisting}[style=bdside,language=SQL]
+BEGIN;
+
+SELECT reservation_id
+FROM reservation
+WHERE user_id = $1
+  AND book_id = $2
+  AND status_id = 'PENDING'
+LIMIT 1;
+
+INSERT INTO loan (copy_id, user_id,
+  reservation_id, start_date, due_date)
+VALUES ($3, $1, $4, $5, $6)
+RETURNING loan_id;
+
+COMMIT;  -- po błędzie: ROLLBACK
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\bdsidehead{Prisma}
+\begin{lstlisting}[style=bdside]
+await ctx.db.$transaction(async (tx) => {
+  const reservation =
+    await tx.reservation.findFirst({
+      where: { userId, bookId,
+               statusId: "PENDING" },
+      select: { reservationId: true },
+    });
+
+  return tx.loan.create({
+    data: {
+      copyId, userId,
+      reservationId:
+        reservation?.reservationId ?? null,
+      startDate: now,
+      dueDate: addDays(now, LOAN_DAYS),
+    },
+    select: { loanId: true },
+  });
+});
+\end{lstlisting}
+\end{minipage}
+\end{minipage}
+
+\medskip
 
 Obsługiwane błędy biznesowe są zgłaszane jako \texttt{TRPCError}, między innymi z kodami \texttt{NOT\_FOUND}, \texttt{BAD\_REQUEST}, \texttt{UNAUTHORIZED} i \texttt{FORBIDDEN}. Funkcja \texttt{isUniqueViolation} rozpoznaje konflikty unikalności oznaczone kodem Prisma \texttt{P2002}, kodem PostgreSQL \texttt{23505} lub nazwą indeksu aktywnego wypożyczenia. Reguły sprawdzane przez wyzwalacze aplikacja weryfikuje wcześniej we własnym kodzie (np. stan techniczny egzemplarza), dlatego błąd \texttt{23514} zgłoszony przez bazę oznacza naruszenie wynikające z równoległej zmiany danych i kończy się wycofaniem transakcji. Pozwala to przedstawić użytkownikowi komunikat odpowiadający przyczynie odmowy wykonania operacji.
 
