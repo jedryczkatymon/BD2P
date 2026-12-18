@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 
 import {
 	type Address,
-	type AddressType,
 	addressTypeLabel,
 	formatAddressLines,
 	mainAddress,
@@ -17,9 +16,9 @@ type UserRow = {
 	email: string;
 	phones: { number: string }[];
 	pesel: string;
-	addresses: { type: AddressType; address: Address }[];
-	role: "LIBRARIAN" | "MEMBER";
-	isActive: boolean;
+	addresses: { addressType: string; address: Address }[];
+	roleId: string;
+	active: boolean;
 	activeLoans: number;
 	overdueLoans: number;
 };
@@ -29,12 +28,12 @@ type UsersTableProps = {
 	currentUserId: string;
 };
 
-function roleLabel(role: UserRow["role"]) {
-	return role === "LIBRARIAN" ? "Bibliotekarz" : "Czytelnik";
+function roleLabel(roleId: UserRow["roleId"]) {
+	return roleId === "LIBRARIAN" ? "Bibliotekarz" : "Czytelnik";
 }
 
 export function UsersTable({ items, currentUserId }: UsersTableProps) {
-	// Optimistic overrides of `isActive`, keyed by user id.
+	// Optimistic overrides of `active`, keyed by user id.
 	const [overrides, setOverrides] = useState<Record<string, boolean>>({});
 	const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
 	const [error, setError] = useState<string | null>(null);
@@ -63,7 +62,7 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 		setPendingIds((prev) => new Set(prev).add(user.id));
 
 		try {
-			await setActive.mutateAsync({ userId: user.id, isActive: next });
+			await setActive.mutateAsync({ userId: user.id, active: next });
 		} catch (err) {
 			// Roll back the optimistic change.
 			setOverrides((prev) => {
@@ -113,13 +112,13 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 					</thead>
 					<tbody className="divide-y divide-stone-200">
 						{items.map((user) => {
-							const isActive = overrides[user.id] ?? user.isActive;
+							const active = overrides[user.id] ?? user.active;
 							const pending = pendingIds.has(user.id);
 							const canToggle =
-								user.role === "MEMBER" && user.id !== currentUserId;
+								user.roleId === "MEMBER" && user.id !== currentUserId;
 							return (
 								<tr
-									className={isActive ? undefined : "bg-stone-100/70"}
+									className={active ? undefined : "bg-stone-100/70"}
 									key={user.id}
 								>
 									<td className="px-3 py-2">
@@ -137,7 +136,7 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 										<ContactCell user={user} />
 									</td>
 									<td className="px-3 py-2 text-stone-700">
-										{roleLabel(user.role)}
+										{roleLabel(user.roleId)}
 									</td>
 									<td className="px-3 py-2 text-stone-700">
 										{user.activeLoans}
@@ -150,10 +149,10 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 									<td className="px-3 py-2">
 										<span
 											className={
-												isActive ? "text-teal-800" : "font-medium text-red-800"
+												active ? "text-teal-800" : "font-medium text-red-800"
 											}
 										>
-											{isActive ? "Aktywne" : "Zablokowane"}
+											{active ? "Aktywne" : "Zablokowane"}
 										</span>
 									</td>
 									<td className="px-3 py-2">
@@ -162,10 +161,10 @@ export function UsersTable({ items, currentUserId }: UsersTableProps) {
 												className={`w-20 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-center text-stone-800 text-xs transition hover:border-teal-700 hover:text-teal-800 ${
 													pending ? "opacity-60" : ""
 												}`}
-												onClick={() => void toggle(user, isActive)}
+												onClick={() => void toggle(user, active)}
 												type="button"
 											>
-												{isActive ? "Zablokuj" : "Aktywuj"}
+												{active ? "Zablokuj" : "Aktywuj"}
 											</button>
 										) : (
 											<span className="text-stone-400 text-xs">—</span>
@@ -203,7 +202,7 @@ function ContactCell({ user }: { user: UserRow }) {
 		...phones,
 		...user.addresses.map(
 			(entry) =>
-				`${addressTypeLabel(entry.type, "user")}: ${formatAddressLines(entry.address).join(", ")}`,
+				`${addressTypeLabel(entry.addressType, "user")}: ${formatAddressLines(entry.address).join(", ")}`,
 		),
 	].join("\n");
 	return (

@@ -27,6 +27,7 @@ export function CreateMemberForm() {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [firstName, setFirstName] = useState("");
+	const [middleName, setMiddleName] = useState("");
 	const [lastName, setLastName] = useState("");
 	const [phones, setPhones] = useState<PhoneListItem[]>(() => [newPhoneItem()]);
 	const [pesel, setPesel] = useState("");
@@ -45,6 +46,7 @@ export function CreateMemberForm() {
 			setEmail("");
 			setPassword("");
 			setFirstName("");
+			setMiddleName("");
 			setLastName("");
 			setPhones([newPhoneItem()]);
 			setPesel("");
@@ -70,6 +72,7 @@ export function CreateMemberForm() {
 
 		create.mutate({
 			firstName: firstName.trim(),
+			middleName: middleName.trim() || null,
 			lastName: lastName.trim(),
 			email: email.trim(),
 			phones: toPhoneListInput(phones),
@@ -94,6 +97,21 @@ export function CreateMemberForm() {
 						required
 						type="text"
 						value={firstName}
+					/>
+				</div>
+				<div>
+					<label className={labelClassName} htmlFor="member-middleName">
+						Drugie imię
+					</label>
+					<input
+						autoComplete="off"
+						className={inputClassName}
+						id="member-middleName"
+						maxLength={100}
+						onChange={(e) => setMiddleName(e.target.value)}
+						placeholder="opcjonalnie"
+						type="text"
+						value={middleName}
 					/>
 				</div>
 				<div>

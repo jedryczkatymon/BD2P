@@ -22,13 +22,13 @@ export const auth = betterAuth({
 			pesel: { type: "string", required: true },
 			// Telefony (UserPhone → Phone) i adresy (UserAddress → Address) są w osobnych
 			// tabelach, zapisywanych po utworzeniu konta (createMember).
-			role: {
+			roleId: {
 				type: "string",
 				required: false,
 				defaultValue: "MEMBER",
 				input: false,
 			},
-			isActive: {
+			active: {
 				type: "boolean",
 				required: false,
 				defaultValue: true,

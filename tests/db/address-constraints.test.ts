@@ -65,7 +65,7 @@ describe.skipIf(!DATABASE_URL)("Adres", () => {
 		withRollback(async (client) => {
 			const error = await pgErrorCode(client, () =>
 				client.query(
-					`INSERT INTO "Address" (id, street, "buildingNumber", "postalCode", city, "countryCode")
+					`INSERT INTO address (id, street, building_number, postal_code, city, country_id)
 					 VALUES ($1, 'ul. Testowa', '1', '00-001', 'Warszawa', 'ZZ')`,
 					[randomUUID()],
 				),
@@ -89,7 +89,7 @@ describe.skipIf(!DATABASE_URL)("Adresy użytkownika i wydawnictwa (M:N)", () => 
 			expect(
 				await count(
 					client,
-					`SELECT count(*) FROM "UserAddress" WHERE "addressId" = $1`,
+					`SELECT count(*) FROM user_address WHERE address_id = $1`,
 					[addressId],
 				),
 			).toBe(2);
@@ -116,33 +116,33 @@ describe.skipIf(!DATABASE_URL)("Adresy użytkownika i wydawnictwa (M:N)", () => 
 			expect(error).toBe("23505");
 		}));
 
-	it("odrzuca nieznany typ adresu (enum)", () =>
+	it("odrzuca nieznany typ adresu (CHECK)", () =>
 		withRollback(async (client) => {
 			const userId = await insertUser(client);
 			const addressId = await insertAddress(client);
 			const error = await pgErrorCode(client, () =>
 				client.query(
-					`INSERT INTO "UserAddress" ("userId", "addressId", type) VALUES ($1, $2, 'OTHER')`,
+					`INSERT INTO user_address (user_id, address_id, address_type) VALUES ($1, $2, 'OTHER')`,
 					[userId, addressId],
 				),
 			);
-			expect(error).toBe("22P02");
+			expect(error).toBe("23514");
 		}));
 
 	it("usunięcie użytkownika usuwa jego powiązania z adresami (CASCADE), adres zostaje", () =>
 		withRollback(async (client) => {
 			const addressId = await insertAddress(client);
 			const userId = await insertUser(client, { addressId });
-			await client.query(`DELETE FROM "user" WHERE id = $1`, [userId]);
+			await client.query(`DELETE FROM "user" WHERE user_id = $1`, [userId]);
 			expect(
 				await count(
 					client,
-					`SELECT count(*) FROM "UserAddress" WHERE "userId" = $1`,
+					`SELECT count(*) FROM user_address WHERE user_id = $1`,
 					[userId],
 				),
 			).toBe(0);
 			expect(
-				await count(client, `SELECT count(*) FROM "Address" WHERE id = $1`, [
+				await count(client, `SELECT count(*) FROM address WHERE id = $1`, [
 					addressId,
 				]),
 			).toBe(1);
@@ -153,7 +153,7 @@ describe.skipIf(!DATABASE_URL)("Adresy użytkownika i wydawnictwa (M:N)", () => 
 			const addressId = await insertAddress(client);
 			await insertUser(client, { addressId });
 			const error = await pgErrorCode(client, () =>
-				client.query(`DELETE FROM "Address" WHERE id = $1`, [addressId]),
+				client.query(`DELETE FROM address WHERE id = $1`, [addressId]),
 			);
 			expect(error).toBe("23503");
 		}));
@@ -213,7 +213,7 @@ describe.skipIf(!DATABASE_URL)("Telefony użytkownika (M:N)", () => {
 			const phoneId = await addUserPhone(client, first, "+99226000001");
 			expect(await addUserPhone(client, second, "+99226000001")).toBe(phoneId);
 			const { rows } = await client.query(
-				`SELECT count(*) FROM "UserPhone" WHERE "phoneId" = $1`,
+				`SELECT count(*) FROM user_phone WHERE phone_id = $1`,
 				[phoneId],
 			);
 			expect(Number(rows[0]?.count)).toBe(2);
@@ -223,7 +223,7 @@ describe.skipIf(!DATABASE_URL)("Telefony użytkownika (M:N)", () => {
 		withRollback(async (client) => {
 			await insertPhone(client, "+99501100200");
 			const error = await pgErrorCode(client, () =>
-				client.query(`INSERT INTO "Phone" (id, number) VALUES ($1, $2)`, [
+				client.query(`INSERT INTO phone (id, number) VALUES ($1, $2)`, [
 					randomUUID(),
 					"+99501100200",
 				]),
@@ -263,11 +263,11 @@ describe.skipIf(!DATABASE_URL)("Telefony użytkownika (M:N)", () => {
 			const other = await insertUser(client);
 			const phoneId = await addUserPhone(client, userId, "+99226000002");
 			await linkUserPhone(client, other, phoneId);
-			await client.query(`DELETE FROM "user" WHERE id = $1`, [userId]);
+			await client.query(`DELETE FROM "user" WHERE user_id = $1`, [userId]);
 			const { rows } = await client.query(
 				`SELECT
-				   (SELECT count(*) FROM "UserPhone" WHERE "userId" = $1) AS own,
-				   (SELECT count(*) FROM "UserPhone" WHERE "phoneId" = $2) AS shared`,
+				   (SELECT count(*) FROM user_phone WHERE user_id = $1) AS own,
+				   (SELECT count(*) FROM user_phone WHERE phone_id = $2) AS shared`,
 				[userId, phoneId],
 			);
 			expect(Number(rows[0]?.own)).toBe(0);
@@ -279,7 +279,7 @@ describe.skipIf(!DATABASE_URL)("Telefony użytkownika (M:N)", () => {
 			const userId = await insertUser(client);
 			const phoneId = await addUserPhone(client, userId, "+99501100201");
 			const error = await pgErrorCode(client, () =>
-				client.query(`DELETE FROM "Phone" WHERE id = $1`, [phoneId]),
+				client.query(`DELETE FROM phone WHERE id = $1`, [phoneId]),
 			);
 			expect(error).toBe("23503");
 		}));

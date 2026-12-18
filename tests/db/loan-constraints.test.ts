@@ -32,13 +32,13 @@ describe.skipIf(!DATABASE_URL)("ograniczenia wypożyczeń w bazie", () => {
 			if (!copyId) throw new Error("brak egzemplarza");
 
 			await insertLoan(client, copyId, user, {
-				returnedAt: "now",
-				loanedOffsetDays: -30,
+				returnDate: "now",
+				startOffsetDays: -30,
 				dueOffsetDays: -16,
 			});
 			await insertLoan(client, copyId, user, {
-				returnedAt: "now",
-				loanedOffsetDays: -10,
+				returnDate: "now",
+				startOffsetDays: -10,
 				dueOffsetDays: 4,
 			});
 

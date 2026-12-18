@@ -7,8 +7,8 @@ import { api } from "~/trpc/react";
 
 type GenreRow = {
 	id: string;
-	name: string;
-	worksCount: number;
+	genreName: string;
+	booksCount: number;
 };
 
 type GenreAdminProps = {
@@ -95,10 +95,10 @@ export function GenreAdmin({ items }: GenreAdminProps) {
 											value={editName}
 										/>
 									) : (
-										<span className="text-stone-900">{genre.name}</span>
+										<span className="text-stone-900">{genre.genreName}</span>
 									)}
 								</td>
-								<td className="px-3 py-2 text-stone-700">{genre.worksCount}</td>
+								<td className="px-3 py-2 text-stone-700">{genre.booksCount}</td>
 								<td className="px-3 py-2">
 									<div className="flex flex-wrap gap-2">
 										{editingId === genre.id ? (
@@ -109,7 +109,7 @@ export function GenreAdmin({ items }: GenreAdminProps) {
 													onClick={() =>
 														rename.mutate({
 															id: genre.id,
-															name: editName.trim(),
+															genreName: editName.trim(),
 														})
 													}
 													type="button"
@@ -131,7 +131,7 @@ export function GenreAdmin({ items }: GenreAdminProps) {
 													disabled={busy}
 													onClick={() => {
 														setEditingId(genre.id);
-														setEditName(genre.name);
+														setEditName(genre.genreName);
 														setError(null);
 														setMessage(null);
 													}}
@@ -144,7 +144,9 @@ export function GenreAdmin({ items }: GenreAdminProps) {
 													disabled={busy}
 													onClick={() => {
 														if (
-															window.confirm(`Usunąć gatunek „${genre.name}”?`)
+															window.confirm(
+																`Usunąć gatunek „${genre.genreName}”?`,
+															)
 														) {
 															remove.mutate({ id: genre.id });
 														}
@@ -170,7 +172,7 @@ export function GenreAdmin({ items }: GenreAdminProps) {
 				className="flex flex-wrap items-end gap-3"
 				onSubmit={(event) => {
 					event.preventDefault();
-					create.mutate({ name: newName.trim() });
+					create.mutate({ genreName: newName.trim() });
 				}}
 			>
 				<label className="min-w-56 flex-1">

@@ -37,7 +37,7 @@ export async function ensureCountry(
 	name = "Polska",
 ): Promise<string> {
 	await client.query(
-		`INSERT INTO "Country" (code, name) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+		`INSERT INTO country (id, full_country_name) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
 		[code, name],
 	);
 	return code;
@@ -52,7 +52,7 @@ export type AddressValues = {
 	countryCode?: string;
 };
 
-/** Wstawia osobę (imię i nazwisko użytkownika lub autora); zwraca jej ID. */
+/** Wstawia osobę (imię i nazwisko użytkownika, autora lub tłumacza); zwraca jej ID. */
 export async function insertPerson(
 	client: pg.Client,
 	firstName = "Test",
@@ -60,7 +60,7 @@ export async function insertPerson(
 ): Promise<string> {
 	const id = randomUUID();
 	await client.query(
-		`INSERT INTO "Person" (id, "firstName", "lastName") VALUES ($1, $2, $3)`,
+		`INSERT INTO person (id, first_name, last_name) VALUES ($1, $2, $3)`,
 		[id, firstName, lastName],
 	);
 	return id;
@@ -75,7 +75,7 @@ export async function insertAddress(
 	const countryCode = values.countryCode ?? "PL";
 	await ensureCountry(client, countryCode, `Kraj ${countryCode}`);
 	await client.query(
-		`INSERT INTO "Address" (id, street, "buildingNumber", "apartmentNumber", "postalCode", city, "countryCode")
+		`INSERT INTO address (id, street, building_number, apartment_number, postal_code, city, country_id)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		[
 			id,
@@ -103,8 +103,8 @@ export async function insertUser(
 	const addressId = overrides.addressId ?? (await insertAddress(client));
 	const personId = await insertPerson(client);
 	await client.query(
-		`INSERT INTO "user" (id, name, email, "personId", pesel, "updatedAt")
-		 VALUES ($1, 'Test Testowy', $2, $3, $4, now())`,
+		`INSERT INTO "user" (user_id, name, email, person_id, pesel)
+		 VALUES ($1, 'Test Testowy', $2, $3, $4)`,
 		[id, `${id}@test.local`, personId, pesel],
 	);
 	await linkUserAddress(client, id, addressId, "MAIN");
@@ -113,7 +113,7 @@ export async function insertUser(
 
 export type AddressType = "MAIN" | "CORRESPONDENCE";
 
-/** Powiązanie użytkownika z adresem (UserAddress). */
+/** Powiązanie użytkownika z adresem (user_address). */
 export async function linkUserAddress(
 	client: pg.Client,
 	userId: string,
@@ -121,7 +121,7 @@ export async function linkUserAddress(
 	type: AddressType,
 ): Promise<void> {
 	await client.query(
-		`INSERT INTO "UserAddress" ("userId", "addressId", type) VALUES ($1, $2, $3)`,
+		`INSERT INTO user_address (user_id, address_id, address_type) VALUES ($1, $2, $3)`,
 		[userId, addressId, type],
 	);
 }
@@ -129,14 +129,14 @@ export async function linkUserAddress(
 /** Wstawia wydawnictwo bez adresów; zwraca jego ID. */
 export async function insertPublisher(client: pg.Client): Promise<string> {
 	const id = randomUUID();
-	await client.query(`INSERT INTO "Publisher" (id, name) VALUES ($1, $2)`, [
-		id,
-		`Wydawnictwo ${id}`,
-	]);
+	await client.query(
+		`INSERT INTO publisher (id, publisher_name) VALUES ($1, $2)`,
+		[id, `Wydawnictwo ${id}`],
+	);
 	return id;
 }
 
-/** Powiązanie wydawnictwa z adresem (PublisherAddress). */
+/** Powiązanie wydawnictwa z adresem (publisher_address). */
 export async function linkPublisherAddress(
 	client: pg.Client,
 	publisherId: string,
@@ -144,13 +144,13 @@ export async function linkPublisherAddress(
 	type: AddressType,
 ): Promise<void> {
 	await client.query(
-		`INSERT INTO "PublisherAddress" ("publisherId", "addressId", type) VALUES ($1, $2, $3)`,
+		`INSERT INTO publisher_address (publisher_id, address_id, address_type) VALUES ($1, $2, $3)`,
 		[publisherId, addressId, type],
 	);
 }
 
 /**
- * Zwraca ID wiersza Phone dla numeru (w postaci znormalizowanej), tworząc go,
+ * Zwraca ID wiersza phone dla numeru (w postaci znormalizowanej), tworząc go,
  * gdy jeszcze nie istnieje (numer jest unikalny).
  */
 export async function insertPhone(
@@ -158,7 +158,7 @@ export async function insertPhone(
 	number: string,
 ): Promise<string> {
 	const { rows } = await client.query<{ id: string }>(
-		`INSERT INTO "Phone" (id, number) VALUES ($1, $2)
+		`INSERT INTO phone (id, number) VALUES ($1, $2)
 		 ON CONFLICT (number) DO UPDATE SET number = EXCLUDED.number
 		 RETURNING id`,
 		[randomUUID(), number],
@@ -168,19 +168,19 @@ export async function insertPhone(
 	return id;
 }
 
-/** Powiązanie użytkownika z telefonem (UserPhone). */
+/** Powiązanie użytkownika z telefonem (user_phone). */
 export async function linkUserPhone(
 	client: pg.Client,
 	userId: string,
 	phoneId: string,
 ): Promise<void> {
 	await client.query(
-		`INSERT INTO "UserPhone" ("userId", "phoneId") VALUES ($1, $2)`,
+		`INSERT INTO user_phone (user_id, phone_id) VALUES ($1, $2)`,
 		[userId, phoneId],
 	);
 }
 
-/** Dodaje użytkownikowi numer telefonu; zwraca ID wiersza Phone. */
+/** Dodaje użytkownikowi numer telefonu; zwraca ID wiersza phone. */
 export async function addUserPhone(
 	client: pg.Client,
 	userId: string,
@@ -198,7 +198,7 @@ export async function ensureLanguage(
 	name = "polski",
 ): Promise<string> {
 	await client.query(
-		`INSERT INTO "Language" (code, name) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+		`INSERT INTO language (code, language_name) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
 		[code, name],
 	);
 	return code;
@@ -207,7 +207,7 @@ export async function ensureLanguage(
 /** Tworzy typ okładki o unikalnej nazwie; zwraca jego ID. */
 export async function insertCoverType(client: pg.Client): Promise<string> {
 	const id = randomUUID();
-	await client.query(`INSERT INTO "CoverType" (id, name) VALUES ($1, $2)`, [
+	await client.query(`INSERT INTO cover (id, cover_type) VALUES ($1, $2)`, [
 		id,
 		`Okładka ${id}`,
 	]);
@@ -222,38 +222,53 @@ export function randomIsbn(): string {
 	return `978${digits}`;
 }
 
-/** Tworzy wydawnictwo, pozycję, wydanie i egzemplarze; zwraca ID egzemplarzy. */
-export async function insertCopies(
+/** Tworzy utwór (book); zwraca jego ID. */
+export async function insertBook(
 	client: pg.Client,
-	count = 1,
-	status: "AVAILABLE" | "LOST" | "MAINTENANCE" = "AVAILABLE",
-): Promise<string[]> {
-	const publisherId = randomUUID();
-	const workId = randomUUID();
-	const editionId = randomUUID();
+	title = "Pozycja testowa",
+): Promise<string> {
+	const id = randomUUID();
+	await ensureLanguage(client);
+	await client.query(
+		`INSERT INTO book (id, title, original_language_code) VALUES ($1, $2, 'pol')`,
+		[id, title],
+	);
+	return id;
+}
+
+/** Tworzy wydawnictwo i wydanie utworu (nowego, gdy nie podano); zwraca ID wydania. */
+export async function insertEdition(
+	client: pg.Client,
+	bookId?: string,
+): Promise<string> {
+	const id = randomUUID();
+	const book = bookId ?? (await insertBook(client));
 	await ensureLanguage(client);
 	const coverTypeId = await insertCoverType(client);
-	await client.query(`INSERT INTO "Publisher" (id, name) VALUES ($1, $2)`, [
-		publisherId,
-		`Wydawnictwo ${publisherId}`,
-	]);
+	const publisherId = await insertPublisher(client);
 	await client.query(
-		`INSERT INTO "Work" (id, title, "originalLanguageCode")
-		 VALUES ($1, 'Pozycja testowa', 'pol')`,
-		[workId],
-	);
-	await client.query(
-		`INSERT INTO "Edition" (id, "workId", isbn, "pageCount", "publicationYear", "languageCode", "coverTypeId", "publisherId")
+		`INSERT INTO edition (id, book_id, isbn, page_count, publication_year, language_code, cover_type_id, publisher_id)
 		 VALUES ($1, $2, $3, 100, 2020, 'pol', $4, $5)`,
-		[editionId, workId, randomIsbn(), coverTypeId, publisherId],
+		[id, book, randomIsbn(), coverTypeId, publisherId],
 	);
+	return id;
+}
 
+export type TechStatus = "AVAILABLE" | "LOST" | "MAINTENANCE";
+
+/** Dodaje egzemplarze do wydania; zwraca ich ID. */
+export async function insertCopiesOfEdition(
+	client: pg.Client,
+	editionId: string,
+	count = 1,
+	status: TechStatus = "AVAILABLE",
+): Promise<string[]> {
 	const ids: string[] = [];
 	for (let i = 0; i < count; i++) {
 		const id = randomUUID();
 		await client.query(
-			`INSERT INTO "Copy" (id, "editionId", "inventoryNo", status)
-			 VALUES ($1, $2, $3, $4::"CopyStatus")`,
+			`INSERT INTO copy (copy_id, edition_id, inventory_number, status_technical_id)
+			 VALUES ($1, $2, $3, $4)`,
 			[id, editionId, `INV-${id}`, status],
 		);
 		ids.push(id);
@@ -261,10 +276,52 @@ export async function insertCopies(
 	return ids;
 }
 
+/** Tworzy wydawnictwo, utwór, wydanie i egzemplarze; zwraca ID egzemplarzy. */
+export async function insertCopies(
+	client: pg.Client,
+	count = 1,
+	status: TechStatus = "AVAILABLE",
+): Promise<string[]> {
+	const editionId = await insertEdition(client);
+	return insertCopiesOfEdition(client, editionId, count, status);
+}
+
+/** Utwór, do którego należy egzemplarz. */
+export async function bookOfCopy(
+	client: pg.Client,
+	copyId: string,
+): Promise<string> {
+	const { rows } = await client.query<{ book_id: string }>(
+		`SELECT e.book_id FROM copy c JOIN edition e ON e.id = c.edition_id
+		 WHERE c.copy_id = $1`,
+		[copyId],
+	);
+	const bookId = rows[0]?.book_id;
+	if (!bookId) throw new Error("Brak egzemplarza");
+	return bookId;
+}
+
+/** Oczekująca rezerwacja utworu (status nadaje wyzwalacz); zwraca jej ID. */
+export async function insertReservation(
+	client: pg.Client,
+	bookId: string,
+	userId: string,
+	options: { createdOffsetDays?: number } = {},
+): Promise<string> {
+	const id = randomUUID();
+	await client.query(
+		`INSERT INTO reservation (reservation_id, book_id, user_id, created_at)
+		 VALUES ($1, $2, $3, (now() AT TIME ZONE 'UTC') + make_interval(days => $4::int))`,
+		[id, bookId, userId, options.createdOffsetDays ?? 0],
+	);
+	return id;
+}
+
 type LoanOptions = {
-	returnedAt?: "now" | null;
-	loanedOffsetDays?: number;
+	returnDate?: "now" | null;
+	startOffsetDays?: number;
 	dueOffsetDays?: number;
+	reservationId?: string | null;
 };
 
 export async function insertLoan(
@@ -275,17 +332,26 @@ export async function insertLoan(
 ): Promise<string> {
 	const id = randomUUID();
 	const {
-		returnedAt = null,
-		loanedOffsetDays = 0,
+		returnDate = null,
+		startOffsetDays = 0,
 		dueOffsetDays = 14,
+		reservationId = null,
 	} = options;
 	await client.query(
-		`INSERT INTO "Loan" (id, "copyId", "userId", "loanedAt", "dueAt", "returnedAt")
-		 VALUES ($1, $2, $3,
-		   now() + make_interval(days => $4::int),
-		   now() + make_interval(days => $5::int),
-		   CASE WHEN $6::text = 'now' THEN now() ELSE NULL END)`,
-		[id, copyId, userId, loanedOffsetDays, dueOffsetDays, returnedAt],
+		`INSERT INTO loan (loan_id, copy_id, user_id, reservation_id, start_date, due_date, return_date)
+		 VALUES ($1, $2, $3, $4,
+		   (now() AT TIME ZONE 'UTC') + make_interval(days => $5::int),
+		   (now() AT TIME ZONE 'UTC') + make_interval(days => $6::int),
+		   CASE WHEN $7::text = 'now' THEN (now() AT TIME ZONE 'UTC') ELSE NULL END)`,
+		[
+			id,
+			copyId,
+			userId,
+			reservationId,
+			startOffsetDays,
+			dueOffsetDays,
+			returnDate,
+		],
 	);
 	return id;
 }
@@ -295,7 +361,7 @@ export async function copyStatus(
 	copyId: string,
 ): Promise<string> {
 	const { rows } = await client.query<{ status: string }>(
-		`SELECT status FROM "Copy" WHERE id = $1`,
+		`SELECT status_technical_id AS status FROM copy WHERE copy_id = $1`,
 		[copyId],
 	);
 	return rows[0]?.status ?? "";

@@ -20,7 +20,7 @@ export async function Header() {
 				<nav className="flex items-center gap-3 text-sm">
 					{session?.user ? (
 						<>
-							{(session.user as { role?: string }).role === "LIBRARIAN" ? (
+							{(session.user as { roleId?: string }).roleId === "LIBRARIAN" ? (
 								<Link
 									className="text-stone-600 transition hover:text-teal-800"
 									href="/librarian"

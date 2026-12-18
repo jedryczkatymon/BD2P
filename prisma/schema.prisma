@@ -1,669 +1,742 @@
-// Library lending system — PostgreSQL schema for Prisma ORM + Better Auth.
-// Better Auth docs: https://better-auth.com/docs/concepts/database
+// =============================================================================
+// Schemat Prisma GENEROWANY z istniejącej bazy (database first).
+// Źródłem struktury są skrypty SQL w database/*.sql (pnpm db:create).
+// Po zmianie SQL: pnpm db:create && pnpm db:pull
+//   (prisma db pull + database/prisma-postpull.ts + prisma generate).
+// Nie edytuj tu struktury (tabel, kolumn, typów, indeksów) — zmiany nie trafią
+// do bazy. Nazwy są jednoznacznie wyprowadzone z bazy: model = nazwa tabeli
+// lub widoku w PascalCase (@@map), pole = nazwa kolumny w camelCase (@map);
+// jedyny wyjątek to User.id (kolumna user_id), bo Better Auth wymaga pola id.
+// Regułę sprawdza tests/unit/prisma-naming.test.ts. Ręcznie utrzymywane są
+// nazwy pól relacji oraz klucze (@unique), wymagalność i relacje widoków —
+// introspekcja je zachowuje.
+// =============================================================================
 
 generator client {
   provider        = "prisma-client"
   output          = "../generated/prisma"
-  /// partialIndexes: indeksy częściowe (where); postgresqlExtensions: pg_trgm dla indeksów trigramowych;
-  /// views: bloki `view` dla widoków SQL z prisma/sql/views.sql.
-  previewFeatures = ["postgresqlExtensions", "partialIndexes", "views"]
+  previewFeatures = ["partialIndexes", "postgresqlExtensions", "views"]
 }
 
 datasource db {
   provider   = "postgresql"
-  /// pg_trgm: klasa operatorów gin_trgm_ops dla wyszukiwania LIKE / ILIKE '%fragment%'.
   extensions = [pg_trgm]
-}
-
-enum Role {
-  LIBRARIAN
-  MEMBER
-}
-
-/// Technical condition of a copy. Whether it is on loan is derived from Loan (returnedAt IS NULL).
-enum CopyStatus {
-  AVAILABLE
-  LOST
-  MAINTENANCE
-}
-
-enum ReservationStatus {
-  PENDING
-  FULFILLED
-  CANCELLED
-}
-
-/// App user: Better Auth identity fields + library domain fields.
-/// Passwords live on Account.password (credential provider), not on User.
-/// First and last name live in Person (personId, 1:1).
-/// `name` is required by Better Auth and kept as a derived field: person.firstName + person.lastName.
-model User {
-  id            String   @id
-  name          String
-  email         String
-  emailVerified Boolean  @default(false)
-  image         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @default(now()) @updatedAt
-
-  /// Required, own row (1:1): first and last name.
-  personId String  @unique
-  /// Required, 11 digits, immutable after registration (enforced in app + DB CHECK).
-  pesel    String  @unique
-  role     Role    @default(MEMBER)
-  isActive Boolean @default(true)
-
-  person       Person        @relation(fields: [personId], references: [id], onDelete: Restrict)
-  /// 0..n phone numbers (UserPhone → Phone, M:N).
-  phones       UserPhone[]
-  /// 1..n Polish addresses (UserAddress, M:N); exactly one MAIN (DB: at most one, app: at least one).
-  addresses    UserAddress[]
-  sessions     Session[]
-  accounts     Account[]
-  loans        Loan[]
-  reservations Reservation[]
-
-  /// Widoki (prisma/sql/views.sql).
-  loanStats          VUserLoanStats?
-  loanDetails        VLoanDetails[]
-  reservationDetails VReservationDetails[]
-
-  @@unique([email])
-  /// Trigramowe GIN: wyszukiwanie czytelnika (userSearchWhere, listUsers).
-  /// Imię i nazwisko są indeksowane w Person.
-  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_email_trgm")
-  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_name_trgm")
-  @@index([pesel(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_pesel_trgm")
-  @@map("user")
-}
-
-model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([token])
-  @@index([userId])
-  @@index([expiresAt])
-  @@map("session")
 }
 
 model Account {
   id                    String    @id
-  accountId             String
-  providerId            String
-  userId                String
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accessToken           String?
-  refreshToken          String?
-  idToken               String?
-  accessTokenExpiresAt  DateTime?
-  refreshTokenExpiresAt DateTime?
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
   scope                 String?
   password              String?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  createdAt             DateTime  @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @map("created_at")
+  updatedAt             DateTime  @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @updatedAt @map("updated_at")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@index([providerId, accountId])
+  @@index([userId])
   @@map("account")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Address {
+  id              String             @id @default(dbgenerated("(gen_random_uuid())::text"))
+  street          String             @db.VarChar(200)
+  buildingNumber  String             @map("building_number") @db.VarChar(10)
+  apartmentNumber String?            @map("apartment_number") @db.VarChar(10)
+  postalCode      String             @map("postal_code") @db.VarChar(20)
+  city            String             @db.VarChar(100)
+  countryId       String             @map("country_id") @db.VarChar(2)
+  country         Country            @relation(fields: [countryId], references: [id])
+  publishers      PublisherAddress[]
+  users           UserAddress[]
+
+  @@index([city(ops: raw("gin_trgm_ops"))], map: "address_city_trgm", type: Gin)
+  @@index([countryId])
+  @@index([postalCode(ops: raw("gin_trgm_ops"))], map: "address_postal_code_trgm", type: Gin)
+  @@index([street(ops: raw("gin_trgm_ops"))], map: "address_street_trgm", type: Gin)
+  @@map("address")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Author {
+  id        String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  personId  String        @unique @map("person_id")
+  birthYear Int?          @map("birth_year")
+  countryId String?       @map("country_id") @db.VarChar(2)
+  country   Country?      @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  person    Person        @relation(fields: [personId], references: [id])
+  genres    AuthorGenre[]
+  books     BookAuthor[]
+
+  @@index([countryId])
+  @@map("author")
+}
+
+model AuthorGenre {
+  authorId String @map("author_id")
+  genreId  String @map("genre_id")
+  author   Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  genre    Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([authorId, genreId])
+  @@index([genreId, authorId])
+  @@map("author_genre")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Book {
+  id                   String                @id @default(dbgenerated("(gen_random_uuid())::text"))
+  title                String                @db.VarChar(500)
+  originalTitle        String?               @map("original_title") @db.VarChar(500)
+  description          String?
+  originalLanguageCode String                @map("original_language_code") @db.VarChar(3)
+  originalPublishDate  String?               @map("original_publish_date") @db.VarChar(30)
+  countryOriginId      String?               @map("country_origin_id") @db.VarChar(2)
+  countryOrigin        Country?              @relation(fields: [countryOriginId], references: [id], onDelete: Restrict)
+  originalLanguage     Language              @relation(fields: [originalLanguageCode], references: [code])
+  authors              BookAuthor[]
+  genres               BookGenre[]
+  editions             Edition[]
+  reservations         Reservation[]
+  availability         VBookAvailability?
+  reservationDetails   VReservationDetails[]
+
+  @@index([countryOriginId])
+  @@index([originalLanguageCode])
+  @@index([originalPublishDate(ops: raw("gin_trgm_ops"))], map: "book_original_publish_date_trgm", type: Gin)
+  @@index([originalTitle(ops: raw("gin_trgm_ops"))], map: "book_original_title_trgm", type: Gin)
+  @@index([title])
+  @@index([title(ops: raw("gin_trgm_ops"))], map: "book_title_trgm", type: Gin)
+  @@map("book")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model BookAuthor {
+  id          String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookId      String @map("book_id")
+  authorId    String @map("author_id")
+  authorOrder Int    @map("author_order")
+  author      Author @relation(fields: [authorId], references: [id])
+  book        Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, authorId])
+  @@unique([bookId, authorOrder])
+  @@index([authorId, bookId])
+  @@map("book_author")
+}
+
+model BookGenre {
+  bookId  String @map("book_id")
+  genreId String @map("genre_id")
+  book    Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id])
+
+  @@id([bookId, genreId])
+  @@index([genreId, bookId])
+  @@map("book_genre")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Copy {
+  copyId            String      @id @default(dbgenerated("(gen_random_uuid())::text")) @map("copy_id")
+  editionId         String      @map("edition_id")
+  inventoryNumber   String      @unique @map("inventory_number") @db.VarChar(50)
+  statusTechnicalId String      @default("AVAILABLE") @map("status_technical_id")
+  edition           Edition     @relation(fields: [editionId], references: [id])
+  techStatus        TechStatus  @relation(fields: [statusTechnicalId], references: [id])
+  loans             Loan[]
+  state             VCopyState?
+
+  @@index([editionId], map: "copy_available_edition", where: raw("(status_technical_id = 'AVAILABLE'::text)"))
+  @@index([editionId, inventoryNumber])
+  @@index([inventoryNumber(ops: raw("gin_trgm_ops"))], map: "copy_inventory_number_trgm", type: Gin)
+  @@index([statusTechnicalId])
+  @@map("copy")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Country {
+  id              String    @id @db.VarChar(2)
+  fullCountryName String    @unique @map("full_country_name") @db.VarChar(100)
+  addresses       Address[]
+  authors         Author[]
+  originBooks     Book[]
+
+  @@map("country")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Cover {
+  id        String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  coverType String    @unique @map("cover_type") @db.VarChar(50)
+  editions  Edition[]
+
+  @@map("cover")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Edition {
+  id              String                @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bookId          String                @map("book_id")
+  isbn            String                @unique @db.VarChar(13)
+  pageCount       Int                   @map("page_count")
+  publicationYear Int                   @map("publication_year")
+  coverTypeId     String                @map("cover_type_id")
+  languageCode    String                @map("language_code") @db.VarChar(3)
+  publisherId     String                @map("publisher_id")
+  translatorId    String?               @map("translator_id")
+  copies          Copy[]
+  book            Book                  @relation(fields: [bookId], references: [id])
+  cover           Cover                 @relation(fields: [coverTypeId], references: [id])
+  language        Language              @relation(fields: [languageCode], references: [code])
+  publisher       Publisher             @relation(fields: [publisherId], references: [id])
+  translator      Person?               @relation(fields: [translatorId], references: [id], onDelete: Restrict)
+  availability    VEditionAvailability?
+
+  @@index([bookId, publicationYear(sort: Desc), isbn])
+  @@index([coverTypeId])
+  @@index([isbn(ops: raw("gin_trgm_ops"))], map: "edition_isbn_trgm", type: Gin)
+  @@index([languageCode])
+  @@index([publicationYear])
+  @@index([publisherId])
+  @@index([translatorId])
+  @@map("edition")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Genre {
+  id        String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  genreName String        @unique @map("genre_name") @db.VarChar(100)
+  authors   AuthorGenre[]
+  books     BookGenre[]
+
+  @@index([genreName(ops: raw("gin_trgm_ops"))], map: "genre_name_trgm", type: Gin)
+  @@map("genre")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Language {
+  code         String    @id @db.VarChar(3)
+  languageName String    @unique @map("language_name") @db.VarChar(100)
+  books        Book[]
+  editions     Edition[]
+
+  @@map("language")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Loan {
+  loanId        String       @id @default(dbgenerated("(gen_random_uuid())::text")) @map("loan_id")
+  reservationId String?      @unique @map("reservation_id")
+  userId        String       @map("user_id")
+  copyId        String       @map("copy_id")
+  startDate     DateTime     @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @map("start_date")
+  dueDate       DateTime     @map("due_date")
+  returnDate    DateTime?    @map("return_date")
+  copy          Copy         @relation(fields: [copyId], references: [copyId])
+  reservation   Reservation? @relation(fields: [reservationId, userId], references: [reservationId, userId], map: "loan_reservation_user_fkey")
+  user          User         @relation(fields: [userId], references: [id])
+
+  @@unique([reservationId, userId])
+  @@unique([copyId], map: "loan_one_active_per_copy", where: raw("(return_date IS NULL)"))
+  @@index([dueDate], map: "loan_active_due", where: raw("(return_date IS NULL)"))
+  @@index([userId, dueDate], map: "loan_active_user_due", where: raw("(return_date IS NULL)"))
+  @@index([copyId])
+  @@index([dueDate])
+  @@index([returnDate(sort: Desc)], map: "loan_history_returned", where: raw("(return_date IS NOT NULL)"))
+  @@index([userId, returnDate(sort: Desc)], map: "loan_history_user_returned", where: raw("(return_date IS NOT NULL)"))
+  @@index([userId])
+  @@map("loan")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Person {
+  id                 String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  firstName          String    @map("first_name") @db.VarChar(100)
+  middleName         String?   @map("middle_name") @db.VarChar(100)
+  lastName           String    @map("last_name") @db.VarChar(100)
+  author             Author?
+  translatedEditions Edition[]
+  user               User?
+
+  @@index([firstName(ops: raw("gin_trgm_ops"))], map: "person_first_name_trgm", type: Gin)
+  @@index([lastName, firstName])
+  @@index([lastName(ops: raw("gin_trgm_ops"))], map: "person_last_name_trgm", type: Gin)
+  @@map("person")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Phone {
+  id     String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  number String      @unique @db.VarChar(16)
+  users  UserPhone[]
+
+  @@index([number(ops: raw("gin_trgm_ops"))], map: "phone_number_trgm", type: Gin)
+  @@map("phone")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Publisher {
+  id            String             @id @default(dbgenerated("(gen_random_uuid())::text"))
+  publisherName String             @unique @map("publisher_name") @db.VarChar(200)
+  website       String?            @db.VarChar(300)
+  email         String?            @db.VarChar(254)
+  editions      Edition[]
+  addresses     PublisherAddress[]
+  seat          VPublisherSeat?
+
+  @@index([publisherName(ops: raw("gin_trgm_ops"))], map: "publisher_name_trgm", type: Gin)
+  @@map("publisher")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model PublisherAddress {
+  publisherId String    @map("publisher_id")
+  addressId   String    @map("address_id")
+  addressType String    @map("address_type") @db.VarChar(20)
+  address     Address   @relation(fields: [addressId], references: [id])
+  publisher   Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+
+  @@id([publisherId, addressId])
+  @@unique([publisherId], map: "publisher_address_one_main", where: raw("((address_type)::text = 'MAIN'::text)"))
+  @@index([addressId])
+  @@map("publisher_address")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Reservation {
+  reservationId String    @id @default(dbgenerated("(gen_random_uuid())::text")) @map("reservation_id")
+  bookId        String    @map("book_id")
+  userId        String    @map("user_id")
+  createdAt     DateTime  @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @map("created_at")
+  closedAt      DateTime? @map("closed_at")
+  statusId      String    @map("status_id")
+  loan          Loan?
+  book          Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  status        Status    @relation(fields: [statusId], references: [statusId])
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId], map: "reservation_one_pending_per_user_book", where: raw("(status_id = 'PENDING'::text)"))
+  @@unique([reservationId, userId])
+  @@index([bookId, statusId])
+  @@index([closedAt(sort: Desc)], map: "reservation_history_closed", where: raw("(status_id <> 'PENDING'::text)"))
+  @@index([createdAt], map: "reservation_pending_created", where: raw("(status_id = 'PENDING'::text)"))
+  @@index([userId, createdAt], map: "reservation_pending_user_created", where: raw("(status_id = 'PENDING'::text)"))
+  @@index([statusId])
+  @@index([userId, statusId])
+  @@map("reservation")
+}
+
+model Role {
+  roleId   String @id @map("role_id")
+  roleName String @unique @map("role_name") @db.VarChar(50)
+  users    User[]
+
+  @@map("role")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @map("created_at")
+  updatedAt DateTime @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId])
+  @@map("session")
+}
+
+model Status {
+  statusId     String        @id @map("status_id")
+  statusName   String        @unique @map("status_name") @db.VarChar(30)
+  reservations Reservation[]
+
+  @@map("status")
+}
+
+model TechStatus {
+  id         String  @id
+  copyState  String  @unique @map("copy_state") @db.VarChar(30)
+  allowsLoan Boolean @map("allows_loan")
+  copies     Copy[]
+
+  @@map("tech_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model User {
+  id                 String                @id @default(dbgenerated("(gen_random_uuid())::text")) @map("user_id")
+  personId           String                @unique @map("person_id")
+  email              String                @unique @db.VarChar(254)
+  pesel              String                @unique @db.VarChar(11)
+  roleId             String                @default("MEMBER") @map("role_id")
+  active             Boolean               @default(true)
+  name               String                @db.VarChar(201)
+  emailVerified      Boolean               @default(false) @map("email_verified")
+  image              String?
+  createdAt          DateTime              @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @map("created_at")
+  updatedAt          DateTime              @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @updatedAt @map("updated_at")
+  accounts           Account[]
+  loans              Loan[]
+  reservations       Reservation[]
+  sessions           Session[]
+  person             Person                @relation(fields: [personId], references: [id])
+  role               Role                  @relation(fields: [roleId], references: [roleId])
+  addresses          UserAddress[]
+  phones             UserPhone[]
+  loanStats          VUserLoanStats?
+  loanDetails        VLoanDetails[]
+  reservationDetails VReservationDetails[]
+
+  @@index([email(ops: raw("gin_trgm_ops"))], map: "user_email_trgm", type: Gin)
+  @@index([name(ops: raw("gin_trgm_ops"))], map: "user_name_trgm", type: Gin)
+  @@index([pesel(ops: raw("gin_trgm_ops"))], map: "user_pesel_trgm", type: Gin)
+  @@index([roleId])
+  @@map("user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model UserAddress {
+  userId      String  @map("user_id")
+  addressId   String  @map("address_id")
+  addressType String  @map("address_type") @db.VarChar(20)
+  address     Address @relation(fields: [addressId], references: [id])
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, addressId])
+  @@unique([userId], map: "user_address_one_main", where: raw("((address_type)::text = 'MAIN'::text)"))
+  @@index([addressId])
+  @@map("user_address")
+}
+
+model UserPhone {
+  userId  String @map("user_id")
+  phoneId String @map("phone_id")
+  phone   Phone  @relation(fields: [phoneId], references: [id])
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, phoneId])
+  @@index([phoneId])
+  @@map("user_phone")
 }
 
 model Verification {
   id         String   @id
   identifier String
   value      String
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @map("created_at")
+  updatedAt  DateTime @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @updatedAt @map("updated_at")
 
-  @@index([identifier])
   @@index([expiresAt])
+  @@index([identifier])
   @@map("verification")
 }
 
-/// Country dictionary keyed by ISO 3166-1 alpha-2 code (e.g. "PL"). Read-only in the app, filled by seed.
-model Country {
-  code String @id
-  name String @unique
-
-  authors   Author[]
-  addresses Address[]
-}
-
-/// Language dictionary keyed by ISO 639-2 code, 3 letters (e.g. "pol", "cat"). Read-only in the app, filled by seed.
-model Language {
-  code String @id
-  name String @unique
-
-  works    Work[]
-  editions Edition[]
-}
-
-/// Person: first and last name shared by User and Author (generalization).
-/// Each owner has its own row (1:1 via personId @unique); one person may be both.
-model Person {
-  id        String @id @default(cuid())
-  firstName String
-  lastName  String
-
-  user   User?
-  author Author?
-
-  /// Listy czytelników i autorów sortowane po nazwisku i imieniu.
-  @@index([lastName, firstName])
-  /// Trigramowe GIN: wyszukiwanie czytelnika i autora, resolveAuthorId (ILIKE).
-  @@index([firstName(ops: raw("gin_trgm_ops"))], type: Gin, map: "person_first_name_trgm")
-  @@index([lastName(ops: raw("gin_trgm_ops"))], type: Gin, map: "person_last_name_trgm")
-}
-
-model Author {
-  id          String  @id @default(cuid())
-  /// Required, own row (1:1): first and last name.
-  personId    String  @unique
-  /// Optional: authors created implicitly from the work form only know their name.
-  countryCode String?
-  birthYear   Int?
-
-  person  Person        @relation(fields: [personId], references: [id], onDelete: Restrict)
-  country Country?      @relation(fields: [countryCode], references: [code], onDelete: Restrict)
-  works   WorkAuthor[]
-  genres  AuthorGenre[]
-
-  @@index([countryCode])
-}
-
-/// Type of an owner's address: MAIN = place of residence (user) or registered office (publisher).
-enum AddressType {
-  MAIN
-  CORRESPONDENCE
-}
-
-/// Phone number linked M:N to users (UserPhone): one row per number,
-/// so e.g. members of one household can share a landline.
-/// Stored normalized: optional "+" and 6–15 digits (app + DB CHECK).
-model Phone {
-  id     String @id @default(cuid())
-  /// Jeden wiersz na numer; ten sam numer wskazuje wielu użytkowników przez UserPhone.
-  number String @unique
-
-  users UserPhone[]
-
-  /// Trigramowe GIN: wyszukiwanie czytelnika po fragmencie numeru (listUsers).
-  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "phone_number_trgm")
-}
-
-/// User ↔ Phone (M:N).
-model UserPhone {
-  userId  String
-  phoneId String
-
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  phone Phone @relation(fields: [phoneId], references: [id], onDelete: Restrict)
-
-  /// Ten sam numer najwyżej raz na użytkownika; obsługuje też listę telefonów użytkownika.
-  @@id([userId, phoneId])
-  /// Klucz obcy phoneId: użytkownicy z danym numerem, usuwanie osieroconych numerów.
-  @@index([phoneId])
-}
-
-/// Postal address linked M:N to users (UserAddress) and publishers (PublisherAddress),
-/// so e.g. members of one household can share a row.
-/// Polish postal code NN-NNN required only when countryCode = "PL" (DB CHECK).
-model Address {
-  id              String  @id @default(cuid())
-  street          String
-  /// House or block number, e.g. "12A".
-  buildingNumber  String
-  apartmentNumber String?
-  postalCode      String
-  city            String
-  countryCode     String
-
-  country    Country            @relation(fields: [countryCode], references: [code], onDelete: Restrict)
-  users      UserAddress[]
-  publishers PublisherAddress[]
-
-  @@index([countryCode])
-  /// Trigramowe GIN: wyszukiwanie po adresie (addressSearchWhere).
-  @@index([street(ops: raw("gin_trgm_ops"))], type: Gin, map: "address_street_trgm")
-  @@index([city(ops: raw("gin_trgm_ops"))], type: Gin, map: "address_city_trgm")
-  @@index([postalCode(ops: raw("gin_trgm_ops"))], type: Gin, map: "address_postal_code_trgm")
-}
-
-/// User ↔ Address (M:N) with the address type.
-model UserAddress {
-  userId    String
-  addressId String
-  type      AddressType
-
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  address Address @relation(fields: [addressId], references: [id], onDelete: Restrict)
-
-  @@id([userId, addressId])
-  /// Klucz obcy addressId: użytkownicy współdzielący adres, blokada usunięcia adresu.
-  @@index([addressId])
-  /// Częściowy unikalny: najwyżej jeden adres zamieszkania (MAIN) na użytkownika.
-  @@unique([userId], where: raw("\"type\" = 'MAIN'"), map: "user_address_one_main")
-}
-
-model Publisher {
-  id      String  @id @default(cuid())
-  name    String  @unique
-  email   String?
-  website String?
-
-  /// 0..n addresses (PublisherAddress, M:N); when present, exactly one MAIN (registered office).
-  /// The publisher's country is the MAIN address country.
-  addresses PublisherAddress[]
-  editions  Edition[]
-  /// Widok v_publisher_seat: siedziba (adres MAIN).
-  seat      VPublisherSeat?
-
-  /// Trigramowe GIN: wyszukiwarka, resolvePublisherId / assertPublisherNameFree (ILIKE).
-  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "publisher_name_trgm")
-}
-
-/// Publisher ↔ Address (M:N) with the address type.
-model PublisherAddress {
-  publisherId String
-  addressId   String
-  type        AddressType
-
-  publisher Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
-  address   Address   @relation(fields: [addressId], references: [id], onDelete: Restrict)
-
-  @@id([publisherId, addressId])
-  /// Klucz obcy addressId: wydawnictwa pod danym adresem, blokada usunięcia adresu.
-  @@index([addressId])
-  /// Częściowy unikalny: najwyżej jedna siedziba (MAIN) na wydawnictwo.
-  @@unique([publisherId], where: raw("\"type\" = 'MAIN'"), map: "publisher_address_one_main")
-}
-
-model Genre {
-  id   String @id @default(cuid())
-  name String @unique
-
-  works   WorkGenre[]
-  authors AuthorGenre[]
-
-  /// Trigramowe GIN: wyszukiwarka katalogu po nazwie gatunku.
-  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "genre_name_trgm")
-}
-
-/// Bibliographic work (e.g. "Pan Tadeusz" by Adam Mickiewicz), independent of any edition.
-model Work {
-  id                   String  @id @default(cuid())
-  title                String
-  /// Title in the original language, when it differs from `title`.
-  originalTitle        String?
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VPublicCatalog {
+  bookId               String  @unique @map("book_id")
+  title                String  @db.VarChar(500)
+  originalTitle        String? @map("original_title") @db.VarChar(500)
+  originalPublishDate  String? @map("original_publish_date") @db.VarChar(30)
   description          String?
-  /// Year the work was written / first published, possibly approximate
-  /// ("ok. 1850", "XIX w."); unknown for some works.
-  originalYear         String?
-  originalLanguageCode String
+  originalLanguageCode String  @map("original_language_code") @db.VarChar(3)
+  originalLanguageName String  @map("original_language_name") @db.VarChar(100)
+  countryOriginId      String? @map("country_origin_id") @db.VarChar(2)
+  authors              String?
+  genres               String?
+  editionsCount        Int     @map("editions_count")
+  totalCopies          Int     @map("total_copies")
+  available            Int
+  onLoan               Int     @map("on_loan")
+  unavailable          Int
+  isAvailable          Boolean @map("is_available")
 
-  originalLanguage Language      @relation(fields: [originalLanguageCode], references: [code], onDelete: Restrict)
-  authors          WorkAuthor[]
-  genres           WorkGenre[]
-  editions         Edition[]
-  reservations     Reservation[]
-
-  /// Widoki (prisma/sql/views.sql).
-  availability       VWorkAvailability?
-  reservationDetails VReservationDetails[]
-
-  @@index([title])
-  @@index([originalLanguageCode])
-  /// Trigramowe GIN: wyszukiwarka katalogu i panelu bibliotekarza.
-  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "work_title_trgm")
-  @@index([originalTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "work_original_title_trgm")
-  @@index([originalYear(ops: raw("gin_trgm_ops"))], type: Gin, map: "work_original_year_trgm")
+  @@map("v_public_catalog")
 }
 
-/// Many-to-many Work ↔ Author with authorship order (1 = primary author).
-model WorkAuthor {
-  id          String @id @default(cuid())
-  workId      String
-  authorId    String
-  authorOrder Int
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VPublicEdition {
+  editionId        String  @unique @map("edition_id")
+  bookId           String  @map("book_id")
+  isbn             String  @db.VarChar(13)
+  publicationYear  Int     @map("publication_year")
+  pageCount        Int     @map("page_count")
+  languageCode     String  @map("language_code") @db.VarChar(3)
+  languageName     String  @map("language_name") @db.VarChar(100)
+  coverType        String  @map("cover_type") @db.VarChar(50)
+  translatorName   String? @map("translator_name")
+  publisherId      String  @map("publisher_id")
+  publisherName    String  @map("publisher_name") @db.VarChar(200)
+  publisherWebsite String? @map("publisher_website") @db.VarChar(300)
+  seatCity         String? @map("seat_city") @db.VarChar(100)
+  seatCountryId    String? @map("seat_country_id") @db.VarChar(2)
+  seatCountryName  String? @map("seat_country_name") @db.VarChar(100)
+  totalCopies      Int     @map("total_copies")
+  available        Int
+  onLoan           Int     @map("on_loan")
+  unavailable      Int
 
-  work   Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
-  /// Restrict: autora przypisanego do pozycji nie można usunąć (WF-26), także przy równoległych żądaniach.
-  author Author @relation(fields: [authorId], references: [id], onDelete: Restrict)
-
-  @@unique([workId, authorId])
-  /// Kolejność autorstwa jest unikalna w obrębie pozycji; indeks obsługuje orderBy authorOrder.
-  @@unique([workId, authorOrder])
-  /// Kierunek autor -> pozycje; workId czyni indeks pokrywającym.
-  @@index([authorId, workId])
+  @@map("v_public_edition")
 }
 
-/// Many-to-many Work ↔ Genre.
-model WorkGenre {
-  workId  String
-  genreId String
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VMemberLoans {
+  loanId          String    @unique @map("loan_id")
+  userId          String    @map("user_id")
+  bookId          String    @map("book_id")
+  title           String    @db.VarChar(500)
+  inventoryNumber String    @map("inventory_number") @db.VarChar(50)
+  startDate       DateTime  @map("start_date")
+  dueDate         DateTime  @map("due_date")
+  returnDate      DateTime? @map("return_date")
+  isActive        Boolean   @map("is_active")
+  isOverdue       Boolean   @map("is_overdue")
+  daysOverdue     Int       @map("days_overdue")
 
-  work  Work  @relation(fields: [workId], references: [id], onDelete: Cascade)
-  /// Restrict: gatunku przypisanego do pozycji nie można usunąć (WF-35); powiązania z autorami (AuthorGenre) są kaskadowe.
-  genre Genre @relation(fields: [genreId], references: [id], onDelete: Restrict)
-
-  @@id([workId, genreId])
-  @@index([genreId, workId])
+  @@map("v_member_loans")
 }
 
-/// Many-to-many Author ↔ Genre (genres the author writes in).
-model AuthorGenre {
-  authorId String
-  genreId  String
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VMemberReservations {
+  reservationId String    @unique @map("reservation_id")
+  userId        String    @map("user_id")
+  bookId        String    @map("book_id")
+  title         String    @db.VarChar(500)
+  statusId      String    @map("status_id")
+  createdAt     DateTime  @map("created_at")
+  closedAt      DateTime? @map("closed_at")
+  isPending     Boolean   @map("is_pending")
+  queuePosition Int?      @map("queue_position")
 
-  author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  genre  Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
-
-  @@id([authorId, genreId])
-  @@index([genreId, authorId])
+  @@map("v_member_reservations")
 }
 
-/// Cover type dictionary (e.g. "twarda", "miękka"), managed by librarians.
-model CoverType {
-  id   String @id @default(cuid())
-  name String @unique
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VLoanDetails {
+  loanId          String    @unique @map("loan_id")
+  copyId          String    @map("copy_id")
+  inventoryNumber String    @map("inventory_number") @db.VarChar(50)
+  editionId       String    @map("edition_id")
+  isbn            String    @db.VarChar(13)
+  bookId          String    @map("book_id")
+  title           String    @db.VarChar(500)
+  userId          String    @map("user_id")
+  userEmail       String    @map("user_email") @db.VarChar(254)
+  userFirstName   String    @map("user_first_name") @db.VarChar(100)
+  userLastName    String    @map("user_last_name") @db.VarChar(100)
+  reservationId   String?   @map("reservation_id")
+  startDate       DateTime  @map("start_date")
+  dueDate         DateTime  @map("due_date")
+  returnDate      DateTime? @map("return_date")
+  isActive        Boolean   @map("is_active")
+  isOverdue       Boolean   @map("is_overdue")
+  daysOverdue     Int       @map("days_overdue")
+  user            User      @relation(fields: [userId], references: [id])
 
-  editions Edition[]
+  @@map("v_loan_details")
 }
 
-/// Published edition of a Work (not a physical item). Physical stock lives in Copy.
-model Edition {
-  id              String @id @default(cuid())
-  workId          String
-  /// ISBN-13: 13 digits with prefix 978/979 (DB CHECK).
-  isbn            String @unique
-  pageCount       Int
-  publicationYear Int
-  languageCode    String
-  coverTypeId     String
-  publisherId     String
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VOverdueLoans {
+  loanId          String    @unique @map("loan_id")
+  copyId          String    @map("copy_id")
+  inventoryNumber String    @map("inventory_number") @db.VarChar(50)
+  editionId       String    @map("edition_id")
+  isbn            String    @db.VarChar(13)
+  bookId          String    @map("book_id")
+  title           String    @db.VarChar(500)
+  userId          String    @map("user_id")
+  userEmail       String    @map("user_email") @db.VarChar(254)
+  userFirstName   String    @map("user_first_name") @db.VarChar(100)
+  userLastName    String    @map("user_last_name") @db.VarChar(100)
+  reservationId   String?   @map("reservation_id")
+  startDate       DateTime  @map("start_date")
+  dueDate         DateTime  @map("due_date")
+  returnDate      DateTime? @map("return_date")
+  isActive        Boolean   @map("is_active")
+  isOverdue       Boolean   @map("is_overdue")
+  daysOverdue     Int       @map("days_overdue")
+  userPhones      String?   @map("user_phones")
 
-  work      Work      @relation(fields: [workId], references: [id], onDelete: Restrict)
-  language  Language  @relation(fields: [languageCode], references: [code], onDelete: Restrict)
-  coverType CoverType @relation(fields: [coverTypeId], references: [id], onDelete: Restrict)
-  publisher Publisher @relation(fields: [publisherId], references: [id], onDelete: Restrict)
-  copies    Copy[]
-  /// Widok v_edition_availability.
-  availability VEditionAvailability?
-
-  /// Wydania pozycji w kolejności wyświetlania (najnowsze najpierw, potem ISBN).
-  @@index([workId, publicationYear(sort: Desc), isbn])
-  @@index([publisherId])
-  @@index([languageCode])
-  @@index([coverTypeId])
-  @@index([publicationYear])
-  /// Trigramowe GIN: wyszukiwanie po fragmencie ISBN.
-  @@index([isbn(ops: raw("gin_trgm_ops"))], type: Gin, map: "edition_isbn_trgm")
+  @@map("v_overdue_loans")
 }
 
-/// Physical library item that can be loaned.
-/// Loanable <=> status = AVAILABLE and no active Loan (not stored, to avoid redundancy).
-model Copy {
-  id          String     @id @default(cuid())
-  editionId   String
-  inventoryNo String     @unique
-  status      CopyStatus @default(AVAILABLE)
-  createdAt   DateTime   @default(now())
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VReservationDetails {
+  reservationId  String    @unique @map("reservation_id")
+  bookId         String    @map("book_id")
+  title          String    @db.VarChar(500)
+  userId         String    @map("user_id")
+  userEmail      String    @map("user_email") @db.VarChar(254)
+  userFirstName  String    @map("user_first_name") @db.VarChar(100)
+  userLastName   String    @map("user_last_name") @db.VarChar(100)
+  statusId       String    @map("status_id")
+  createdAt      DateTime  @map("created_at")
+  closedAt       DateTime? @map("closed_at")
+  isPending      Boolean   @map("is_pending")
+  queuePosition  Int?      @map("queue_position")
+  readyToFulfill Boolean   @map("ready_to_fulfill")
+  user           User      @relation(fields: [userId], references: [id])
+  book           Book      @relation(fields: [bookId], references: [id])
 
-  edition Edition @relation(fields: [editionId], references: [id], onDelete: Restrict)
-  loans   Loan[]
-  /// Widok v_copy_state: stan pochodny (AVAILABLE / ON_LOAN / LOST / MAINTENANCE).
-  state   VCopyState?
-
-  /// Egzemplarze wydania posortowane po numerze inwentarzowym.
-  @@index([editionId, inventoryNo])
-  @@index([status])
-  /// Sprawne egzemplarze wydania (v_copy_state.is_loanable).
-  @@index([editionId], where: raw("\"status\" = 'AVAILABLE'"), map: "copy_available_edition")
-  /// Trigramowe GIN: wyszukiwanie wypożyczeń po numerze inwentarzowym.
-  @@index([inventoryNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "copy_inventory_no_trgm")
+  @@map("v_reservation_details")
 }
 
-/// Loan of a Copy to a User. Active loan <=> returnedAt IS NULL.
-/// At most one active loan per copy: partial unique index loan_one_active_per_copy.
-model Loan {
-  id         String    @id @default(cuid())
-  copyId     String
-  userId     String
-  loanedAt   DateTime  @default(now())
-  dueAt      DateTime
-  returnedAt DateTime?
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VUserOverview {
+  userId              String   @unique @map("user_id")
+  firstName           String   @map("first_name") @db.VarChar(100)
+  middleName          String?  @map("middle_name") @db.VarChar(100)
+  lastName            String   @map("last_name") @db.VarChar(100)
+  email               String   @db.VarChar(254)
+  pesel               String   @db.VarChar(11)
+  roleId              String   @map("role_id")
+  active              Boolean
+  createdAt           DateTime @map("created_at")
+  phones              String?
+  mainAddress         String?  @map("main_address")
+  otherAddressesCount Int      @map("other_addresses_count")
+  activeLoans         Int      @map("active_loans")
+  overdueLoans        Int      @map("overdue_loans")
+  pendingReservations Int      @map("pending_reservations")
+  canBorrow           Boolean  @map("can_borrow")
 
-  copy Copy @relation(fields: [copyId], references: [id], onDelete: Restrict)
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
-
-  /// Najwyżej jedno aktywne wypożyczenie egzemplarza (także przy równoległych żądaniach).
-  /// Uwaga: Prisma dopuszcza przez to findUnique({ where: { copyId } }), ale unikalność
-  /// dotyczy tylko aktywnych wypożyczeń — używaj findFirst z returnedAt: null.
-  @@unique([copyId], where: raw("\"returnedAt\" IS NULL"), map: "loan_one_active_per_copy")
-  @@index([userId])
-  @@index([copyId])
-  @@index([dueAt])
-  /// Aktywne wypożyczenia: lista według terminu, liczba przeterminowanych.
-  @@index([dueAt], where: raw("\"returnedAt\" IS NULL"), map: "loan_active_due")
-  /// Aktywne wypożyczenia czytelnika: limit, przeterminowane, user.me.
-  @@index([userId, dueAt], where: raw("\"returnedAt\" IS NULL"), map: "loan_active_user_due")
-  /// Archiwum wypożyczeń.
-  @@index([returnedAt(sort: Desc)], where: raw("\"returnedAt\" IS NOT NULL"), map: "loan_history_returned")
-  /// Historia wypożyczeń czytelnika.
-  @@index([userId, returnedAt(sort: Desc)], where: raw("\"returnedAt\" IS NOT NULL"), map: "loan_history_user_returned")
+  @@map("v_user_overview")
 }
 
-/// Queue reservation for a Work when no Copy of any of its editions is AVAILABLE.
-/// At most one PENDING reservation per (user, work): partial unique index reservation_one_pending_per_user_work.
-model Reservation {
-  id        String            @id @default(cuid())
-  workId    String
-  userId    String
-  status    ReservationStatus @default(PENDING)
-  createdAt DateTime          @default(now())
-  /// Set when the reservation leaves PENDING (fulfilled or cancelled).
-  closedAt  DateTime?
-
-  work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  /// Najwyżej jedna oczekująca rezerwacja czytelnika na pozycję.
-  /// Uwaga: Prisma dopuszcza przez to findUnique({ where: { userId_workId } }), ale
-  /// unikalność dotyczy tylko PENDING — używaj findFirst ze status: "PENDING".
-  @@unique([userId, workId], where: raw("\"status\" = 'PENDING'"), map: "reservation_one_pending_per_user_work")
-  @@index([workId, status])
-  @@index([userId, status])
-  /// Kolejka oczekujących rezerwacji.
-  @@index([createdAt], where: raw("\"status\" = 'PENDING'"), map: "reservation_pending_created")
-  /// Oczekujące rezerwacje czytelnika (user.me).
-  @@index([userId, createdAt], where: raw("\"status\" = 'PENDING'"), map: "reservation_pending_user_created")
-  /// Archiwum rezerwacji.
-  @@index([closedAt(sort: Desc)], where: raw("\"status\" <> 'PENDING'"), map: "reservation_history_closed")
-}
-
-// ---------------------------------------------------------------------------
-// Widoki SQL (preview feature "views"). Definicje: prisma/sql/views.sql —
-// `prisma db push` ich nie tworzy; nakłada je `pnpm db:constraints`.
-// Tylko do odczytu. Modelowane są widoki używane przez aplikację; pozostałe
-// (v_loan_state, v_reservation_state, v_author_stats, v_publisher_stats,
-// v_public_catalog, v_public_edition, v_user_overview) służą rolom PostgreSQL.
-// ---------------------------------------------------------------------------
-
-/// Warstwa 1. Stan egzemplarza; isLoanable = AVAILABLE i brak aktywnego wypożyczenia.
-view VCopyState {
-  copyId           String     @unique @map("copy_id")
-  editionId        String     @map("edition_id")
-  workId           String     @map("work_id")
-  inventoryNo      String     @map("inventory_no")
-  status           CopyStatus
-  createdAt        DateTime   @map("created_at")
-  activeLoanId     String?    @map("active_loan_id")
-  activeLoanUserId String?    @map("active_loan_user_id")
-  dueAt            DateTime?  @map("due_at")
-  /// AVAILABLE | ON_LOAN | LOST | MAINTENANCE
-  state            String
-  isLoanable       Boolean    @map("is_loanable")
-
-  copy Copy @relation(fields: [copyId], references: [id])
-
-  @@map("v_copy_state")
-}
-
-/// Warstwa 1. Siedziba wydawnictwa (adres MAIN).
-view VPublisherSeat {
-  publisherId     String  @unique @map("publisher_id")
-  addressId       String  @map("address_id")
-  street          String
-  buildingNumber  String  @map("building_number")
-  apartmentNumber String? @map("apartment_number")
-  postalCode      String  @map("postal_code")
-  city            String
-  countryCode     String  @map("country_code")
-  countryName     String  @map("country_name")
-
-  publisher Publisher @relation(fields: [publisherId], references: [id])
-
-  @@map("v_publisher_seat")
-}
-
-/// Warstwa 2. Liczniki egzemplarzy wydania.
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 view VEditionAvailability {
-  editionId   String @unique @map("edition_id")
-  workId      String @map("work_id")
-  totalCopies Int    @map("total_copies")
+  editionId   String  @unique @map("edition_id")
+  bookId      String  @map("book_id")
+  totalCopies Int     @map("total_copies")
   available   Int
-  onLoan      Int    @map("on_loan")
+  onLoan      Int     @map("on_loan")
   unavailable Int
-
-  edition Edition @relation(fields: [editionId], references: [id])
+  edition     Edition @relation(fields: [editionId], references: [id])
 
   @@map("v_edition_availability")
 }
 
-/// Warstwa 2. Liczniki egzemplarzy pozycji ze wszystkich wydań.
-view VWorkAvailability {
-  workId        String  @unique @map("work_id")
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VBookAvailability {
+  bookId        String  @unique @map("book_id")
   editionsCount Int     @map("editions_count")
   totalCopies   Int     @map("total_copies")
   available     Int
   onLoan        Int     @map("on_loan")
   unavailable   Int
   isAvailable   Boolean @map("is_available")
+  book          Book    @relation(fields: [bookId], references: [id])
 
-  work Work @relation(fields: [workId], references: [id])
-
-  @@map("v_work_availability")
+  @@map("v_book_availability")
 }
 
-/// Warstwa 2. Wypożyczenia i rezerwacje użytkownika; canBorrow = warunek WF-16.
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 view VUserLoanStats {
   userId              String  @unique @map("user_id")
-  isActive            Boolean @map("is_active")
+  active              Boolean
   activeLoans         Int     @map("active_loans")
   overdueLoans        Int     @map("overdue_loans")
   pendingReservations Int     @map("pending_reservations")
   canBorrow           Boolean @map("can_borrow")
-
-  user User @relation(fields: [userId], references: [id])
+  user                User    @relation(fields: [userId], references: [id])
 
   @@map("v_user_loan_stats")
 }
 
-/// Warstwa 3, czytelnik. Własne wypożyczenia (filtr po userId z sesji).
-view VMemberLoan {
-  loanId      String    @unique @map("loan_id")
-  userId      String    @map("user_id")
-  workId      String    @map("work_id")
-  title       String
-  inventoryNo String    @map("inventory_no")
-  loanedAt    DateTime  @map("loaned_at")
-  dueAt       DateTime  @map("due_at")
-  returnedAt  DateTime? @map("returned_at")
-  isActive    Boolean   @map("is_active")
-  isOverdue   Boolean   @map("is_overdue")
-  daysOverdue Int       @map("days_overdue")
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VAuthorStats {
+  authorId   String @unique @map("author_id")
+  booksCount Int    @map("books_count")
 
-  @@map("v_member_loans")
+  @@map("v_author_stats")
 }
 
-/// Warstwa 3, czytelnik. Własne rezerwacje z pozycją w kolejce.
-view VMemberReservation {
-  reservationId String            @unique @map("reservation_id")
-  userId        String            @map("user_id")
-  workId        String            @map("work_id")
-  title         String
-  status        ReservationStatus
-  createdAt     DateTime          @map("created_at")
-  closedAt      DateTime?         @map("closed_at")
-  isPending     Boolean           @map("is_pending")
-  queuePosition Int?              @map("queue_position")
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VPublisherStats {
+  publisherId   String @unique @map("publisher_id")
+  editionsCount Int    @map("editions_count")
+  copiesCount   Int    @map("copies_count")
 
-  @@map("v_member_reservations")
+  @@map("v_publisher_stats")
 }
 
-/// Warstwa 3, bibliotekarz. Wypożyczenia z danymi czytelnika i egzemplarza.
-view VLoanDetails {
-  loanId        String    @unique @map("loan_id")
-  copyId        String    @map("copy_id")
-  inventoryNo   String    @map("inventory_no")
-  editionId     String    @map("edition_id")
-  isbn          String
-  workId        String    @map("work_id")
-  title         String
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VCopyState {
+  copyId            String    @unique @map("copy_id")
+  editionId         String    @map("edition_id")
+  bookId            String    @map("book_id")
+  inventoryNumber   String    @map("inventory_number") @db.VarChar(50)
+  statusTechnicalId String    @map("status_technical_id")
+  activeLoanId      String?   @map("active_loan_id")
+  activeLoanUserId  String?   @map("active_loan_user_id")
+  dueDate           DateTime? @map("due_date")
+  state             String
+  isLoanable        Boolean   @map("is_loanable")
+  copy              Copy      @relation(fields: [copyId], references: [copyId])
+
+  @@map("v_copy_state")
+}
+
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VLoanState {
+  loanId          String    @unique @map("loan_id")
+  copyId          String    @map("copy_id")
+  inventoryNumber String    @map("inventory_number") @db.VarChar(50)
+  editionId       String    @map("edition_id")
+  bookId          String    @map("book_id")
+  userId          String    @map("user_id")
+  reservationId   String?   @map("reservation_id")
+  startDate       DateTime  @map("start_date")
+  dueDate         DateTime  @map("due_date")
+  returnDate      DateTime? @map("return_date")
+  isActive        Boolean   @map("is_active")
+  isOverdue       Boolean   @map("is_overdue")
+  daysOverdue     Int       @map("days_overdue")
+
+  @@map("v_loan_state")
+}
+
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VReservationState {
+  reservationId String    @unique @map("reservation_id")
+  bookId        String    @map("book_id")
   userId        String    @map("user_id")
-  userEmail     String    @map("user_email")
-  userFirstName String    @map("user_first_name")
-  userLastName  String    @map("user_last_name")
-  loanedAt      DateTime  @map("loaned_at")
-  dueAt         DateTime  @map("due_at")
-  returnedAt    DateTime? @map("returned_at")
-  isActive      Boolean   @map("is_active")
-  isOverdue     Boolean   @map("is_overdue")
-  daysOverdue   Int       @map("days_overdue")
+  statusId      String    @map("status_id")
+  createdAt     DateTime  @map("created_at")
+  closedAt      DateTime? @map("closed_at")
+  isPending     Boolean   @map("is_pending")
+  queuePosition Int?      @map("queue_position")
 
-  /// Wyszukiwanie po danych czytelnika (userSearchWhere).
-  user User @relation(fields: [userId], references: [id])
-
-  @@map("v_loan_details")
+  @@map("v_reservation_state")
 }
 
-/// Warstwa 3, bibliotekarz. Aktywne wypożyczenia po terminie.
-view VOverdueLoan {
-  loanId      String  @unique @map("loan_id")
-  userId      String  @map("user_id")
-  daysOverdue Int     @map("days_overdue")
-  userPhones  String? @map("user_phones")
+/// This view or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+view VPublisherSeat {
+  publisherId     String    @unique @map("publisher_id")
+  addressId       String    @map("address_id")
+  street          String    @db.VarChar(200)
+  buildingNumber  String    @map("building_number") @db.VarChar(10)
+  apartmentNumber String?   @map("apartment_number") @db.VarChar(10)
+  postalCode      String    @map("postal_code") @db.VarChar(20)
+  city            String    @db.VarChar(100)
+  countryId       String    @map("country_id") @db.VarChar(2)
+  fullCountryName String    @map("full_country_name") @db.VarChar(100)
+  publisher       Publisher @relation(fields: [publisherId], references: [id])
 
-  @@map("v_overdue_loans")
-}
-
-/// Warstwa 3, bibliotekarz. Rezerwacje z czytelnikiem, kolejką i gotowością do realizacji.
-view VReservationDetails {
-  reservationId  String            @unique @map("reservation_id")
-  workId         String            @map("work_id")
-  title          String
-  userId         String            @map("user_id")
-  userEmail      String            @map("user_email")
-  userFirstName  String            @map("user_first_name")
-  userLastName   String            @map("user_last_name")
-  status         ReservationStatus
-  createdAt      DateTime          @map("created_at")
-  closedAt       DateTime?         @map("closed_at")
-  isPending      Boolean           @map("is_pending")
-  queuePosition  Int?              @map("queue_position")
-  readyToFulfill Boolean           @map("ready_to_fulfill")
-
-  /// Wyszukiwanie po danych czytelnika i ISBN wydań pozycji.
-  user User @relation(fields: [userId], references: [id])
-  work Work @relation(fields: [workId], references: [id])
-
-  @@map("v_reservation_details")
+  @@map("v_publisher_seat")
 }

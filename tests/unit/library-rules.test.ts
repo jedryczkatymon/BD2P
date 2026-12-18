@@ -77,7 +77,7 @@ describe("parseAuthorsText", () => {
 });
 
 describe("getBorrowBlockReason", () => {
-	const ok = { isActive: true, activeCount: 0, overdueCount: 0 };
+	const ok = { active: true, activeCount: 0, overdueCount: 0 };
 
 	it("pozwala wypożyczać aktywnemu czytelnikowi w limicie", () => {
 		expect(getBorrowBlockReason(ok)).toBeNull();
@@ -85,7 +85,7 @@ describe("getBorrowBlockReason", () => {
 	});
 
 	it("blokuje nieaktywne konto", () => {
-		expect(getBorrowBlockReason({ ...ok, isActive: false })).toEqual({
+		expect(getBorrowBlockReason({ ...ok, active: false })).toEqual({
 			code: "FORBIDDEN",
 			message: "Konto czytelnika jest nieaktywne",
 		});
@@ -105,7 +105,7 @@ describe("getBorrowBlockReason", () => {
 
 	it("nieaktywne konto ma pierwszeństwo przed pozostałymi powodami", () => {
 		const block = getBorrowBlockReason({
-			isActive: false,
+			active: false,
 			activeCount: 9,
 			overdueCount: 3,
 		});

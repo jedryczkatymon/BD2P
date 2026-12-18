@@ -18,7 +18,7 @@ async function insertAuthor(
 	values: { countryCode?: string | null; birthYear?: number | null } = {},
 ) {
 	await client.query(
-		`INSERT INTO "Author" (id, "personId", "countryCode", "birthYear")
+		`INSERT INTO author (id, person_id, country_id, birth_year)
 		 VALUES ($1, $2, $3, $4)`,
 		[
 			randomUUID(),
@@ -35,7 +35,7 @@ async function insertPublisher(
 ) {
 	const id = randomUUID();
 	await client.query(
-		`INSERT INTO "Publisher" (id, name, email, website)
+		`INSERT INTO publisher (id, publisher_name, email, website)
 		 VALUES ($1, $2, $3, $4)`,
 		[id, `Wydawnictwo ${id}`, values.email ?? null, values.website ?? null],
 	);
@@ -48,7 +48,7 @@ async function insertWork(
 	const id = randomUUID();
 	await ensureLanguage(client);
 	await client.query(
-		`INSERT INTO "Work" (id, title, "originalYear", "originalLanguageCode")
+		`INSERT INTO book (id, title, original_publish_date, original_language_code)
 		 VALUES ($1, 'Pozycja', $2, 'pol')`,
 		[id, values.originalYear ?? null],
 	);
@@ -61,13 +61,13 @@ async function insertEdition(
 ) {
 	const workId = await insertWork(client);
 	const publisherId = randomUUID();
-	await client.query(`INSERT INTO "Publisher" (id, name) VALUES ($1, $2)`, [
-		publisherId,
-		`Wydawnictwo ${publisherId}`,
-	]);
+	await client.query(
+		`INSERT INTO publisher (id, publisher_name) VALUES ($1, $2)`,
+		[publisherId, `Wydawnictwo ${publisherId}`],
+	);
 	const coverTypeId = values.coverTypeId ?? (await insertCoverType(client));
 	await client.query(
-		`INSERT INTO "Edition" (id, "workId", isbn, "pageCount", "publicationYear", "languageCode", "coverTypeId", "publisherId")
+		`INSERT INTO edition (id, book_id, isbn, page_count, publication_year, language_code, cover_type_id, publisher_id)
 		 VALUES ($1, $2, $3, 100, 2020, 'pol', $4, $5)`,
 		[
 			randomUUID(),
@@ -80,18 +80,21 @@ async function insertEdition(
 }
 
 describe.skipIf(!DATABASE_URL)("Słowniki krajów i języków", () => {
-	it.each(["pl", "POL", "P1"])(
-		"odrzuca niepoprawny kod kraju: %s (CHECK)",
-		(code) =>
-			withRollback(async (client) => {
-				const error = await pgErrorCode(client, () =>
-					client.query(`INSERT INTO "Country" (code, name) VALUES ($1, $2)`, [
-						code,
-						`Kraj ${code}`,
-					]),
-				);
-				expect(error).toBe("23514");
-			}),
+	// 23514 — CHECK formatu, 22001 — wartość dłuższa niż VARCHAR(n).
+	it.each([
+		["pl", "23514"],
+		["P1", "23514"],
+		["POL", "22001"],
+	])("odrzuca niepoprawny kod kraju: %s (%s)", (code, expected) =>
+		withRollback(async (client) => {
+			const error = await pgErrorCode(client, () =>
+				client.query(
+					`INSERT INTO country (id, full_country_name) VALUES ($1, $2)`,
+					[code, `Kraj ${code}`],
+				),
+			);
+			expect(error).toBe(expected);
+		}),
 	);
 
 	it("przyjmuje trzyliterowy kod języka (ISO 639-2)", () =>
@@ -99,25 +102,28 @@ describe.skipIf(!DATABASE_URL)("Słowniki krajów i języków", () => {
 			await ensureLanguage(client, "cat", "kataloński");
 		}));
 
-	it.each(["pl", "POL", "p1l", "pols"])(
-		"odrzuca niepoprawny kod języka: %s (CHECK)",
-		(code) =>
-			withRollback(async (client) => {
-				const error = await pgErrorCode(client, () =>
-					client.query(`INSERT INTO "Language" (code, name) VALUES ($1, $2)`, [
-						code,
-						`Język ${code}`,
-					]),
-				);
-				expect(error).toBe("23514");
-			}),
+	it.each([
+		["pl", "23514"],
+		["POL", "23514"],
+		["p1l", "23514"],
+		["pols", "22001"],
+	])("odrzuca niepoprawny kod języka: %s (%s)", (code, expected) =>
+		withRollback(async (client) => {
+			const error = await pgErrorCode(client, () =>
+				client.query(
+					`INSERT INTO language (code, language_name) VALUES ($1, $2)`,
+					[code, `Język ${code}`],
+				),
+			);
+			expect(error).toBe(expected);
+		}),
 	);
 
 	it("odrzuca pozycję z nieznanym językiem oryginału (FK)", () =>
 		withRollback(async (client) => {
 			const error = await pgErrorCode(client, () =>
 				client.query(
-					`INSERT INTO "Work" (id, title, "originalLanguageCode")
+					`INSERT INTO book (id, title, original_language_code)
 					 VALUES ($1, 'Pozycja', 'zzz')`,
 					[randomUUID()],
 				),
@@ -129,12 +135,12 @@ describe.skipIf(!DATABASE_URL)("Słowniki krajów i języków", () => {
 		withRollback(async (client) => {
 			await ensureLanguage(client);
 			await client.query(
-				`INSERT INTO "Work" (id, title, "originalLanguageCode")
+				`INSERT INTO book (id, title, original_language_code)
 				 VALUES ($1, 'Pozycja', 'pol')`,
 				[randomUUID()],
 			);
 			const error = await pgErrorCode(client, () =>
-				client.query(`DELETE FROM "Language" WHERE code = 'pol'`),
+				client.query(`DELETE FROM language WHERE code = 'pol'`),
 			);
 			expect(error).toBe("23503");
 		}));
@@ -207,14 +213,18 @@ describe.skipIf(!DATABASE_URL)("Pozycje i wydania", () => {
 			}),
 	);
 
-	it.each(["", "   ", "x".repeat(31)])(
-		"odrzuca pusty lub za długi rok powstania: %j (CHECK)",
-		(originalYear) =>
+	it.each([
+		["", "23514"],
+		["   ", "23514"],
+		["x".repeat(31), "22001"],
+	])(
+		"odrzuca pusty lub za długi rok powstania: %j (%s)",
+		(originalYear, expected) =>
 			withRollback(async (client) => {
 				const error = await pgErrorCode(client, () =>
 					insertWork(client, { originalYear }),
 				);
-				expect(error).toBe("23514");
+				expect(error).toBe(expected);
 			}),
 	);
 
@@ -227,17 +237,17 @@ describe.skipIf(!DATABASE_URL)("Pozycje i wydania", () => {
 	);
 
 	it.each([
-		"978030640615",
-		"97803064061570",
-		"978-0306406157",
-		"978030640615X",
-		"5901234123457",
-	])("odrzuca niepoprawny ISBN-13: %s (CHECK)", (isbn) =>
+		["978030640615", "23514"],
+		["978030640615X", "23514"],
+		["5901234123457", "23514"],
+		["97803064061570", "22001"],
+		["978-0306406157", "22001"],
+	])("odrzuca niepoprawny ISBN-13: %s (%s)", (isbn, expected) =>
 		withRollback(async (client) => {
 			const error = await pgErrorCode(client, () =>
 				insertEdition(client, { isbn }),
 			);
-			expect(error).toBe("23514");
+			expect(error).toBe(expected);
 		}),
 	);
 
@@ -254,7 +264,7 @@ describe.skipIf(!DATABASE_URL)("Pozycje i wydania", () => {
 			const coverTypeId = await insertCoverType(client);
 			await insertEdition(client, { coverTypeId });
 			const error = await pgErrorCode(client, () =>
-				client.query(`DELETE FROM "CoverType" WHERE id = $1`, [coverTypeId]),
+				client.query(`DELETE FROM cover WHERE id = $1`, [coverTypeId]),
 			);
 			expect(error).toBe("23503");
 		}));
@@ -263,7 +273,7 @@ describe.skipIf(!DATABASE_URL)("Pozycje i wydania", () => {
 describe.skipIf(!DATABASE_URL)("Powiązania autorów i gatunków", () => {
 	async function insertGenre(client: pg.Client): Promise<string> {
 		const id = randomUUID();
-		await client.query(`INSERT INTO "Genre" (id, name) VALUES ($1, $2)`, [
+		await client.query(`INSERT INTO genre (id, genre_name) VALUES ($1, $2)`, [
 			id,
 			`Gatunek ${id}`,
 		]);
@@ -272,10 +282,10 @@ describe.skipIf(!DATABASE_URL)("Powiązania autorów i gatunków", () => {
 
 	async function insertAuthorId(client: pg.Client): Promise<string> {
 		const id = randomUUID();
-		await client.query(
-			`INSERT INTO "Author" (id, "personId") VALUES ($1, $2)`,
-			[id, await insertPerson(client, "Jan")],
-		);
+		await client.query(`INSERT INTO author (id, person_id) VALUES ($1, $2)`, [
+			id,
+			await insertPerson(client, "Jan"),
+		]);
 		return id;
 	}
 
@@ -284,11 +294,11 @@ describe.skipIf(!DATABASE_URL)("Powiązania autorów i gatunków", () => {
 			const genreId = await insertGenre(client);
 			const workId = await insertWork(client);
 			await client.query(
-				`INSERT INTO "WorkGenre" ("workId", "genreId") VALUES ($1, $2)`,
+				`INSERT INTO book_genre (book_id, genre_id) VALUES ($1, $2)`,
 				[workId, genreId],
 			);
 			const error = await pgErrorCode(client, () =>
-				client.query(`DELETE FROM "Genre" WHERE id = $1`, [genreId]),
+				client.query(`DELETE FROM genre WHERE id = $1`, [genreId]),
 			);
 			expect(error).toBe("23503");
 		}));
@@ -298,12 +308,12 @@ describe.skipIf(!DATABASE_URL)("Powiązania autorów i gatunków", () => {
 			const genreId = await insertGenre(client);
 			const authorId = await insertAuthorId(client);
 			await client.query(
-				`INSERT INTO "AuthorGenre" ("authorId", "genreId") VALUES ($1, $2)`,
+				`INSERT INTO author_genre (author_id, genre_id) VALUES ($1, $2)`,
 				[authorId, genreId],
 			);
-			await client.query(`DELETE FROM "Genre" WHERE id = $1`, [genreId]);
+			await client.query(`DELETE FROM genre WHERE id = $1`, [genreId]);
 			const { rowCount } = await client.query(
-				`SELECT 1 FROM "AuthorGenre" WHERE "authorId" = $1`,
+				`SELECT 1 FROM author_genre WHERE author_id = $1`,
 				[authorId],
 			);
 			expect(rowCount).toBe(0);
@@ -314,12 +324,12 @@ describe.skipIf(!DATABASE_URL)("Powiązania autorów i gatunków", () => {
 			const authorId = await insertAuthorId(client);
 			const workId = await insertWork(client);
 			await client.query(
-				`INSERT INTO "WorkAuthor" (id, "workId", "authorId", "authorOrder")
+				`INSERT INTO book_author (id, book_id, author_id, author_order)
 				 VALUES ($1, $2, $3, 1)`,
 				[randomUUID(), workId, authorId],
 			);
 			const error = await pgErrorCode(client, () =>
-				client.query(`DELETE FROM "Author" WHERE id = $1`, [authorId]),
+				client.query(`DELETE FROM author WHERE id = $1`, [authorId]),
 			);
 			expect(error).toBe("23503");
 		}));

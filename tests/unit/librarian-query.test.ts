@@ -42,13 +42,13 @@ describe("buildLibrarianHref", () => {
 			buildLibrarianHref("archive", 1, {
 				pageSize: 50,
 				q: "nowak",
-				status: "CANCELLED",
+				statusId: "CANCELLED",
 				section: "reservations",
 				overdue: true,
 			}),
 		);
 		expect(params.get("q")).toBe("nowak");
-		expect(params.get("status")).toBe("CANCELLED");
+		expect(params.get("statusId")).toBe("CANCELLED");
 		expect(params.get("section")).toBe("reservations");
 		expect(params.get("overdue")).toBe("1");
 	});

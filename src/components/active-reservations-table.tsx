@@ -7,14 +7,14 @@ import { useState } from "react";
 import { api } from "~/trpc/react";
 
 type ReservationRow = {
-	id: string;
+	reservationId: string;
 	createdAt: Date;
 	user: {
 		id: string;
 		email: string;
 		person: { firstName: string; lastName: string };
 	};
-	work: { id: string; title: string };
+	book: { id: string; title: string };
 };
 
 function formatDate(date: Date) {
@@ -80,13 +80,13 @@ export function ActiveReservationsTable({
 				</thead>
 				<tbody className="divide-y divide-stone-200">
 					{items.map((reservation) => (
-						<tr key={reservation.id}>
+						<tr key={reservation.reservationId}>
 							<td className="px-3 py-2">
 								<Link
 									className="font-medium text-stone-900 hover:text-teal-800"
-									href={`/books/${reservation.work.id}`}
+									href={`/books/${reservation.book.id}`}
 								>
-									{reservation.work.title}
+									{reservation.book.title}
 								</Link>
 							</td>
 							<td className="px-3 py-2">
@@ -105,10 +105,12 @@ export function ActiveReservationsTable({
 								<div className="flex flex-wrap gap-2">
 									<button
 										className="rounded-md bg-stone-900 px-2.5 py-1 font-medium text-white text-xs transition hover:bg-teal-800 disabled:opacity-50"
-										disabled={pendingId === reservation.id || busy}
+										disabled={pendingId === reservation.reservationId || busy}
 										onClick={() => {
-											setPendingId(reservation.id);
-											fulfill.mutate({ reservationId: reservation.id });
+											setPendingId(reservation.reservationId);
+											fulfill.mutate({
+												reservationId: reservation.reservationId,
+											});
 										}}
 										type="button"
 									>
@@ -116,10 +118,12 @@ export function ActiveReservationsTable({
 									</button>
 									<button
 										className="rounded-md border border-stone-300 bg-white px-2.5 py-1 text-stone-800 text-xs transition hover:border-teal-700 hover:text-teal-800 disabled:opacity-50"
-										disabled={pendingId === reservation.id || busy}
+										disabled={pendingId === reservation.reservationId || busy}
 										onClick={() => {
-											setPendingId(reservation.id);
-											cancel.mutate({ reservationId: reservation.id });
+											setPendingId(reservation.reservationId);
+											cancel.mutate({
+												reservationId: reservation.reservationId,
+											});
 										}}
 										type="button"
 									>

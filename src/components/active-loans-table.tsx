@@ -7,17 +7,17 @@ import { useState } from "react";
 import { api } from "~/trpc/react";
 
 type LoanRow = {
-	id: string;
-	loanedAt: Date;
-	dueAt: Date;
-	overdue: boolean;
-	inventoryNo: string;
+	loanId: string;
+	startDate: Date;
+	dueDate: Date;
+	isOverdue: boolean;
+	inventoryNumber: string;
 	user: {
 		id: string;
 		email: string;
 		person: { firstName: string; lastName: string };
 	};
-	work: { id: string; title: string };
+	book: { id: string; title: string };
 	edition: { id: string; isbn: string };
 };
 
@@ -73,22 +73,22 @@ export function ActiveLoansTable({ items }: ActiveLoansTableProps) {
 				<tbody className="divide-y divide-stone-200">
 					{items.map((loan) => (
 						<tr
-							className={loan.overdue ? "bg-red-50/60" : undefined}
-							key={loan.id}
+							className={loan.isOverdue ? "bg-red-50/60" : undefined}
+							key={loan.loanId}
 						>
 							<td className="px-3 py-2">
 								<Link
 									className="font-medium text-stone-900 hover:text-teal-800"
-									href={`/books/${loan.work.id}`}
+									href={`/books/${loan.book.id}`}
 								>
-									{loan.work.title}
+									{loan.book.title}
 								</Link>
 								<p className="text-stone-500 text-xs">
 									ISBN {loan.edition.isbn}
 								</p>
 							</td>
 							<td className="px-3 py-2 font-mono text-stone-700">
-								{loan.inventoryNo}
+								{loan.inventoryNumber}
 							</td>
 							<td className="px-3 py-2">
 								<p className="text-stone-900">
@@ -97,29 +97,31 @@ export function ActiveLoansTable({ items }: ActiveLoansTableProps) {
 								<p className="text-stone-500 text-xs">{loan.user.email}</p>
 							</td>
 							<td className="px-3 py-2 text-stone-700">
-								{formatDate(loan.loanedAt)}
+								{formatDate(loan.startDate)}
 							</td>
 							<td className="px-3 py-2">
 								<span
 									className={
-										loan.overdue ? "font-medium text-red-800" : "text-stone-700"
+										loan.isOverdue
+											? "font-medium text-red-800"
+											: "text-stone-700"
 									}
 								>
-									{formatDate(loan.dueAt)}
-									{loan.overdue ? " (po terminie)" : null}
+									{formatDate(loan.dueDate)}
+									{loan.isOverdue ? " (po terminie)" : null}
 								</span>
 							</td>
 							<td className="px-3 py-2">
 								<button
 									className="rounded-md border border-stone-300 bg-white px-2.5 py-1 text-stone-800 text-xs transition hover:border-teal-700 hover:text-teal-800 disabled:opacity-50"
-									disabled={pendingId === loan.id || returnLoan.isPending}
+									disabled={pendingId === loan.loanId || returnLoan.isPending}
 									onClick={() => {
-										setPendingId(loan.id);
-										returnLoan.mutate({ loanId: loan.id });
+										setPendingId(loan.loanId);
+										returnLoan.mutate({ loanId: loan.loanId });
 									}}
 									type="button"
 								>
-									{pendingId === loan.id ? "…" : "Zwrot"}
+									{pendingId === loan.loanId ? "…" : "Zwrot"}
 								</button>
 							</td>
 						</tr>

@@ -28,7 +28,7 @@ export const addressShape = {
 	city: z.string().trim().min(1).max(100),
 };
 
-const countryCodeSchema = z
+const countryIdSchema = z
 	.string()
 	.trim()
 	.regex(/^[A-Z]{2}$/, "Nieprawidłowy kod kraju");
@@ -36,18 +36,18 @@ const countryCodeSchema = z
 /** Full address with a country from the dictionary (publishers). */
 export const addressWithCountrySchema = z.object({
 	...addressShape,
-	countryCode: countryCodeSchema,
+	countryId: countryIdSchema,
 });
 
 export const addressTypeSchema = z.enum(ADDRESS_TYPES);
 
 /** Mirrors the `address_postal_code_format` CHECK with a readable message. */
 export function assertAddress(address: {
-	countryCode: string;
+	countryId: string;
 	postalCode: string;
 }) {
 	if (
-		address.countryCode === "PL" &&
+		address.countryId === "PL" &&
 		!isValidPolishPostalCode(address.postalCode)
 	) {
 		throw new TRPCError({
@@ -78,14 +78,14 @@ function withSingleMain<T extends z.ZodTypeAny>(
 		.refine(
 			(list) =>
 				list.length === 0 ||
-				list.filter((entry) => entry.type === "MAIN").length === 1,
+				list.filter((entry) => entry.addressType === "MAIN").length === 1,
 			MAIN_COUNT_MESSAGE[owner],
 		);
 }
 
 /** Adresy użytkownika: 1–3, dokładnie jeden MAIN; kraj zawsze PL (dodawany na serwerze). */
 export const userAddressListSchema = withSingleMain(
-	z.object({ ...addressShape, type: addressTypeSchema }),
+	z.object({ ...addressShape, addressType: addressTypeSchema }),
 	"user",
 	1,
 );
@@ -94,15 +94,15 @@ export const userAddressListSchema = withSingleMain(
 export const publisherAddressListSchema = withSingleMain(
 	z.object({
 		...addressShape,
-		countryCode: countryCodeSchema,
-		type: addressTypeSchema,
+		countryId: countryIdSchema,
+		addressType: addressTypeSchema,
 	}),
 	"publisher",
 	0,
 );
 
 export type OwnerAddressInput = z.output<typeof addressWithCountrySchema> & {
-	type: (typeof ADDRESS_TYPES)[number];
+	addressType: (typeof ADDRESS_TYPES)[number];
 };
 
 /** Telefony: normalizacja, format jak CHECK phone_number_format, bez duplikatów, najwyżej 5. */
@@ -126,14 +126,18 @@ export const addressSelect = {
 		apartmentNumber: true,
 		postalCode: true,
 		city: true,
-		country: { select: { code: true, name: true } },
+		country: { select: { id: true, fullCountryName: true } },
 	},
 } as const;
 
-/** Adresy właściciela (UserAddress / PublisherAddress): najpierw MAIN. */
+/**
+ * Adresy właściciela (UserAddress / PublisherAddress): najpierw MAIN.
+ * address_type to VARCHAR z CHECK ('MAIN', 'CORRESPONDENCE'), sortowany
+ * alfabetycznie — kolejność malejąca stawia MAIN przed CORRESPONDENCE.
+ */
 export const ownerAddressesSelect = {
-	select: { type: true, address: addressSelect },
-	orderBy: { type: "asc" },
+	select: { addressType: true, address: addressSelect },
+	orderBy: { addressType: "desc" },
 } as const;
 
 export function addressSearchWhere(q: string): Prisma.AddressWhereInput {
@@ -168,7 +172,7 @@ const addressFieldsSelect = {
 	apartmentNumber: true,
 	postalCode: true,
 	city: true,
-	countryCode: true,
+	countryId: true,
 } as const;
 
 type StoredAddress = {
@@ -178,10 +182,10 @@ type StoredAddress = {
 	apartmentNumber: string | null;
 	postalCode: string;
 	city: string;
-	countryCode: string;
+	countryId: string;
 };
 
-function addressData({ type: _type, ...address }: OwnerAddressInput) {
+function addressData({ addressType: _type, ...address }: OwnerAddressInput) {
 	return address;
 }
 
@@ -192,7 +196,7 @@ function sameAddress(stored: StoredAddress, entry: OwnerAddressInput) {
 		stored.apartmentNumber === entry.apartmentNumber &&
 		stored.postalCode === entry.postalCode &&
 		stored.city === entry.city &&
-		stored.countryCode === entry.countryCode
+		stored.countryId === entry.countryId
 	);
 }
 
@@ -236,7 +240,7 @@ export async function replaceUserAddresses(
 		const addressId = reused[index];
 		await tx.userAddress.create({
 			data: {
-				type: entry.type,
+				addressType: entry.addressType,
 				user: { connect: { id: userId } },
 				address: addressId
 					? { connect: { id: addressId } }
@@ -269,7 +273,7 @@ export async function replacePublisherAddresses(
 		const addressId = reused[index];
 		await tx.publisherAddress.create({
 			data: {
-				type: entry.type,
+				addressType: entry.addressType,
 				publisher: { connect: { id: publisherId } },
 				address: addressId
 					? { connect: { id: addressId } }

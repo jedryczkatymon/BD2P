@@ -4,7 +4,7 @@ type LibrarianSearchFormProps = {
 	actionTab: string;
 	q?: string;
 	pageSize: number;
-	status?: string;
+	statusId?: string;
 	section?: string;
 	placeholder?: string;
 	extraFields?: ReactNode;
@@ -14,7 +14,7 @@ export function LibrarianSearchForm({
 	actionTab,
 	q,
 	pageSize,
-	status,
+	statusId,
 	section,
 	placeholder = "Szukaj…",
 	extraFields,
@@ -27,7 +27,9 @@ export function LibrarianSearchForm({
 		>
 			<input name="tab" type="hidden" value={actionTab} />
 			<input name="pageSize" type="hidden" value={pageSize} />
-			{status ? <input name="status" type="hidden" value={status} /> : null}
+			{statusId ? (
+				<input name="statusId" type="hidden" value={statusId} />
+			) : null}
 			{section ? <input name="section" type="hidden" value={section} /> : null}
 
 			<label className="min-w-[16rem] flex-1">

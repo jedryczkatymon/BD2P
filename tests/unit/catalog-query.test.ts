@@ -29,7 +29,7 @@ describe("buildCatalogHref", () => {
 			publisherId: "p1",
 			genreId: "c1",
 			languageCode: "en",
-			authorCountryCode: "GB",
+			authorCountryId: "GB",
 			availableOnly: true,
 		});
 		const params = new URL(href, "http://localhost").searchParams;
@@ -40,7 +40,7 @@ describe("buildCatalogHref", () => {
 		expect(params.get("publisherId")).toBe("p1");
 		expect(params.get("genreId")).toBe("c1");
 		expect(params.get("languageCode")).toBe("en");
-		expect(params.get("authorCountryCode")).toBe("GB");
+		expect(params.get("authorCountryId")).toBe("GB");
 		expect(params.get("available")).toBe("1");
 	});
 

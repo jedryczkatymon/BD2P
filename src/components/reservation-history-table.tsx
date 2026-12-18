@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 type HistoryRow = {
-	id: string;
-	status: "FULFILLED" | "CANCELLED" | "PENDING";
+	reservationId: string;
+	statusId: string;
 	createdAt: Date;
 	closedAt: Date | null;
 	user: {
@@ -10,17 +10,17 @@ type HistoryRow = {
 		email: string;
 		person: { firstName: string; lastName: string };
 	};
-	work: { id: string; title: string };
+	book: { id: string; title: string };
 };
 
 function formatDate(date: Date) {
 	return new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium" }).format(date);
 }
 
-function statusLabel(status: HistoryRow["status"]) {
-	if (status === "FULFILLED") return "Zrealizowana";
-	if (status === "CANCELLED") return "Anulowana";
-	return status;
+function statusLabel(statusId: HistoryRow["statusId"]) {
+	if (statusId === "FULFILLED") return "Zrealizowana";
+	if (statusId === "CANCELLED") return "Anulowana";
+	return statusId;
 }
 
 type ReservationHistoryTableProps = {
@@ -50,13 +50,13 @@ export function ReservationHistoryTable({
 				</thead>
 				<tbody className="divide-y divide-stone-200">
 					{items.map((row) => (
-						<tr key={row.id}>
+						<tr key={row.reservationId}>
 							<td className="px-3 py-2">
 								<Link
 									className="font-medium text-stone-900 hover:text-teal-800"
-									href={`/books/${row.work.id}`}
+									href={`/books/${row.book.id}`}
 								>
-									{row.work.title}
+									{row.book.title}
 								</Link>
 							</td>
 							<td className="px-3 py-2">
@@ -66,7 +66,7 @@ export function ReservationHistoryTable({
 								<p className="text-stone-500 text-xs">{row.user.email}</p>
 							</td>
 							<td className="px-3 py-2 text-stone-700">
-								{statusLabel(row.status)}
+								{statusLabel(row.statusId)}
 							</td>
 							<td className="px-3 py-2 text-stone-700">
 								{formatDate(row.createdAt)}

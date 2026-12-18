@@ -47,3 +47,5 @@ yarn-error.log*
 
 # prisma generated client
 /generated
+# Kopie definicji widoków zapisywane przez prisma db pull (źródło: database/06_views.sql)
+/prisma/views/

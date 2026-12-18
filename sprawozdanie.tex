@@ -258,7 +258,7 @@ System wspomaga obsługę lokalnej biblioteki poprzez prowadzenie katalogu zbior
 
 Bibliotekarz rejestruje nowych czytelników, zarządza katalogiem oraz obsługuje wypożyczenia, zwroty i rezerwacje. Zalogowany użytkownik może przeglądać własne konto, sprawdzać historię wypożyczeń oraz rezerwować niedostępne pozycje. Fizyczne wydanie i przyjęcie książki odbywa się w bibliotece, natomiast system zapisuje informacje o wykonanych operacjach.
 
-Zbiory opisano na trzech poziomach. Pozycja (\texttt{Work}) to utwór niezależny od konkretnej publikacji, np. \emph{Pan Tadeusz} Adama Mickiewicza. Zawiera tytuł, opcjonalny tytuł oryginalny i opis, opcjonalny rok powstania, język oryginału, autorów oraz gatunki. Wydanie (\texttt{Edition}) jest konkretną publikacją pozycji i zawiera EAN, rok wydania, język, oprawę (twardą lub miękką), liczbę stron oraz wydawnictwo. Każde wydanie może posiadać wiele fizycznych egzemplarzy (\texttt{Copy}), z których każdy ma unikalny numer inwentarzowy oraz stan techniczny: sprawny (dostępny), zagubiony lub w konserwacji. To, czy egzemplarz jest wypożyczony, wynika z rejestru wypożyczeń i nie jest zapisywane osobno.
+Zbiory opisano na trzech poziomach. Pozycja (\texttt{BOOK}) to utwór niezależny od konkretnej publikacji, np. \emph{Pan Tadeusz} Adama Mickiewicza. Zawiera tytuł, opcjonalny tytuł oryginalny i opis, opcjonalny rok powstania, język oryginału, autorów oraz gatunki. Wydanie (\texttt{EDITION}) jest konkretną publikacją pozycji i zawiera EAN, rok wydania, język, oprawę (twardą lub miękką), liczbę stron oraz wydawnictwo. Każde wydanie może posiadać wiele fizycznych egzemplarzy (\texttt{COPY}), z których każdy ma unikalny numer inwentarzowy oraz stan techniczny: sprawny (dostępny), zagubiony lub w konserwacji. To, czy egzemplarz jest wypożyczony, wynika z rejestru wypożyczeń i nie jest zapisywane osobno.
 
 Autor może mieć określony kraj pochodzenia i rok urodzenia, a wydawnictwo e-mail, stronę internetową oraz adresy: siedzibę i opcjonalnie adres korespondencyjny, każdy z krajem. Użytkownik ma adres zamieszkania, opcjonalnie adres korespondencyjny, oraz dowolną liczbę numerów telefonu (najwyżej pięć). Adresy są osobnymi rekordami, więc jeden adres mogą współdzielić np. domownicy. Kraje i języki pochodzą ze słowników opartych na kodach ISO, dzięki czemu ich nazwy są zapisywane w jednym miejscu.
 
@@ -314,17 +314,17 @@ Wymagania funkcjonalne określają czynności wykonywane przez użytkowników lu
 \item[WF-02. Wyszukiwanie pozycji.] System umożliwia każdemu użytkownikowi systemu, również niezalogowanemu, wyszukiwanie pozycji według tytułu (także oryginalnego), imienia lub nazwiska autora, gatunku oraz EAN lub wydawnictwa dowolnego wydania. Dopasowanie fragmentów tekstu nie rozróżnia wielkości liter. Dodatnia liczba całkowita może być również porównywana z rokiem powstania pozycji i rokiem wydania.
 \item[WF-03. Filtrowanie katalogu.] System umożliwia każdemu użytkownikowi systemu, również niezalogowanemu, ograniczenie wyników katalogu według autora, wydawnictwa dowolnego wydania, gatunku, języka dowolnego wydania, kraju pochodzenia autora i dostępności egzemplarzy. Wybrane filtry mogą być stosowane łącznie.
 \item[WF-04. Stronicowanie wyników katalogu.] System umożliwia każdemu użytkownikowi systemu, również niezalogowanemu, wybór strony wyników oraz liczby pozycji wyświetlanych na stronie: 50, 100 lub 200. Wyniki są prezentowane w kolejności rosnącej według tytułu.
-\item[WF-05. Wyświetlanie szczegółów pozycji.] System umożliwia każdemu użytkownikowi systemu, również niezalogowanemu, wyświetlenie opisu wybranej pozycji, przypisanych autorów z krajem pochodzenia i rokiem urodzenia, gatunków, listy wydań z ich danymi i dostępnością oraz zbiorczych informacji o egzemplarzach według statusów. Widok publiczny nie ujawnia numerów inwentarzowych ani danych osób wypożyczających.
+\item[WF-05. Wyświetlanie szczegółów pozycji.] System umożliwia każdemu użytkownikowi systemu, również niezalogowanemu, wyświetlenie opisu wybranej pozycji wraz z jej krajem pochodzenia, przypisanych autorów z krajem pochodzenia i rokiem urodzenia, gatunków, listy wydań z ich danymi (w tym tłumaczem) i dostępnością oraz zbiorczych informacji o egzemplarzach według statusów. Widok publiczny nie ujawnia numerów inwentarzowych ani danych osób wypożyczających.
 \end{description}
 
 \subsubsection{Rejestracja i własne konto}
 
 \begin{description}
-\item[WF-06. Rejestrowanie czytelnika.] System umożliwia wyłącznie bibliotekarzowi utworzenie konta nowego czytelnika po podaniu imienia, nazwiska, adresu e-mail, numeru PESEL, adresu zamieszkania (ulica, numer budynku, opcjonalny numer lokalu, kod pocztowy, miasto), opcjonalnego adresu korespondencyjnego, hasła początkowego i od zera do pięciu numerów telefonu. System sprawdza poprawność danych, unikalność adresu e-mail i numeru PESEL oraz długość hasła wynoszącą od 8 do 128 znaków. Znormalizowany PESEL musi składać się z dokładnie 11 cyfr, a kod pocztowy mieć polski format \texttt{00-000}; pięć cyfr bez myślnika jest automatycznie uzupełnianych o myślnik. Numer telefonu jest zapisywany bez spacji, myślników i nawiasów i musi składać się z opcjonalnego znaku \texttt{+} i od 6 do 15 cyfr. Użytkownik ma dokładnie jeden adres zamieszkania i najwyżej trzy adresy. Utworzone konto otrzymuje rolę \texttt{MEMBER} i domyślnie jest aktywne. Niezalogowany użytkownik systemu nie może samodzielnie założyć konta.
+\item[WF-06. Rejestrowanie czytelnika.] System umożliwia wyłącznie bibliotekarzowi utworzenie konta nowego czytelnika po podaniu imienia, opcjonalnego drugiego imienia, nazwiska, adresu e-mail, numeru PESEL, adresu zamieszkania (ulica, numer budynku, opcjonalny numer lokalu, kod pocztowy, miasto), opcjonalnego adresu korespondencyjnego, hasła początkowego i od zera do pięciu numerów telefonu. System sprawdza poprawność danych, unikalność adresu e-mail i numeru PESEL oraz długość hasła wynoszącą od 8 do 128 znaków. Znormalizowany PESEL musi składać się z dokładnie 11 cyfr, a kod pocztowy mieć polski format \texttt{00-000}; pięć cyfr bez myślnika jest automatycznie uzupełnianych o myślnik. Numer telefonu jest zapisywany bez spacji, myślników i nawiasów i musi składać się z opcjonalnego znaku \texttt{+} i od 6 do 15 cyfr. Użytkownik ma dokładnie jeden adres zamieszkania i najwyżej trzy adresy. Utworzone konto otrzymuje rolę \texttt{MEMBER} i domyślnie jest aktywne. Niezalogowany użytkownik systemu nie może samodzielnie założyć konta.
 \item[WF-07. Logowanie użytkownika.] System umożliwia czytelnikowi i bibliotekarzowi zalogowanie się przy użyciu adresu e-mail i hasła. Po poprawnym uwierzytelnieniu użytkownik uzyskuje dostęp do funkcji odpowiadających jego roli.
 \item[WF-08. Wylogowanie użytkownika.] System umożliwia zalogowanemu czytelnikowi i bibliotekarzowi wylogowanie się z aplikacji. Po zakończeniu sesji dostęp do funkcji chronionych wymaga ponownego uwierzytelnienia.
 \item[WF-09. Przeglądanie własnego konta.] System umożliwia zalogowanemu czytelnikowi i bibliotekarzowi wyświetlenie własnego profilu wraz z adresami i numerami telefonu, aktywnych wypożyczeń, historii maksymalnie 50 ostatnich zwrotów oraz własnych oczekujących rezerwacji.
-\item[WF-10. Edytowanie własnego profilu.] System umożliwia zalogowanemu czytelnikowi i bibliotekarzowi zmianę własnego imienia, nazwiska, numerów telefonu oraz adresów (dodanie, zmiana lub usunięcie adresu korespondencyjnego, zmiana adresu zamieszkania), z kontrolą formatu kodu pocztowego i numeru telefonu oraz wymogiem dokładnie jednego adresu zamieszkania. Podczas zapisu system aktualizuje dane profilu wskazanego przez sesję. Operacja nie pozwala zmienić numeru PESEL, adresu e-mail, roli ani aktywności konta.
+\item[WF-10. Edytowanie własnego profilu.] System umożliwia zalogowanemu czytelnikowi i bibliotekarzowi zmianę własnego imienia, drugiego imienia, nazwiska, numerów telefonu oraz adresów (dodanie, zmiana lub usunięcie adresu korespondencyjnego, zmiana adresu zamieszkania), z kontrolą formatu kodu pocztowego i numeru telefonu oraz wymogiem dokładnie jednego adresu zamieszkania. Podczas zapisu system aktualizuje dane profilu wskazanego przez sesję. Operacja nie pozwala zmienić numeru PESEL, adresu e-mail, roli ani aktywności konta.
 \end{description}
 
 \subsubsection{Rezerwacje}
@@ -341,7 +341,7 @@ Wymagania funkcjonalne określają czynności wykonywane przez użytkowników lu
 \begin{description}
 \item[WF-15. Wskazywanie odbiorcy i egzemplarza.] System umożliwia bibliotekarzowi wskazanie odbiorcy wypożyczenia przez identyfikator lub adres e-mail, a egzemplarza przez identyfikator lub numer inwentarzowy. System wyszukuje wskazane obiekty i odrzuca operację, jeżeli nie istnieją.
 \item[WF-16. Sprawdzanie warunków wypożyczenia.] Przed utworzeniem wypożyczenia system sprawdza, czy wskazany użytkownik ma aktywne konto, nie posiada przeterminowanych wypożyczeń i ma mniej niż pięć aktywnych wypożyczeń. System sprawdza również, czy egzemplarz ma status dostępny i nie posiada aktywnego wypożyczenia. Niespełnienie któregokolwiek warunku powoduje odmowę.
-\item[WF-17. Rejestrowanie wypożyczenia.] Po pozytywnej weryfikacji warunków system zapisuje wypożyczenie wskazanego egzemplarza na rzecz wybranego użytkownika. Ustala datę wypożyczenia, i wyznacza termin zwrotu po 14 dniach; aktywne wypożyczenie czyni egzemplarz niedostępnym bez zmiany jego statusu. Oczekujące rezerwacje tego użytkownika dotyczące pozycji, do której należy wypożyczane wydanie, otrzymują status zrealizowany i datę zamknięcia.
+\item[WF-17. Rejestrowanie wypożyczenia.] Po pozytywnej weryfikacji warunków system zapisuje wypożyczenie wskazanego egzemplarza na rzecz wybranego użytkownika. Ustala datę wypożyczenia, i wyznacza termin zwrotu po 14 dniach; aktywne wypożyczenie czyni egzemplarz niedostępnym bez zmiany jego statusu. Jeżeli użytkownik ma oczekującą rezerwację pozycji, do której należy wypożyczane wydanie, wypożyczenie zostaje z nią powiązane, a rezerwacja otrzymuje status zrealizowanej i datę zamknięcia.
 \item[WF-18. Rejestrowanie zwrotu.] System umożliwia bibliotekarzowi zarejestrowanie zwrotu aktywnego wypożyczenia. Zapisuje datę zwrotu, co przywraca dostępność egzemplarza o statusie dostępny; status egzemplarza nie jest przy tym zmieniany. Próba ponownego zwrotu zakończonego wypożyczenia jest odrzucana.
 \item[WF-19. Przeglądanie wypożyczeń.] System umożliwia bibliotekarzowi przeglądanie aktywnych wypożyczeń oraz historii zwrotów. Dla każdej pozycji prezentuje informacje potrzebne do identyfikacji użytkownika, egzemplarza i terminów.
 \item[WF-20. Wyszukiwanie wypożyczeń.] System umożliwia bibliotekarzowi wyszukiwanie wypożyczeń i rekordów historii według kryteriów udostępnionych w panelu bibliotekarza.
@@ -355,9 +355,9 @@ Funkcje zarządzania katalogiem są dostępne wyłącznie dla bibliotekarza. Obe
 \noindent\textbf{Zarządzanie pozycjami i wydaniami}
 
 \begin{description}
-\item[WF-22. Dodawanie pozycji.] System umożliwia bibliotekarzowi dodanie nowej pozycji po podaniu tytułu oraz opcjonalnie tytułu oryginalnego, opisu, roku powstania, autorów i gatunków; język oryginału wybierany jest ze słownika. System sprawdza poprawność danych, a następnie zapisuje pozycję i jej powiązania. Dodanie pozycji nie tworzy automatycznie wydania.
+\item[WF-22. Dodawanie pozycji.] System umożliwia bibliotekarzowi dodanie nowej pozycji po podaniu tytułu oraz opcjonalnie tytułu oryginalnego, opisu, roku powstania, autorów i gatunków; język oryginału oraz opcjonalny kraj pochodzenia wybierane są ze słowników. System sprawdza poprawność danych, a następnie zapisuje pozycję i jej powiązania. Dodanie pozycji nie tworzy automatycznie wydania.
 \item[WF-23. Edytowanie pozycji.] System umożliwia bibliotekarzowi zmianę danych istniejącej pozycji oraz jej powiązań z autorami i gatunkami. Po sprawdzeniu danych i ograniczeń integralności system zastępuje dotychczasowe przypisania nowymi i zapisuje zmiany.
-\item[WF-24. Dodawanie i edytowanie wydania.] System umożliwia bibliotekarzowi dodanie wydania do istniejącej pozycji lub zmianę jego danych po podaniu EAN, roku wydania, liczby stron, oprawy (twarda lub miękka), języka ze słownika oraz wydawnictwa. System sprawdza unikalność EAN i istnienie kodu języka. Dodanie wydania nie tworzy automatycznie egzemplarza.
+\item[WF-24. Dodawanie i edytowanie wydania.] System umożliwia bibliotekarzowi dodanie wydania do istniejącej pozycji lub zmianę jego danych po podaniu EAN, roku wydania, liczby stron, oprawy (twarda lub miękka), języka ze słownika i wydawnictwa oraz opcjonalnie tłumacza (w formacie „Nazwisko Imię”). System sprawdza unikalność EAN i istnienie kodu języka. Dodanie wydania nie tworzy automatycznie egzemplarza.
 \end{description}
 
 \noindent\textbf{Zarządzanie autorami}
@@ -489,7 +489,7 @@ Bibliotekarz wybiera rezerwację przeznaczoną do realizacji. Wypożyczenie egze
 
 \subsubsection{Założenia technologiczne}
 
-System wykorzystuje relacyjną bazę PostgreSQL oraz aplikację webową opartą na Next.js i TypeScript. Dostęp do danych zapewnia Prisma ORM, komunikację między interfejsem i serwerem obsługuje tRPC, a uwierzytelnianie i sesje realizuje Better Auth.
+System wykorzystuje relacyjną bazę PostgreSQL oraz aplikację webową opartą na Next.js i TypeScript. Strukturę bazy definiują skrypty SQL (podejście \textit{database first}), a dostęp do danych zapewnia generowany z niej klient Prisma; komunikację między interfejsem i serwerem obsługuje tRPC, a uwierzytelnianie i sesje realizuje Better Auth.
 
 Architekturę aplikacji oraz podział jej komponentów przedstawiono w punkcie~\ref{subsec:architektura-aplikacji}.
 
@@ -999,7 +999,7 @@ Model fizyczny opracowano dla PostgreSQL 16. Zachowuje on 24 tabele i 32 klucze 
   \PK & user\_id & \typ{TEXT} & \\
   \FK\,\UQ & person\_id & \typ{TEXT} & \\
   \UQ & email & \typ{VARCHAR(254)} & \\
-  \UQ & pesel & \typ{CHAR(11)} & \\
+  \UQ & pesel & \typ{VARCHAR(11)} & \\
   \FK\,\IX & role\_id & \typ{TEXT} & \\
    & active & \typ{BOOLEAN} & \\}
 
@@ -1107,17 +1107,17 @@ Model fizyczny opracowano dla PostgreSQL 16. Zachowuje on 24 tabele i 32 klucze 
 
 \noindent\textbf{Typy danych i opcjonalność}
 
-Identyfikatory większości rekordów przechowywane są jako \texttt{TEXT}; wyjątkiem są m.in. kody języka (\texttt{VARCHAR(3)}) i kraju (\texttt{VARCHAR(2)}). Pola tekstowe o ograniczonej długości wykorzystują \texttt{VARCHAR(n)}, PESEL ma typ \texttt{CHAR(11)}, a liczba stron, rok wydania i kolejność autorów -- \texttt{INTEGER}. Informacje o aktywności użytkownika i możliwości wypożyczenia danego stanu technicznego mają typ \texttt{BOOLEAN}. Daty zdarzeń zapisano jako \texttt{TIMESTAMP(3)} bez strefy czasowej. Atrybut \texttt{BOOK.original\_publish\_date} ma typ \texttt{VARCHAR(30)}, co pozwala przechowywać również nieprecyzyjne informacje o pierwszej publikacji.
+Identyfikatory większości rekordów przechowywane są jako \texttt{TEXT}; wyjątkiem są m.in. kody języka (\texttt{VARCHAR(3)}) i kraju (\texttt{VARCHAR(2)}). Pola tekstowe o ograniczonej długości wykorzystują \texttt{VARCHAR(n)}, także PESEL (\texttt{VARCHAR(11)} z ograniczeniem \texttt{CHECK} wymuszającym dokładnie 11 cyfr --- zbiór poprawnych wartości jest taki sam jak dla \texttt{CHAR(11)}, a wyszukiwanie fragmentu numeru operatorem \texttt{ILIKE} może korzystać z indeksu trigramowego, czego PostgreSQL nie zapewnia dla typu \texttt{CHAR}), a liczba stron, rok wydania i kolejność autorów -- \texttt{INTEGER}. Informacje o aktywności użytkownika i możliwości wypożyczenia danego stanu technicznego mają typ \texttt{BOOLEAN}. Daty zdarzeń zapisano jako \texttt{TIMESTAMP(3)} bez strefy czasowej; przechowują one czas UTC. Atrybut \texttt{BOOK.original\_publish\_date} ma typ \texttt{VARCHAR(30)}, co pozwala przechowywać również nieprecyzyjne informacje o pierwszej publikacji.
 
-Kolumny nieoznaczone na diagramie jako \texttt{NULL} są obowiązkowe. Wśród pól opcjonalnych znajdują się dane kontaktowe wydawnictwa, tytuł oryginalny, opis i informacja o pierwszej publikacji, kraj autora i utworu, rok urodzenia autora, tłumacz wydania, drugie imię osoby, numer lokalu w adresie, a także data zamknięcia rezerwacji, rezerwacja powiązana z wypożyczeniem i data jego zwrotu. W skrypcie DDL nie zdefiniowano domyślnych wartości \texttt{DEFAULT} dla kolumn; wartości obowiązkowe są przekazywane podczas zapisu. Status nowej rezerwacji jest kontrolowany przez wyzwalacz nadający stan oczekujący, jeśli nie wskazano go w operacji wstawienia.
+Kolumny nieoznaczone na diagramie jako \texttt{NULL} są obowiązkowe. Wśród pól opcjonalnych znajdują się dane kontaktowe wydawnictwa, tytuł oryginalny, opis i informacja o pierwszej publikacji, kraj autora i utworu, rok urodzenia autora, tłumacz wydania, drugie imię osoby, numer lokalu w adresie, a także data zamknięcia rezerwacji, rezerwacja powiązana z wypożyczeniem i data jego zwrotu. Skrypt DDL definiuje wartości domyślne \texttt{DEFAULT} tylko tam, gdzie wynikają one z reguł biznesowych lub z techniki generowania kluczy: identyfikatory \texttt{TEXT} otrzymują \texttt{gen\_random\_uuid()::text}, daty utworzenia rekordu i rozpoczęcia wypożyczenia --- bieżący czas UTC, nowy użytkownik --- rolę \texttt{MEMBER} i \texttt{active = true}, a nowy egzemplarz --- stan techniczny \texttt{AVAILABLE}. Termin zwrotu nie ma wartości domyślnej (14 dni ustala aplikacja). Status nowej rezerwacji nie ma wartości \texttt{DEFAULT}: nadaje go wyzwalacz, który ustawia stan oczekujący, jeśli nie wskazano go w operacji wstawienia.
 
 \noindent\textbf{Ograniczenia integralności i indeksy}
 
-Integralność encji i powiązań zapewniają ograniczenia \texttt{PRIMARY KEY}, \texttt{FOREIGN KEY}, \texttt{NOT NULL} i \texttt{UNIQUE}. Unikalność \texttt{BOOK\_AUTHOR(book\_id, author\_order)} jest odroczona do zakończenia transakcji (\texttt{DEFERRABLE INITIALLY DEFERRED}), co umożliwia zmianę kolejności autorów w ramach jednej transakcji. Złożony klucz obcy z \texttt{LOAN} oraz ograniczenie \texttt{UNIQUE} dla niepustego \texttt{reservation\_id} zabezpieczają realizację rezerwacji przez właściwego użytkownika i najwyżej jedno wypożyczenie.
+Integralność encji i powiązań zapewniają ograniczenia \texttt{PRIMARY KEY}, \texttt{FOREIGN KEY}, \texttt{NOT NULL} i \texttt{UNIQUE}. Unikalność \texttt{BOOK\_AUTHOR(book\_id, author\_order)} jest odroczona do zakończenia transakcji (\texttt{DEFERRABLE INITIALLY DEFERRED}), co umożliwia zmianę kolejności autorów w ramach jednej transakcji. Złożony klucz obcy \texttt{LOAN(reservation\_id, user\_id)} $\rightarrow$ \texttt{RESERVATION(reservation\_id, user\_id)} oraz ograniczenie \texttt{UNIQUE} dla niepustego \texttt{reservation\_id} zabezpieczają realizację rezerwacji przez właściwego użytkownika i najwyżej jedno wypożyczenie.
 
 Ograniczenia \texttt{CHECK} wymagają dodatniej liczby stron i dodatniej pozycji autora, jedenastu cyfr numeru PESEL, daty zwrotu nie wcześniejszej od daty wypożyczenia, niepustych części adresu, kodu pocztowego w formacie \texttt{00-000} dla adresów w Polsce, numeru telefonu złożonego z opcjonalnego znaku \texttt{+} i 6--15 cyfr oraz wartości \texttt{address\_type} ze zbioru \{\texttt{MAIN}, \texttt{CORRESPONDENCE}\}. Termin zwrotu również nie może być wcześniejszy od daty rozpoczęcia wypożyczenia. Sprawdzenie formatu PESEL nie obejmuje jego sumy kontrolnej.
 
-Klucze główne i ograniczenia unikalności są obsługiwane przez indeksy PostgreSQL. Dodatkowo zdefiniowano \textbf{częściowy indeks unikalny} dla \texttt{LOAN(copy\_id)} z warunkiem \texttt{return\_date IS NULL}. Wyklucza on jednoczesne istnienie dwóch aktywnych wypożyczeń tego samego egzemplarza, nie ograniczając liczby zapisów historycznych. Analogiczne częściowe indeksy unikalne \texttt{USER\_ADDRESS(user\_id)} i \texttt{PUBLISHER\_ADDRESS(publisher\_id)} z warunkiem \texttt{address\_type = 'MAIN'} dopuszczają najwyżej jeden adres zamieszkania użytkownika i jedną siedzibę wydawnictwa; wymóg co najmniej jednego adresu zamieszkania sprawdza aplikacja. Na rysunku~\ref{fig:model-fizyczny} plakietką IX oznaczono indeksy kolumn kluczy obcych, które nie są pierwszą kolumną klucza głównego ani ograniczenia unikalności (PostgreSQL nie tworzy ich automatycznie), a plakietką UQ* --- częściowe indeksy unikalne. Indeksy wspierające wyszukiwanie, filtrowanie i sortowanie zaprojektowano dla implementacji w Prisma; opisuje je punkt~\ref{subsec:indeksy}. Nazwa tabeli \texttt{USER} jest w poleceniach PostgreSQL zapisywana w cudzysłowie jako \texttt{"user"}.
+Klucze główne i ograniczenia unikalności są obsługiwane przez indeksy PostgreSQL. Dodatkowo zdefiniowano \textbf{częściowy indeks unikalny} dla \texttt{LOAN(copy\_id)} z warunkiem \texttt{return\_date IS NULL}. Wyklucza on jednoczesne istnienie dwóch aktywnych wypożyczeń tego samego egzemplarza, nie ograniczając liczby zapisów historycznych. Analogiczne częściowe indeksy unikalne \texttt{USER\_ADDRESS(user\_id)} i \texttt{PUBLISHER\_ADDRESS(publisher\_id)} z warunkiem \texttt{address\_type = 'MAIN'} dopuszczają najwyżej jeden adres zamieszkania użytkownika i jedną siedzibę wydawnictwa; wymóg co najmniej jednego adresu zamieszkania sprawdza aplikacja. Na rysunku~\ref{fig:model-fizyczny} plakietką IX oznaczono indeksy kolumn kluczy obcych, które nie są pierwszą kolumną klucza głównego ani ograniczenia unikalności (PostgreSQL nie tworzy ich automatycznie), a plakietką UQ* --- częściowe indeksy unikalne. Indeksy wspierające wyszukiwanie, filtrowanie i sortowanie opisuje punkt~\ref{subsec:indeksy}. Nazwa tabeli \texttt{USER} jest w poleceniach PostgreSQL zapisywana w cudzysłowie jako \texttt{"user"}.
 
 \subsubsection{Pozostałe elementy schematu i mechanizmy przetwarzania danych}
 \label{subsec:przetwarzanie-danych}
@@ -1130,7 +1130,7 @@ Wartości pochodne, w tym dostępność egzemplarzy, aktywność i przeterminowa
 
 Ze względu na przeznaczenie wyróżniono trzy typy: widoki bazowe (reguły pochodne dla pojedynczych rekordów), agregujące (liczniki i warunki zbiorcze) oraz prezentacyjne (dane przygotowane dla odbiorców: publiczne, czytelnika i bibliotekarza). Widoki wykorzystują tabele i wcześniej zdefiniowane widoki, w tym \texttt{v\_overdue\_loans}, który zawęża widok prezentacyjny \texttt{v\_loan\_details}.
 
-Tabela~\ref{tab:widoki} określa typ, encje i bezpośrednie źródła danych oraz pełną listę atrybutów wynikowych każdego widoku. Nazwy odpowiadają implementacji PostgreSQL w schemacie Prisma (m.in. \texttt{Work} --- pozycja, \texttt{Edition} --- wydanie, \texttt{Copy} --- egzemplarz, \texttt{Loan} --- wypożyczenie, \texttt{Reservation} --- rezerwacja, \texttt{user} --- użytkownik). Dokładne atrybuty źródłowe, połączenia tabel, filtry i wyrażenia obliczeniowe określają definicje SQL w punkcie~\ref{subsec:implementacja-widokow}.
+Tabela~\ref{tab:widoki} określa typ, encje i bezpośrednie źródła danych oraz pełną listę atrybutów wynikowych każdego widoku. Nazwy tabel źródłowych są nazwami z modelu fizycznego (rysunek~\ref{fig:model-fizyczny}), zapisanymi w poleceniach SQL małymi literami (m.in. \texttt{book} --- pozycja, \texttt{edition} --- wydanie, \texttt{copy} --- egzemplarz, \texttt{loan} --- wypożyczenie, \texttt{reservation} --- rezerwacja, \texttt{user} --- użytkownik). Dokładne atrybuty źródłowe, połączenia tabel, filtry i wyrażenia obliczeniowe określają definicje SQL w punkcie~\ref{subsec:implementacja-widokow}.
 
 {\footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -1150,39 +1150,39 @@ Tabela~\ref{tab:widoki} określa typ, encje i bezpośrednie źródła danych ora
 \endfoot
 \bottomrule
 \endlastfoot
-\nolinkurl{v_copy_state} & Bazowy & \nolinkurl{Copy}, \nolinkurl{Edition}, \nolinkurl{Loan} & \nolinkurl{copy_id}, \nolinkurl{edition_id}, \nolinkurl{work_id}, \nolinkurl{inventory_no}, \nolinkurl{status}, \nolinkurl{created_at}, \nolinkurl{active_loan_id}, \nolinkurl{active_loan_user_id}, \nolinkurl{due_at}, \nolinkurl{state}, \nolinkurl{is_loanable} & 16, 30 \\
+\nolinkurl{v_copy_state} & Bazowy & \nolinkurl{copy}, \nolinkurl{edition}, \nolinkurl{tech_status}, \nolinkurl{loan} & \nolinkurl{copy_id}, \nolinkurl{edition_id}, \nolinkurl{book_id}, \nolinkurl{inventory_number}, \nolinkurl{status_technical_id}, \nolinkurl{active_loan_id}, \nolinkurl{active_loan_user_id}, \nolinkurl{due_date}, \nolinkurl{state}, \nolinkurl{is_loanable} & 16, 30 \\
 \midrule
-\nolinkurl{v_loan_state} & Bazowy & \nolinkurl{Loan}, \nolinkurl{Copy}, \nolinkurl{Edition} & \nolinkurl{loan_id}, \nolinkurl{copy_id}, \nolinkurl{inventory_no}, \nolinkurl{edition_id}, \nolinkurl{work_id}, \nolinkurl{user_id}, \nolinkurl{loaned_at}, \nolinkurl{due_at}, \nolinkurl{returned_at}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue} & 16, 21 \\
+\nolinkurl{v_loan_state} & Bazowy & \nolinkurl{loan}, \nolinkurl{copy}, \nolinkurl{edition} & \nolinkurl{loan_id}, \nolinkurl{copy_id}, \nolinkurl{inventory_number}, \nolinkurl{edition_id}, \nolinkurl{book_id}, \nolinkurl{user_id}, \nolinkurl{reservation_id}, \nolinkurl{start_date}, \nolinkurl{due_date}, \nolinkurl{return_date}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue} & 16, 21 \\
 \midrule
-\nolinkurl{v_reservation_state} & Bazowy & \nolinkurl{Reservation} & \nolinkurl{reservation_id}, \nolinkurl{work_id}, \nolinkurl{user_id}, \nolinkurl{status}, \nolinkurl{created_at}, \nolinkurl{closed_at}, \nolinkurl{is_pending}, \nolinkurl{queue_position} & 13, 14 \\
+\nolinkurl{v_reservation_state} & Bazowy & \nolinkurl{reservation} & \nolinkurl{reservation_id}, \nolinkurl{book_id}, \nolinkurl{user_id}, \nolinkurl{status_id}, \nolinkurl{created_at}, \nolinkurl{closed_at}, \nolinkurl{is_pending}, \nolinkurl{queue_position} & 13, 14 \\
 \midrule
-\nolinkurl{v_publisher_seat} & Bazowy & \nolinkurl{PublisherAddress}, \nolinkurl{Address}, \nolinkurl{Country} & \nolinkurl{publisher_id}, \nolinkurl{address_id}, \nolinkurl{street}, \nolinkurl{building_number}, \nolinkurl{apartment_number}, \nolinkurl{postal_code}, \nolinkurl{city}, \nolinkurl{country_code}, \nolinkurl{country_name} & 5, 28 \\
+\nolinkurl{v_publisher_seat} & Bazowy & \nolinkurl{publisher_address}, \nolinkurl{address}, \nolinkurl{country} & \nolinkurl{publisher_id}, \nolinkurl{address_id}, \nolinkurl{street}, \nolinkurl{building_number}, \nolinkurl{apartment_number}, \nolinkurl{postal_code}, \nolinkurl{city}, \nolinkurl{country_id}, \nolinkurl{full_country_name} & 5, 28 \\
 \midrule
-\nolinkurl{v_edition_availability} & Agregujący & \nolinkurl{Edition}, \nolinkurl{v_copy_state} & \nolinkurl{edition_id}, \nolinkurl{work_id}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable} & 5 \\
+\nolinkurl{v_edition_availability} & Agregujący & \nolinkurl{edition}, \nolinkurl{v_copy_state} & \nolinkurl{edition_id}, \nolinkurl{book_id}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable} & 5 \\
 \midrule
-\nolinkurl{v_work_availability} & Agregujący & \nolinkurl{Work}, \nolinkurl{Edition}, \nolinkurl{v_copy_state} & \nolinkurl{work_id}, \nolinkurl{editions_count}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable}, \nolinkurl{is_available} & 1, 3, 5, 11 \\
+\nolinkurl{v_book_availability} & Agregujący & \nolinkurl{book}, \nolinkurl{edition}, \nolinkurl{v_copy_state} & \nolinkurl{book_id}, \nolinkurl{editions_count}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable}, \nolinkurl{is_available} & 1, 3, 5, 11 \\
 \midrule
-\nolinkurl{v_user_loan_stats} & Agregujący & \nolinkurl{user}, \nolinkurl{Reservation}, \nolinkurl{v_loan_state} & \nolinkurl{user_id}, \nolinkurl{is_active}, \nolinkurl{active_loans}, \nolinkurl{overdue_loans}, \nolinkurl{pending_reservations}, \nolinkurl{can_borrow} & 16, 36 \\
+\nolinkurl{v_user_loan_stats} & Agregujący & \nolinkurl{user}, \nolinkurl{reservation}, \nolinkurl{v_loan_state} & \nolinkurl{user_id}, \nolinkurl{active}, \nolinkurl{active_loans}, \nolinkurl{overdue_loans}, \nolinkurl{pending_reservations}, \nolinkurl{can_borrow} & 16, 36 \\
 \midrule
-\nolinkurl{v_author_stats} & Agregujący & \nolinkurl{Author}, \nolinkurl{WorkAuthor} & \nolinkurl{author_id}, \nolinkurl{works_count} & 26 \\
+\nolinkurl{v_author_stats} & Agregujący & \nolinkurl{author}, \nolinkurl{book_author} & \nolinkurl{author_id}, \nolinkurl{books_count} & 26 \\
 \midrule
-\nolinkurl{v_publisher_stats} & Agregujący & \nolinkurl{Publisher}, \nolinkurl{Edition}, \nolinkurl{Copy} & \nolinkurl{publisher_id}, \nolinkurl{editions_count}, \nolinkurl{copies_count} & 28 \\
+\nolinkurl{v_publisher_stats} & Agregujący & \nolinkurl{publisher}, \nolinkurl{edition}, \nolinkurl{copy} & \nolinkurl{publisher_id}, \nolinkurl{editions_count}, \nolinkurl{copies_count} & 28 \\
 \midrule
-\nolinkurl{v_public_catalog} & Prezentacyjny (publiczny) & \nolinkurl{Work}, \nolinkurl{Language}, \nolinkurl{WorkAuthor}, \nolinkurl{Author}, \nolinkurl{Person}, \nolinkurl{WorkGenre}, \nolinkurl{Genre}, \nolinkurl{v_work_availability} & \nolinkurl{work_id}, \nolinkurl{title}, \nolinkurl{original_title}, \nolinkurl{original_year}, \nolinkurl{description}, \nolinkurl{original_language_code}, \nolinkurl{original_language_name}, \nolinkurl{authors}, \nolinkurl{genres}, \nolinkurl{editions_count}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable}, \nolinkurl{is_available} & 1, 4, 5 \\
+\nolinkurl{v_public_catalog} & Prezentacyjny (publiczny) & \nolinkurl{book}, \nolinkurl{language}, \nolinkurl{book_author}, \nolinkurl{author}, \nolinkurl{person}, \nolinkurl{book_genre}, \nolinkurl{genre}, \nolinkurl{v_book_availability} & \nolinkurl{book_id}, \nolinkurl{title}, \nolinkurl{original_title}, \nolinkurl{original_publish_date}, \nolinkurl{description}, \nolinkurl{original_language_code}, \nolinkurl{original_language_name}, \nolinkurl{country_origin_id}, \nolinkurl{authors}, \nolinkurl{genres}, \nolinkurl{editions_count}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable}, \nolinkurl{is_available} & 1, 4, 5 \\
 \midrule
-\nolinkurl{v_public_edition} & Prezentacyjny (publiczny) & \nolinkurl{Edition}, \nolinkurl{Language}, \nolinkurl{CoverType}, \nolinkurl{Publisher}, \nolinkurl{v_publisher_seat}, \nolinkurl{v_edition_availability} & \nolinkurl{edition_id}, \nolinkurl{work_id}, \nolinkurl{isbn}, \nolinkurl{publication_year}, \nolinkurl{page_count}, \nolinkurl{language_code}, \nolinkurl{language_name}, \nolinkurl{cover_type_name}, \nolinkurl{publisher_id}, \nolinkurl{publisher_name}, \nolinkurl{publisher_website}, \nolinkurl{seat_city}, \nolinkurl{seat_country_code}, \nolinkurl{seat_country_name}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable} & 5 \\
+\nolinkurl{v_public_edition} & Prezentacyjny (publiczny) & \nolinkurl{edition}, \nolinkurl{language}, \nolinkurl{cover}, \nolinkurl{person}, \nolinkurl{publisher}, \nolinkurl{v_publisher_seat}, \nolinkurl{v_edition_availability} & \nolinkurl{edition_id}, \nolinkurl{book_id}, \nolinkurl{isbn}, \nolinkurl{publication_year}, \nolinkurl{page_count}, \nolinkurl{language_code}, \nolinkurl{language_name}, \nolinkurl{cover_type}, \nolinkurl{translator_name}, \nolinkurl{publisher_id}, \nolinkurl{publisher_name}, \nolinkurl{publisher_website}, \nolinkurl{seat_city}, \nolinkurl{seat_country_id}, \nolinkurl{seat_country_name}, \nolinkurl{total_copies}, \nolinkurl{available}, \nolinkurl{on_loan}, \nolinkurl{unavailable} & 5 \\
 \midrule
-\nolinkurl{v_member_loans} & Prezentacyjny (czytelnik) & \nolinkurl{Loan} (\nolinkurl{v_loan_state}), \nolinkurl{Work} & \nolinkurl{loan_id}, \nolinkurl{user_id}, \nolinkurl{work_id}, \nolinkurl{title}, \nolinkurl{inventory_no}, \nolinkurl{loaned_at}, \nolinkurl{due_at}, \nolinkurl{returned_at}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue} & 9 \\
+\nolinkurl{v_member_loans} & Prezentacyjny (czytelnik) & \nolinkurl{v_loan_state}, \nolinkurl{book} & \nolinkurl{loan_id}, \nolinkurl{user_id}, \nolinkurl{book_id}, \nolinkurl{title}, \nolinkurl{inventory_number}, \nolinkurl{start_date}, \nolinkurl{due_date}, \nolinkurl{return_date}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue} & 9 \\
 \midrule
-\nolinkurl{v_member_reservations} & Prezentacyjny (czytelnik) & \nolinkurl{Reservation} (\nolinkurl{v_reservation_state}), \nolinkurl{Work} & \nolinkurl{reservation_id}, \nolinkurl{user_id}, \nolinkurl{work_id}, \nolinkurl{title}, \nolinkurl{status}, \nolinkurl{created_at}, \nolinkurl{closed_at}, \nolinkurl{is_pending}, \nolinkurl{queue_position} & 9, 12 \\
+\nolinkurl{v_member_reservations} & Prezentacyjny (czytelnik) & \nolinkurl{v_reservation_state}, \nolinkurl{book} & \nolinkurl{reservation_id}, \nolinkurl{user_id}, \nolinkurl{book_id}, \nolinkurl{title}, \nolinkurl{status_id}, \nolinkurl{created_at}, \nolinkurl{closed_at}, \nolinkurl{is_pending}, \nolinkurl{queue_position} & 9, 12 \\
 \midrule
-\nolinkurl{v_loan_details} & Prezentacyjny (bibliotekarz) & \nolinkurl{Loan} (\nolinkurl{v_loan_state}), \nolinkurl{Edition}, \nolinkurl{Work}, \nolinkurl{user}, \nolinkurl{Person} & \nolinkurl{loan_id}, \nolinkurl{copy_id}, \nolinkurl{inventory_no}, \nolinkurl{edition_id}, \nolinkurl{isbn}, \nolinkurl{work_id}, \nolinkurl{title}, \nolinkurl{user_id}, \nolinkurl{user_email}, \nolinkurl{user_first_name}, \nolinkurl{user_last_name}, \nolinkurl{loaned_at}, \nolinkurl{due_at}, \nolinkurl{returned_at}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue} & 19, 20 \\
+\nolinkurl{v_loan_details} & Prezentacyjny (bibliotekarz) & \nolinkurl{v_loan_state}, \nolinkurl{edition}, \nolinkurl{book}, \nolinkurl{user}, \nolinkurl{person} & \nolinkurl{loan_id}, \nolinkurl{copy_id}, \nolinkurl{inventory_number}, \nolinkurl{edition_id}, \nolinkurl{isbn}, \nolinkurl{book_id}, \nolinkurl{title}, \nolinkurl{user_id}, \nolinkurl{user_email}, \nolinkurl{user_first_name}, \nolinkurl{user_last_name}, \nolinkurl{reservation_id}, \nolinkurl{start_date}, \nolinkurl{due_date}, \nolinkurl{return_date}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue} & 19, 20 \\
 \midrule
-\nolinkurl{v_overdue_loans} & Prezentacyjny (bibliotekarz) & \nolinkurl{Loan} (\nolinkurl{v_loan_details}), \nolinkurl{UserPhone}, \nolinkurl{Phone} & \nolinkurl{loan_id}, \nolinkurl{copy_id}, \nolinkurl{inventory_no}, \nolinkurl{edition_id}, \nolinkurl{isbn}, \nolinkurl{work_id}, \nolinkurl{title}, \nolinkurl{user_id}, \nolinkurl{user_email}, \nolinkurl{user_first_name}, \nolinkurl{user_last_name}, \nolinkurl{loaned_at}, \nolinkurl{due_at}, \nolinkurl{returned_at}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue}, \nolinkurl{user_phones} & 21 \\
+\nolinkurl{v_overdue_loans} & Prezentacyjny (bibliotekarz) & \nolinkurl{v_loan_details}, \nolinkurl{user_phone}, \nolinkurl{phone} & \nolinkurl{loan_id}, \nolinkurl{copy_id}, \nolinkurl{inventory_number}, \nolinkurl{edition_id}, \nolinkurl{isbn}, \nolinkurl{book_id}, \nolinkurl{title}, \nolinkurl{user_id}, \nolinkurl{user_email}, \nolinkurl{user_first_name}, \nolinkurl{user_last_name}, \nolinkurl{reservation_id}, \nolinkurl{start_date}, \nolinkurl{due_date}, \nolinkurl{return_date}, \nolinkurl{is_active}, \nolinkurl{is_overdue}, \nolinkurl{days_overdue}, \nolinkurl{user_phones} & 21 \\
 \midrule
-\nolinkurl{v_reservation_details} & Prezentacyjny (bibliotekarz) & \nolinkurl{Reservation} (\nolinkurl{v_reservation_state}), \nolinkurl{Work}, \nolinkurl{user}, \nolinkurl{Person}, \nolinkurl{v_copy_state} & \nolinkurl{reservation_id}, \nolinkurl{work_id}, \nolinkurl{title}, \nolinkurl{user_id}, \nolinkurl{user_email}, \nolinkurl{user_first_name}, \nolinkurl{user_last_name}, \nolinkurl{status}, \nolinkurl{created_at}, \nolinkurl{closed_at}, \nolinkurl{is_pending}, \nolinkurl{queue_position}, \nolinkurl{ready_to_fulfill} & 13, 14 \\
+\nolinkurl{v_reservation_details} & Prezentacyjny (bibliotekarz) & \nolinkurl{v_reservation_state}, \nolinkurl{book}, \nolinkurl{user}, \nolinkurl{person}, \nolinkurl{v_copy_state} & \nolinkurl{reservation_id}, \nolinkurl{book_id}, \nolinkurl{title}, \nolinkurl{user_id}, \nolinkurl{user_email}, \nolinkurl{user_first_name}, \nolinkurl{user_last_name}, \nolinkurl{status_id}, \nolinkurl{created_at}, \nolinkurl{closed_at}, \nolinkurl{is_pending}, \nolinkurl{queue_position}, \nolinkurl{ready_to_fulfill} & 13, 14 \\
 \midrule
-\nolinkurl{v_user_overview} & Prezentacyjny (bibliotekarz) & \nolinkurl{user}, \nolinkurl{Person}, \nolinkurl{UserPhone}, \nolinkurl{Phone}, \nolinkurl{UserAddress}, \nolinkurl{Address}, \nolinkurl{v_user_loan_stats} & \nolinkurl{user_id}, \nolinkurl{first_name}, \nolinkurl{last_name}, \nolinkurl{email}, \nolinkurl{pesel}, \nolinkurl{role}, \nolinkurl{is_active}, \nolinkurl{created_at}, \nolinkurl{phones}, \nolinkurl{main_address}, \nolinkurl{other_addresses_count}, \nolinkurl{active_loans}, \nolinkurl{overdue_loans}, \nolinkurl{pending_reservations}, \nolinkurl{can_borrow} & 36 \\
+\nolinkurl{v_user_overview} & Prezentacyjny (bibliotekarz) & \nolinkurl{user}, \nolinkurl{person}, \nolinkurl{user_phone}, \nolinkurl{phone}, \nolinkurl{user_address}, \nolinkurl{address}, \nolinkurl{v_user_loan_stats} & \nolinkurl{user_id}, \nolinkurl{first_name}, \nolinkurl{middle_name}, \nolinkurl{last_name}, \nolinkurl{email}, \nolinkurl{pesel}, \nolinkurl{role_id}, \nolinkurl{active}, \nolinkurl{created_at}, \nolinkurl{phones}, \nolinkurl{main_address}, \nolinkurl{other_addresses_count}, \nolinkurl{active_loans}, \nolinkurl{overdue_loans}, \nolinkurl{pending_reservations}, \nolinkurl{can_borrow} & 36 \\
 \end{longtable}
 }
 
@@ -1190,10 +1190,10 @@ Widoki publiczne nie udostępniają numerów inwentarzowych ani danych osobowych
 
 \noindent\textbf{Funkcje i wyzwalacze}
 
-W skrypcie PostgreSQL przewidziano dziewięć wyzwalaczy, podzielonych według funkcji:
+W skrypcie PostgreSQL (\texttt{database/05\_triggers.sql}) zdefiniowano dziesięć wyzwalaczy, podzielonych według funkcji:
 \begin{itemize}
     \item \textbf{Zgodność utworu z rezerwacją (4 wyzwalacze).} Kontrola przy utworzeniu wypożyczenia i przy zmianach powiązanego utworu rezerwacji, wydania egzemplarza lub utworu przypisanego do wydania. Wypożyczany egzemplarz musi należeć do zarezerwowanego utworu.
-    \item \textbf{Stan techniczny egzemplarza (1 wyzwalacz).} Przy powstawaniu aktywnego wypożyczenia sprawdzana jest wartość \texttt{TECH\_STATUS.allows\_loan}. Historia zakończonych wypożyczeń nie jest z tego powodu usuwana ani modyfikowana.
+    \item \textbf{Stan techniczny egzemplarza (2 wyzwalacze).} Przy powstawaniu aktywnego wypożyczenia sprawdzana jest wartość \texttt{TECH\_STATUS.allows\_loan}. Historia zakończonych wypożyczeń nie jest z tego powodu usuwana ani modyfikowana. Drugi wyzwalacz nie pozwala zmienić stanu technicznego wypożyczonego egzemplarza na stan, który nie dopuszcza wypożyczeń (WF-30).
     \item \textbf{Cykl życia rezerwacji (4 wyzwalacze).} Nowa rezerwacja otrzymuje status oczekujący. Rezerwacja może przejść do stanu anulowanego lub zostać zrealizowana przez wypożyczenie; status końcowy nie może być później zmieniany. Powiązania wypożyczenia z rezerwacją nie można zmieniać ani usuwać wypożyczenia, które ją zrealizowało.
 \end{itemize}
 
@@ -1201,7 +1201,7 @@ Funkcje wyzwalaczy zapisano w \texttt{PL/pgSQL}. Do ustalania identyfikatorów s
 
 \noindent\textbf{Transakcje}
 
-Utworzenie wypożyczenia powiązanego z rezerwacją oraz zmiana jej statusu są wykonywane w tej samej transakcji; błąd któregokolwiek zapisu wycofuje całą operację. Blokada wiersza rezerwacji podczas realizacji ogranicza ryzyko równoczesnego anulowania i wypożyczenia. Spójność między rezerwacją a utworem egzemplarza jest weryfikowana przez wyzwalacze, jednak pełna odporność tej kontroli na równoległe zmiany wymaga odpowiedniego poziomu izolacji transakcji lub dodatkowych blokad.
+Utworzenie wypożyczenia powiązanego z rezerwacją (\texttt{LOAN.reservation\_id}) oraz zmiana jej statusu na zrealizowany są wykonywane w tej samej transakcji: status ustawia wyzwalacz \texttt{AFTER INSERT} na tabeli \texttt{LOAN}, więc błąd któregokolwiek zapisu wycofuje całą operację. Blokada wiersza rezerwacji podczas realizacji ogranicza ryzyko równoczesnego anulowania i wypożyczenia. Spójność między rezerwacją a utworem egzemplarza jest weryfikowana przez wyzwalacze, jednak pełna odporność tej kontroli na równoległe zmiany wymaga odpowiedniego poziomu izolacji transakcji lub dodatkowych blokad.
 
 \subsubsection{Projekt bezpieczeństwa na poziomie bazy danych}
 \label{subsec:bezpieczenstwo-bazy}
@@ -1227,9 +1227,9 @@ Aplikację BD2P zaprojektowano jako monolityczną aplikację webową wykorzystuj
 \begin{itemize}
 \item Warstwa prezentacji --- komponenty React, Next.js App Router oraz Tailwind CSS 4, odpowiedzialne za renderowanie stron, formularze i interakcje użytkownika.
 \item Warstwa komunikacji --- tRPC oraz TanStack Query, zapewniające wymianę danych pomiędzy interfejsem a procedurami serwerowymi.
-\item Warstwa logiki biznesowej --- procedury pogrupowane w routerach \texttt{work}, \texttt{user} i \texttt{librarian}, realizujące operacje biblioteczne.
+\item Warstwa logiki biznesowej --- procedury pogrupowane w routerach \texttt{book}, \texttt{user} i \texttt{librarian}, realizujące operacje biblioteczne.
 \item Warstwa uwierzytelniania --- Better Auth, odpowiedzialny za obsługę logowania, sesji oraz poświadczeń użytkowników.
-\item Warstwa dostępu do danych --- Prisma ORM, adapter PrismaPg i sterownik \texttt{pg}, zapewniające komunikację z PostgreSQL.
+\item Warstwa dostępu do danych --- klient Prisma generowany z istniejącej bazy (introspekcja), adapter PrismaPg i sterownik \texttt{pg}, zapewniające komunikację z PostgreSQL.
 \end{itemize}
 
 Architektura monolityczna ogranicza złożoność wdrożenia i utrzymania systemu, natomiast rozdzielenie odpowiedzialności pomiędzy komponentami ułatwia rozwój aplikacji. Zastosowanie wspólnych typów TypeScript oraz walidacji Zod ogranicza rozbieżności pomiędzy interfejsem a serwerem. Zależności pomiędzy głównymi komponentami przedstawiono na rysunku~\ref{fig:architektura-aplikacji}.
@@ -1259,7 +1259,7 @@ Architektura monolityczna ogranicza złożoność wdrożenia i utrzymania system
 \navbox{context}{(\M,-5.3)}{\W}{KONTEKST tRPC}{%
   \route{db} + sesja Better Auth\\ \route{auth.api.getSession(headers)}}
 
-\navbox{routers}{(6.6,-7.5)}{9.6cm}{ROUTERY tRPC: work · user · librarian}{%
+\navbox{routers}{(6.6,-7.5)}{9.6cm}{ROUTERY tRPC: book · user · librarian}{%
   Walidacja Zod; kontrola sesji i roli\\
   \route{publicProcedure · protectedProcedure · librarianProcedure}}
 
@@ -1532,7 +1532,7 @@ Procedury rozróżniają błędy walidacji, brak wymaganych rekordów, brak upra
 
 \subsubsection{Integracja aplikacji z bazą danych}
 
-Komunikację z PostgreSQL zaprojektowano z wykorzystaniem Prisma ORM, adaptera PrismaPg oraz sterownika \texttt{pg}. Prisma zapewnia typowany interfejs dostępu do danych, odwzorowanie relacji oraz obsługę operacji odczytu i zapisu. Dane połączeniowe są przekazywane przez serwerową zmienną środowiskową \texttt{DATABASE\_URL}.
+Strukturę bazy definiują wyłącznie skrypty SQL (podejście \textit{database first}, punkt~\ref{subsec:odwzorowanie-modelu}). Aplikacja komunikuje się z PostgreSQL przez klienta Prisma, adapter PrismaPg oraz sterownik \texttt{pg}. Klient jest generowany z istniejącej bazy (introspekcja \texttt{prisma db pull}), dlatego pełni wyłącznie rolę typowanego interfejsu zapytań: odwzorowuje tabele, widoki i relacje oraz obsługuje operacje odczytu i zapisu, ale nie tworzy ani nie zmienia struktury bazy. Dane połączeniowe są przekazywane przez serwerową zmienną środowiskową \texttt{DATABASE\_URL}.
 
 Przeglądarka nie komunikuje się bezpośrednio z bazą danych. Żądania użytkownika są przekazywane do procedur tRPC, które wykonują walidację, sprawdzają uprawnienia i korzystają z klienta Prisma udostępnionego we wspólnym kontekście żądania.
 
@@ -1570,153 +1570,202 @@ Implementacja i testy bazy danych w wybranym systemie zarządzania bazą danych.
 
 \subsection{Tworzenie struktury bazy i definiowanie ograniczeń}
 
-\subsubsection{Odwzorowanie modelu projektowego w schemacie Prisma}
+\subsubsection{Implementacja schematu w SQL (database first)}
 \label{subsec:odwzorowanie-modelu}
 
-Strukturę bazy definiuje plik \texttt{prisma/schema.prisma}, a ograniczenia, których Prisma nie wyraża (\texttt{CHECK}, wyzwalacze), plik \texttt{prisma/sql/constraints.sql}. Implementacja zachowuje związki modelu z punktów~\ref{subsec:model-konceptualny}--\ref{subsec:model-fizyczny}, ale kilka elementów uproszczono. Różnice zestawia tabela~\ref{tab:odwzorowanie-modelu}.
+Bazę zaimplementowano w podejściu \textit{database first}: jedynym źródłem jej struktury są skrypty SQL w katalogu \texttt{database/}, napisane na podstawie modelu fizycznego (rysunek~\ref{fig:model-fizyczny}). Skrypty wykonuje się w kolejności nazw, w jednej transakcji, poleceniem \texttt{pnpm db:create} (program \texttt{database/apply.ts}); błąd w którymkolwiek pliku wycofuje całą operację. Równoważnie można je wykonać narzędziem \texttt{psql} z opcją \texttt{ON\_ERROR\_STOP}. Zawartość plików zestawia tabela~\ref{tab:skrypty-sql}.
 
 \begin{table}[htbp]
 \centering
-\caption{Różnice między modelem projektowym a schematem Prisma. Opracowanie własne.}
-\label{tab:odwzorowanie-modelu}
+\caption{Skrypty SQL tworzące bazę danych. Opracowanie własne.}
+\label{tab:skrypty-sql}
 \small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.37\linewidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.70\linewidth}@{}}
 \toprule
-\textbf{Model projektowy} & \textbf{Schemat Prisma} & \textbf{Uzasadnienie} \\
+\textbf{Plik} & \textbf{Zawartość} \\
 \midrule
-\texttt{BOOK}, \texttt{COVER}, \texttt{BOOK\_AUTHOR}, \texttt{BOOK\_GENRE}, \texttt{AUTHOR\_GENRE} & \texttt{Work}, \texttt{CoverType}, \texttt{WorkAuthor}, \texttt{WorkGenre}, \texttt{AuthorGenre} & Nazwy modeli Prisma; struktura i klucze bez zmian. \\\addlinespace
-Słowniki \texttt{ROLE}, \texttt{STATUS}, \texttt{TECH\_STATUS} & Typy wyliczeniowe \texttt{Role}, \texttt{ReservationStatus}, \texttt{CopyStatus} & Stałe zbiory wartości bez własnych atrybutów; \texttt{allows\_loan} odpowiada warunkowi \texttt{status = 'AVAILABLE'} sprawdzanemu przez wyzwalacz \texttt{loan\_copy\_must\_be\_available}. \\\addlinespace
-\texttt{PERSON.middle\_name}, \texttt{EDITION.translator\_id}, \texttt{BOOK.country\_origin\_id} & Brak & Aplikacja nie ewidencjonuje drugiego imienia ani tłumaczy; kraj pochodzenia wynika z autora (\texttt{Author.countryCode}). \\\addlinespace
-\texttt{LOAN.reservation\_id} i złożony klucz obcy do \texttt{RESERVATION} & Brak & Realizację zapisuje status \texttt{FULFILLED} z datą \texttt{closedAt}, ustawiany w tej samej transakcji co wypożyczenie (\texttt{createLoanForCopy}); nie przechowuje się, które wypożyczenie zrealizowało rezerwację. \\\addlinespace
-Odroczone \texttt{UNIQUE(book\_id, author\_order)} & \texttt{@@unique([workId, authorOrder])}, nieodroczone & Zmiana autorów usuwa i wstawia wszystkie powiązania pozycji w jednej transakcji. \\\addlinespace
-Dziewięć wyzwalaczy (punkt~\ref{subsec:przetwarzanie-danych}) & Dwa wyzwalacze i ograniczenia \texttt{CHECK} & Wyzwalacze blokują wypożyczenie niesprawnego egzemplarza i zmianę statusu egzemplarza z aktywnym wypożyczeniem; zgodność statusu i dat zamknięcia rezerwacji wymuszają ograniczenia \texttt{CHECK}, a częściowy indeks unikalny blokuje duplikaty aktywnych rezerwacji; dozwolone przejścia między statusami kontroluje aplikacja. \\\addlinespace
-Typy \texttt{VARCHAR(n)}, \texttt{CHAR(11)} & \texttt{text} & Domyślne odwzorowanie typu \texttt{String}; długości kontroluje walidacja Zod, a formaty (PESEL, kod pocztowy, ISBN) --- \texttt{CHECK}. \\\addlinespace
---- & \texttt{Session}, \texttt{Account}, \texttt{Verification}; \texttt{User.name} & Tabele i pole wymagane przez Better Auth; \texttt{name} jest polem pochodnym (imię i nazwisko z \texttt{Person}) aktualizowanym przy edycji profilu i autora. \\
+\texttt{00\_drop.sql} & Usunięcie widoków, tabel, typów i funkcji projektu (także pozostałości wcześniejszych wersji schematu), dzięki czemu skrypty można uruchamiać wielokrotnie \\
+\texttt{01\_extensions.sql} & Rozszerzenie \texttt{pg\_trgm} \\
+\texttt{02\_tables.sql} & 24 tabele modelu i trzy tabele uwierzytelniania: kolumny i typy, klucze główne, 34 klucze obce z akcjami referencyjnymi, \texttt{NOT NULL}, \texttt{UNIQUE}, 25 ograniczeń \texttt{CHECK}, wartości \texttt{DEFAULT} \\
+\texttt{03\_indexes.sql} & Indeksy B-tree, trigramowe GIN i częściowe (punkt~\ref{subsec:indeksy}) \\
+\texttt{04\_dictionaries.sql} & Stałe wiersze słowników \texttt{role}, \texttt{status} i \texttt{tech\_status}, od których zależą wyzwalacze \\
+\texttt{05\_triggers.sql} & Funkcje PL/pgSQL i dziesięć wyzwalaczy (punkt~\ref{subsec:implementacja-widokow}) \\
+\texttt{06\_views.sql} & 17 widoków z komentarzami \texttt{COMMENT ON VIEW} \\
+\texttt{07\_roles.sql} & Role PostgreSQL i uprawnienia do widoków (punkt~\ref{subsec:implementacja-rol}) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Akcje referencyjne odpowiadają regułom usuwania z wymagań: \texttt{WorkAuthor.author} i \texttt{WorkGenre.genre} mają \texttt{onDelete: Restrict}, więc baza odrzuca usunięcie autora lub gatunku przypisanego do pozycji (WF-26, WF-35) także wtedy, gdy przypisanie powstało równolegle z kontrolą wykonaną przez aplikację. Powiązania \texttt{AuthorGenre} są usuwane kaskadowo wraz z gatunkiem. Mechanizmy wyzwalaczy przedstawiono w punkcie~\ref{subsec:implementacja-widokow}.
+Implementacja odtwarza model fizyczny: nazwy tabel i kolumn, typy danych, klucze, ograniczenia i indeksy są takie jak na rysunku~\ref{fig:model-fizyczny}. Nieliczne uzupełnienia zestawia tabela~\ref{tab:odwzorowanie-modelu}.
+
+\begin{table}[htbp]
+\centering
+\caption{Uzupełnienia implementacji względem modelu fizycznego. Opracowanie własne.}
+\label{tab:odwzorowanie-modelu}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.39\linewidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Implementacja} & \textbf{Uzasadnienie} \\
+\midrule
+--- & Tabele \texttt{session}, \texttt{account}, \texttt{verification}; kolumny \texttt{name}, \texttt{email\_verified}, \texttt{image}, \texttt{created\_at}, \texttt{updated\_at} w tabeli \texttt{"user"} & Struktury wymagane przez bibliotekę uwierzytelniania Better Auth; \texttt{name} jest polem pochodnym (imię i nazwisko z \texttt{person}) aktualizowanym przy edycji profilu. \\\addlinespace
+\texttt{UNIQUE(reservation\_id)} w \texttt{LOAN} & Dodatkowo \texttt{UNIQUE(reservation\_id, user\_id)} & Przy złożonym kluczu obcym \texttt{reservation\_id} wyznacza \texttt{user\_id}, więc oba ograniczenia są równoważne. Jawna unikalność pary kolumn klucza obcego pozwala narzędziu introspekcji rozpoznać związek rezerwacja--wypożyczenie jako 1 : 0..1. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{sloppypar}
+Akcje referencyjne odpowiadają regułom usuwania z wymagań: klucze obce \texttt{book\_author.author\_id} i \texttt{book\_genre.genre\_id} mają \texttt{ON DELETE RESTRICT}, więc baza odrzuca usunięcie autora lub gatunku przypisanego do pozycji (WF-26, WF-35) także wtedy, gdy przypisanie powstało równolegle z kontrolą wykonaną przez aplikację. Powiązania \texttt{author\_genre} są usuwane kaskadowo wraz z gatunkiem lub autorem, a powiązania \texttt{book\_author} i \texttt{book\_genre} --- wraz z pozycją. Mechanizmy wyzwalaczy przedstawiono w punkcie~\ref{subsec:implementacja-widokow}.
+\end{sloppypar}
 
 \noindent\textbf{Implementacja tabel, kluczy i ograniczeń}
 
-Schemat Prisma zawiera 23 modele tabel (w tym tabele obsługi uwierzytelniania). Klucze główne określa atrybut \texttt{@id} lub \texttt{@@id}, klucze obce wynikają z deklaracji \texttt{@relation}, a unikalność z \texttt{@unique} i \texttt{@@unique}. Obowiązkowość pola wynika z jego typu: znak \texttt{?} oznacza dopuszczenie wartości \texttt{NULL}. Typy wyliczeniowe odwzorowują zamknięte zbiory stanów i ról.
-
-Przykładem jest model wypożyczenia \texttt{Loan}, którego fragment przedstawiono w listingu~\ref{lst:loan-model}. Zawiera klucz główny \texttt{id}, dwa obowiązkowe klucze obce (egzemplarz i użytkownik) oraz daty wypożyczenia i zwrotu. Akcje \texttt{onDelete: Restrict} uniemożliwiają usunięcie powiązanego egzemplarza lub użytkownika, gdy istnieje wypożyczenie. Brak rzeczywistej daty zwrotu oznacza wypożyczenie aktywne. Deklaracje indeksów tego modelu omówiono w kolejnym punkcie.
+Każda tabela jest definiowana jednym poleceniem \texttt{CREATE TABLE}, zawierającym kolumny z typami, klucz główny, klucze obce z akcjami \texttt{ON DELETE} i \texttt{ON UPDATE}, ograniczenia \texttt{NOT NULL}, \texttt{UNIQUE} i \texttt{CHECK}. Ograniczenia mają jawne nazwy, które pojawiają się w komunikatach błędów i w testach. Przykładem jest tabela wypożyczeń (listing~\ref{lst:loan-ddl}). Zawiera ona klucz główny \texttt{loan\_id}, dwa obowiązkowe klucze obce (egzemplarz i użytkownik) z akcją \texttt{ON DELETE RESTRICT}, opcjonalne, unikalne \texttt{reservation\_id} oraz daty wypożyczenia, terminu i zwrotu. Złożony klucz obcy \texttt{loan\_reservation\_user\_fkey} wskazuje parę \texttt{(reservation\_id, user\_id)} w tabeli \texttt{reservation}, więc wypożyczenie może zrealizować wyłącznie rezerwację tego samego użytkownika. Gdy \texttt{reservation\_id} jest puste, PostgreSQL nie sprawdza złożonego klucza (domyślne dopasowanie \texttt{MATCH SIMPLE}). Brak daty zwrotu oznacza wypożyczenie aktywne.
 
 \refstepcounter{bdcode}
-\noindent\textbf{Listing \thebdcode. Deklaracja modelu wypożyczenia w Prisma}
+\noindent\textbf{Listing \thebdcode. Definicja tabeli wypożyczeń}
+\label{lst:loan-ddl}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{database/02\_tables.sql} (fragment, bez komentarzy).\par}
+\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
+CREATE TABLE loan (
+  loan_id        TEXT         PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  reservation_id TEXT         UNIQUE,
+  user_id        TEXT         NOT NULL
+    REFERENCES "user" (user_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  copy_id        TEXT         NOT NULL
+    REFERENCES copy (copy_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  start_date     TIMESTAMP(3) NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'),
+  due_date       TIMESTAMP(3) NOT NULL,
+  return_date    TIMESTAMP(3),
+  CONSTRAINT loan_reservation_user_fkey
+    FOREIGN KEY (reservation_id, user_id)
+    REFERENCES reservation (reservation_id, user_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT loan_reservation_id_user_id_key UNIQUE (reservation_id, user_id),
+  CONSTRAINT loan_due_after_loaned CHECK (due_date > start_date),
+  CONSTRAINT loan_returned_after_loaned
+    CHECK (return_date IS NULL OR return_date >= start_date)
+);
+\end{lstlisting}
+
+Skrypt zawiera 25 ograniczeń \texttt{CHECK} obejmujących m.in. daty wypożyczeń i rezerwacji, zgodność statusu rezerwacji z datą jej zamknięcia, format PESEL, kody krajów i języków, niepuste nazwy i części adresu, kod pocztowy, numery telefonów, format ISBN-13 oraz dodatnią liczbę stron i pozycję autora. Warunek \texttt{loan\_due\_after\_loaned} z listingu~\ref{lst:loan-ddl} wymaga, aby termin planowanego zwrotu był późniejszy niż data wypożyczenia; PostgreSQL odrzuca zapis niespełniający warunku niezależnie od sposobu wykonania operacji. Walidacja aplikacyjna uzupełnia ograniczenia bazy, np. sprawdza cyfrę kontrolną PESEL i ISBN, których sam format nie gwarantuje.
+
+\noindent\textbf{Klient Prisma generowany z bazy}
+
+\begin{sloppypar}
+Aplikacja korzysta z Prisma wyłącznie jako z typowanego klienta zapytań. Plik \texttt{prisma/schema.prisma} nie jest źródłem struktury, lecz wynikiem introspekcji istniejącej bazy: polecenie \texttt{pnpm db:pull} wykonuje \texttt{prisma db pull}, który odczytuje katalog systemowy PostgreSQL i zapisuje 27 modeli tabel oraz 17 bloków \texttt{view}, a następnie generuje klienta (\texttt{prisma generate}). Po każdej zmianie skryptów SQL wykonuje się kolejno \texttt{pnpm db:create} i \texttt{pnpm db:pull}. Projekt nie używa poleceń \texttt{prisma db push} ani \texttt{prisma migrate}, które tworzą bazę na podstawie schematu Prisma.
+\end{sloppypar}
+
+\begin{sloppypar}
+Introspekcja nadaje modelom i polom nazwy tabel i kolumn w zapisie snake\_case (\texttt{loan}, \texttt{start\_date}). Aby kod aplikacji stosował konwencję języka TypeScript, a jednocześnie pozostawał zgodny z modelem fizycznym, przyjęto regułę odwzorowania 1:1: nazwa modelu to nazwa tabeli lub widoku w zapisie PascalCase (\texttt{book} $\to$ \texttt{Book}, \texttt{v\_member\_loans} $\to$ \texttt{VMemberLoans}), a nazwa pola to nazwa kolumny w zapisie camelCase (\texttt{start\_date} $\to$ \texttt{startDate}, \texttt{inventory\_number} $\to$ \texttt{inventoryNumber}). Odwzorowanie zapisują atrybuty \texttt{@@map} i \texttt{@map}. Jedynym wyjątkiem jest klucz \texttt{User.id} (kolumna \texttt{user\_id}), ponieważ biblioteka Better Auth wymaga pola o nazwie \texttt{id}. Pola relacji, które nie odpowiadają kolumnom, noszą nazwę powiązanego modelu (\texttt{Edition.book}, \texttt{Reservation.status}). Zgodność schematu z regułą sprawdza test jednostkowy \texttt{tests/unit/prisma-naming.test.ts}. Kolejne wykonanie \texttt{prisma db pull} zachowuje te nazwy, a także nazwy pól relacji oraz dopisane do widoków klucze \texttt{@unique} i relacje, więc introspekcja pozostaje powtarzalna: dwa kolejne wykonania dają identyczny plik. Ograniczenia \texttt{CHECK}, wyzwalacze, widoki i role istnieją tylko w bazie; Prisma ich nie odtwarza, a naruszenie któregoś z nich zgłasza jako błąd zapytania.
+\end{sloppypar}
+
+Introspekcja ma jedną znaną wadę: jednokolumnowy częściowy indeks unikalny (np. \texttt{loan\_one\_active\_per\_copy}) zapisuje jako atrybut \texttt{@unique} pola, przez co relacja jeden-do-wielu z egzemplarzem staje się relacją jeden-do-jednego. Skrypt \texttt{database/prisma-postpull.ts}, uruchamiany w \texttt{pnpm db:pull} po \texttt{prisma db pull}, przenosi taki indeks do atrybutu \texttt{@@unique(\dots, where: \dots)} modelu i przywraca listę po drugiej stronie relacji. Wynik introspekcji tabeli \texttt{loan} przedstawia listing~\ref{lst:loan-model}.
+
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Model wypożyczenia wygenerowany przez introspekcję}
 \label{lst:loan-model}
 \par\nopagebreak
-{\footnotesize\noindent Źródło: \texttt{prisma/schema.prisma} (fragment).\par}
+{\footnotesize\noindent Źródło: \texttt{prisma/schema.prisma} (fragment; pominięto deklaracje indeksów nieunikalnych).\par}
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
 model Loan {
-  id         String    @id @default(cuid())
-  copyId     String
-  userId     String
-  loanedAt   DateTime  @default(now())
-  dueAt      DateTime
-  returnedAt DateTime?
+  loanId        String       @id @default(dbgenerated("(gen_random_uuid())::text")) @map("loan_id")
+  reservationId String?      @unique @map("reservation_id")
+  userId        String       @map("user_id")
+  copyId        String       @map("copy_id")
+  startDate     DateTime     @default(dbgenerated("(now() AT TIME ZONE 'UTC'::text)")) @map("start_date")
+  dueDate       DateTime     @map("due_date")
+  returnDate    DateTime?    @map("return_date")
+  copy          Copy         @relation(fields: [copyId], references: [copyId])
+  reservation   Reservation? @relation(fields: [reservationId, userId], references: [reservationId, userId], map: "loan_reservation_user_fkey")
+  user          User         @relation(fields: [userId], references: [id])
 
-  copy Copy @relation(fields: [copyId], references: [id], onDelete: Restrict)
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@unique([reservationId, userId])
+  @@unique([copyId], map: "loan_one_active_per_copy", where: raw("(return_date IS NULL)"))
+  @@map("loan")
 }
 \end{lstlisting}
-
-Ograniczenia, których nie można zapisać w schemacie Prisma, dodaje skrypt \texttt{constraints.sql}. Zawiera on 14 ograniczeń \texttt{CHECK} obejmujących daty wypożyczeń, format PESEL, kody krajów i języków, dane autorów i wydawnictw, adresy, numery telefonów, format ISBN, rok powstania pozycji i zgodność statusu rezerwacji z datą jej zamknięcia. Przykład przedstawia listing~\ref{lst:check-loan}.
-
-\refstepcounter{bdcode}
-\noindent\textbf{Listing \thebdcode. Ograniczenie kolejności dat wypożyczenia}
-\label{lst:check-loan}
-\par\nopagebreak
-{\footnotesize\noindent Źródło: \texttt{prisma/sql/constraints.sql} (fragment).\par}
-\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
-ALTER TABLE "Loan" DROP CONSTRAINT IF EXISTS loan_due_after_loaned;
-ALTER TABLE "Loan"
-  ADD CONSTRAINT loan_due_after_loaned CHECK ("dueAt" > "loanedAt");
-\end{lstlisting}
-
-Warunek wymaga, aby termin planowanego zwrotu był późniejszy niż data wypożyczenia. PostgreSQL odrzuca zapis niespełniający warunku niezależnie od sposobu wykonania operacji. Ponowne uruchomienie skryptu usuwa wcześniejszą definicję ograniczenia i zakłada ją ponownie. Walidacja aplikacyjna uzupełnia ograniczenia bazy, np. sprawdza cyfrę kontrolną PESEL i ISBN, których sam format nie gwarantuje.
 
 \subsubsection{Indeksy}
 \label{subsec:indeksy}
 
-Indeksy zaprojektowano na podstawie zapytań wykonywanych przez aplikację: każdy z nich odpowiada filtrowi, złączeniu, sortowaniu lub wyszukiwaniu tekstu w konkretnej procedurze API. Wszystkie indeksy są zadeklarowane w pliku \texttt{prisma/schema.prisma} za pomocą atrybutów \texttt{@@index} i \texttt{@@unique}, dlatego schemat jest jedynym źródłem ich definicji, a polecenie \texttt{prisma db push} tworzy je i utrzymuje w zgodności z bazą. Indeksy GIN z klasą operatorów (parametry \texttt{type: Gin} i \texttt{ops}) są stabilną funkcją Prisma. Rozszerzenie \texttt{pg\_trgm} deklaruje parametr \texttt{extensions} źródła danych, wymagający funkcji zapowiadanej (\textit{preview}) \texttt{postgresqlExtensions}, a indeksy częściowe (parametr \texttt{where}) --- funkcji \texttt{partialIndexes}. Nazwy tabel i kolumn odpowiadają modelom Prisma (np. \texttt{Work}, \texttt{Edition}, \texttt{Copy}) i różnią się od nazw modelu projektowego (punkt~\ref{subsec:odwzorowanie-modelu}). Listing~\ref{lst:indeksy-schemat} przedstawia po jednym przykładzie każdego rodzaju indeksu.
+Indeksy zaprojektowano na podstawie zapytań wykonywanych przez aplikację: każdy z nich odpowiada filtrowi, złączeniu, sortowaniu lub wyszukiwaniu tekstu w konkretnej procedurze API. Indeksy kluczy głównych i ograniczeń \texttt{UNIQUE} PostgreSQL tworzy automatycznie z definicji tabel, a pozostałe są zdefiniowane poleceniami \texttt{CREATE INDEX} w pliku \texttt{database/03\_indexes.sql}. Listing~\ref{lst:indeksy-schemat} przedstawia po jednym przykładzie każdego rodzaju indeksu.
 
 \refstepcounter{bdcode}
-\noindent\textbf{Listing \thebdcode. Deklaracje indeksów w schemacie Prisma}
+\noindent\textbf{Listing \thebdcode. Definicje indeksów}
 \label{lst:indeksy-schemat}
 \par\nopagebreak
-{\footnotesize
-\noindent Źródło: \texttt{prisma/schema.prisma} (fragmenty).
-\par\nopagebreak
-\begin{verbatim}
-// model Edition: złożony B-tree z kolejnością malejącą
-@@index([workId, publicationYear(sort: Desc), isbn])
+{\footnotesize\noindent Źródło: \texttt{database/03\_indexes.sql} (fragmenty).\par}
+\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
+-- złożony B-tree z kolejnością malejącą: wydania pozycji
+CREATE INDEX edition_book_id_publication_year_isbn_idx
+  ON edition (book_id, publication_year DESC, isbn);
 
-// model Work: trigramowy GIN do wyszukiwania fragmentu tytułu
-@@index([title(ops: raw("gin_trgm_ops"))], type: Gin,
-        map: "work_title_trgm")
+-- trigramowy GIN: wyszukiwanie fragmentu tytułu
+CREATE INDEX book_title_trgm ON book USING gin (title gin_trgm_ops);
 
-// model Loan: częściowy indeks unikalny aktywnych wypożyczeń
-@@unique([copyId], where: raw("\"returnedAt\" IS NULL"),
-         map: "loan_one_active_per_copy")
-\end{verbatim}
-}
+-- częściowy indeks unikalny: jedno aktywne wypożyczenie egzemplarza
+CREATE UNIQUE INDEX loan_one_active_per_copy
+  ON loan (copy_id) WHERE return_date IS NULL;
+\end{lstlisting}
 
 \noindent\textbf{Indeksy B-tree}
 
-Tabela~\ref{tab:indeksy-btree} zawiera 29 nieunikalnych indeksów B-tree. Sam klucz obcy nie tworzy indeksu kolumny odwołującej się,~\cite{postgres-constraints} dlatego indeks ma każda kolumna FK, także w tabelach biblioteki Better Auth (\texttt{Session}, \texttt{Account}, \texttt{Verification}). Indeksy złożone zaczynają się od kolumny FK, więc obsługują również jej samodzielne wyszukiwanie, a kolejne kolumny odpowiadają sortowaniu listy. Złożony klucz alternatywny \texttt{WorkAuthor} i klucze główne \texttt{WorkGenre} oraz \texttt{AuthorGenre} obsługują jeden kierunek relacji wiele-do-wielu; indeksy drugiego kierunku zawierają obie kolumny i są indeksami pokrywającymi, co pozwala odczytać wynik bez sięgania do tabeli. W tabelach \texttt{UserAddress} i \texttt{PublisherAddress} klucz główny (właściciel, adres) obsługuje listę adresów właściciela, a indeks \texttt{addressId} --- odwrotny kierunek, w tym sprawdzenie, czy adres jest jeszcze używany, przed usunięciem osieroconego wiersza. Analogicznie w \texttt{UserPhone} klucz główny (\texttt{userId}, \texttt{phoneId}) obsługuje listę telefonów użytkownika, a indeks \texttt{phoneId} --- sprawdzenie, czy numer ma jeszcze użytkownika. Klucz alternatywny \texttt{WorkAuthor(workId, authorOrder)} wymusza ponadto unikalną kolejność autorów pozycji i porządkuje ich listę.
+Tabela~\ref{tab:indeksy-btree} zawiera 33 nieunikalne indeksy B-tree. Sam klucz obcy nie tworzy indeksu kolumny odwołującej się,~\cite{postgres-constraints} dlatego indeks ma każda kolumna FK, która nie jest pierwszą kolumną klucza głównego lub ograniczenia unikalności, także w tabelach biblioteki Better Auth (\texttt{session}, \texttt{account}, \texttt{verification}). Indeksy złożone zaczynają się od kolumny FK, więc obsługują również jej samodzielne wyszukiwanie, a kolejne kolumny odpowiadają sortowaniu listy. Klucz alternatywny \texttt{book\_author(book\_id, author\_id)} i klucze główne \texttt{book\_genre} oraz \texttt{author\_genre} obsługują jeden kierunek relacji wiele-do-wielu; indeksy drugiego kierunku zawierają obie kolumny i są indeksami pokrywającymi, co pozwala odczytać wynik bez sięgania do tabeli. W tabelach \texttt{user\_address} i \texttt{publisher\_address} klucz główny (właściciel, adres) obsługuje listę adresów właściciela, a indeks \texttt{address\_id} --- odwrotny kierunek, w tym sprawdzenie, czy adres jest jeszcze używany, przed usunięciem osieroconego wiersza. Analogicznie w \texttt{user\_phone} klucz główny (\texttt{user\_id}, \texttt{phone\_id}) obsługuje listę telefonów użytkownika, a indeks \texttt{phone\_id} --- sprawdzenie, czy numer ma jeszcze użytkownika. Odroczony klucz alternatywny \texttt{book\_author(book\_id, author\_order)} wymusza ponadto unikalną kolejność autorów pozycji i porządkuje ich listę.
 
 \begin{table}[htbp]
 \centering
-\caption{Indeksy nieunikalne B-tree zadeklarowane w schemacie. Opracowanie własne.}
+\caption{Indeksy nieunikalne B-tree. Opracowanie własne.}
 \label{tab:indeksy-btree}
 \small
-\begin{tabular}{@{}p{0.21\linewidth}p{0.31\linewidth}p{0.42\linewidth}@{}}
+\begin{tabular}{@{}p{0.21\linewidth}p{0.33\linewidth}p{0.40\linewidth}@{}}
 \toprule
 \textbf{Tabela} & \textbf{Kolumny indeksu} & \textbf{Przeznaczenie} \\
 \midrule
-\texttt{Person} & (\texttt{lastName}, \texttt{firstName}) & Listy użytkowników i autorów w kolejności nazwisk, opcje filtra katalogu \\
-\texttt{Session} & \texttt{userId} & Sesje użytkownika, kaskadowe usuwanie \\
-\texttt{Session} & \texttt{expiresAt} & Usuwanie wygasłych sesji \\
-\texttt{Account} & \texttt{userId} & Konta logowania użytkownika \\
-\texttt{Account} & (\texttt{providerId}, \texttt{accountId}) & Wyszukanie konta przy logowaniu \\
-\texttt{Verification} & \texttt{identifier} & Wyszukanie tokenu weryfikacyjnego \\
-\texttt{Verification} & \texttt{expiresAt} & Usuwanie wygasłych tokenów \\
-\texttt{Work} & \texttt{title} & Sortowanie i stronicowanie katalogu \\
-\texttt{Work} & \texttt{originalLanguageCode} & Klucz obcy do słownika języków \\
-\texttt{Author} & \texttt{countryCode} & Filtr kraju pochodzenia autora \\
-\texttt{Address} & \texttt{countryCode} & Klucz obcy do słownika krajów \\
-\texttt{UserAddress} & \texttt{addressId} & Użytkownicy pod danym adresem, usuwanie osieroconych adresów \\
-\texttt{PublisherAddress} & \texttt{addressId} & Wydawnictwa pod danym adresem, usuwanie osieroconych adresów \\
-\texttt{UserPhone} & \texttt{phoneId} & Użytkownicy z danym numerem, usuwanie osieroconych numerów \\
-\texttt{WorkAuthor} & (\texttt{authorId}, \texttt{workId}) & Filtr katalogu według autora (pokrywający) \\
-\texttt{WorkGenre} & (\texttt{genreId}, \texttt{workId}) & Filtr według gatunku, liczba pozycji gatunku \\
-\texttt{AuthorGenre} & (\texttt{genreId}, \texttt{authorId}) & Autorzy piszący w danym gatunku \\
-\texttt{Edition} & (\texttt{workId}, \texttt{publicationYear} DESC, \texttt{isbn}) & Wydania pozycji w kolejności wyświetlania \\
-\texttt{Edition} & \texttt{publisherId} & Filtr według wydawnictwa, liczba wydań \\
-\texttt{Edition} & \texttt{languageCode} & Filtr języka wydania \\
-\texttt{Edition} & \texttt{coverTypeId} & Liczba wydań danego typu okładki \\
-\texttt{Edition} & \texttt{publicationYear} & Wyszukiwanie wydań z danego roku \\
-\texttt{Copy} & (\texttt{editionId}, \texttt{inventoryNo}) & Egzemplarze wydania według numeru inwentarzowego \\
-\texttt{Copy} & \texttt{status} & Egzemplarze zagubione lub w konserwacji \\
-\texttt{Loan} & \texttt{userId} & Wypożyczenia użytkownika, klucz obcy \\
-\texttt{Loan} & \texttt{copyId} & Historia wypożyczeń egzemplarza, klucz obcy \\
-\texttt{Loan} & \texttt{dueAt} & Warunki zakresowe według terminu zwrotu \\
-\texttt{Reservation} & (\texttt{workId}, \texttt{status}) & Rezerwacje pozycji o określonym statusie \\
-\texttt{Reservation} & (\texttt{userId}, \texttt{status}) & Rezerwacje użytkownika o określonym statusie \\
+\texttt{person} & (\texttt{last\_name}, \texttt{first\_name}) & Listy użytkowników i autorów w kolejności nazwisk, opcje filtra katalogu \\
+\texttt{user} & \texttt{role\_id} & Klucz obcy do słownika ról \\
+\texttt{session} & \texttt{user\_id} & Sesje użytkownika, kaskadowe usuwanie \\
+\texttt{session} & \texttt{expires\_at} & Usuwanie wygasłych sesji \\
+\texttt{account} & \texttt{user\_id} & Konta logowania użytkownika \\
+\texttt{account} & (\texttt{provider\_id}, \texttt{account\_id}) & Wyszukanie konta przy logowaniu \\
+\texttt{verification} & \texttt{identifier} & Wyszukanie tokenu weryfikacyjnego \\
+\texttt{verification} & \texttt{expires\_at} & Usuwanie wygasłych tokenów \\
+\texttt{book} & \texttt{title} & Sortowanie i stronicowanie katalogu \\
+\texttt{book} & \texttt{original\_language\_code} & Klucz obcy do słownika języków \\
+\texttt{book} & \texttt{country\_origin\_id} & Klucz obcy do słownika krajów \\
+\texttt{author} & \texttt{country\_id} & Filtr kraju pochodzenia autora \\
+\texttt{address} & \texttt{country\_id} & Klucz obcy do słownika krajów \\
+\texttt{user\_address} & \texttt{address\_id} & Użytkownicy pod danym adresem, usuwanie osieroconych adresów \\
+\texttt{publisher\_address} & \texttt{address\_id} & Wydawnictwa pod danym adresem, usuwanie osieroconych adresów \\
+\texttt{user\_phone} & \texttt{phone\_id} & Użytkownicy z danym numerem, usuwanie osieroconych numerów \\
+\texttt{book\_author} & (\texttt{author\_id}, \texttt{book\_id}) & Filtr katalogu według autora (pokrywający) \\
+\texttt{book\_genre} & (\texttt{genre\_id}, \texttt{book\_id}) & Filtr według gatunku, liczba pozycji gatunku \\
+\texttt{author\_genre} & (\texttt{genre\_id}, \texttt{author\_id}) & Autorzy piszący w danym gatunku \\
+\texttt{edition} & (\texttt{book\_id}, \texttt{publication\_year} DESC, \texttt{isbn}) & Wydania pozycji w kolejności wyświetlania \\
+\texttt{edition} & \texttt{publisher\_id} & Filtr według wydawnictwa, liczba wydań \\
+\texttt{edition} & \texttt{language\_code} & Filtr języka wydania \\
+\texttt{edition} & \texttt{cover\_type\_id} & Liczba wydań danego typu okładki \\
+\texttt{edition} & \texttt{translator\_id} & Klucz obcy do tłumacza (\texttt{person}) \\
+\texttt{edition} & \texttt{publication\_year} & Wyszukiwanie wydań z danego roku \\
+\texttt{copy} & (\texttt{edition\_id}, \texttt{inventory\_number}) & Egzemplarze wydania według numeru inwentarzowego \\
+\texttt{copy} & \texttt{status\_technical\_id} & Egzemplarze zagubione lub w konserwacji \\
+\texttt{loan} & \texttt{user\_id} & Wypożyczenia użytkownika, klucz obcy \\
+\texttt{loan} & \texttt{copy\_id} & Historia wypożyczeń egzemplarza, klucz obcy \\
+\texttt{loan} & \texttt{due\_date} & Warunki zakresowe według terminu zwrotu \\
+\texttt{reservation} & (\texttt{book\_id}, \texttt{status\_id}) & Rezerwacje pozycji o określonym statusie \\
+\texttt{reservation} & (\texttt{user\_id}, \texttt{status\_id}) & Rezerwacje użytkownika o określonym statusie \\
+\texttt{reservation} & \texttt{status\_id} & Klucz obcy do słownika statusów \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent\textbf{Indeksy trigramowe}
 
-Pola wyszukiwania są tłumaczone przez Prisma na warunek \texttt{ILIKE '\%fragment\%'} (operator \texttt{contains} z opcją \texttt{mode: "insensitive"}) lub \texttt{LIKE}. Indeks B-tree nie obsługuje wzorca rozpoczynającego się symbolem wieloznacznym, dlatego schemat włącza rozszerzenie \texttt{pg\_trgm} i deklaruje 16 indeksów GIN z klasą operatorów \texttt{gin\_trgm\_ops} (tabela~\ref{tab:indeksy-trgm}).~\cite{postgres-pgtrgm} Prisma zamienia także porównanie \texttt{equals} bez rozróżniania wielkości liter na \texttt{ILIKE \$1}, więc te same indeksy obsługują wyszukiwanie istniejącego autora i wydawnictwa po nazwie podczas zapisu pozycji i wydania (\texttt{resolveAuthorId}, \texttt{resolvePublisherId}). Indeks trigramowy jest skuteczny dla fragmentów liczących co najmniej trzy znaki.
+Pola wyszukiwania są tłumaczone przez klienta Prisma na warunek \texttt{ILIKE '\%fragment\%'} (operator \texttt{contains} z opcją \texttt{mode: "insensitive"}) lub \texttt{LIKE}. Indeks B-tree nie obsługuje wzorca rozpoczynającego się symbolem wieloznacznym, dlatego skrypt \texttt{01\_extensions.sql} włącza rozszerzenie \texttt{pg\_trgm}, a \texttt{03\_indexes.sql} definiuje 16 indeksów GIN z klasą operatorów \texttt{gin\_trgm\_ops} (tabela~\ref{tab:indeksy-trgm}).~\cite{postgres-pgtrgm} Prisma zamienia także porównanie \texttt{equals} bez rozróżniania wielkości liter na \texttt{ILIKE \$1}, więc te same indeksy obsługują wyszukiwanie istniejącego autora, tłumacza i wydawnictwa po nazwie podczas zapisu pozycji i wydania (\texttt{resolveAuthorId}, \texttt{resolveTranslatorId}, \texttt{resolvePublisherId}). Indeks trigramowy jest skuteczny dla fragmentów liczących co najmniej trzy znaki.
 
 \begin{table}[htbp]
 \centering
-\caption{Indeksy trigramowe GIN zadeklarowane w schemacie. Opracowanie własne.}
+\caption{Indeksy trigramowe GIN. Opracowanie własne.}
 \label{tab:indeksy-trgm}
 \small
 \begin{tabular}{@{}p{0.15\linewidth}p{0.38\linewidth}p{0.41\linewidth}@{}}
@@ -1724,14 +1773,14 @@ Pola wyszukiwania są tłumaczone przez Prisma na warunek \texttt{ILIKE '\%fragm
 \textbf{Tabela} & \textbf{Kolumny (osobny indeks dla każdej)} & \textbf{Zapytania} \\
 \midrule
 \texttt{user} & \texttt{email}, \texttt{name}, \texttt{pesel} & Wyszukiwanie czytelnika w panelu bibliotekarza \\
-\texttt{Phone} & \texttt{number} & Wyszukiwanie czytelnika po fragmencie dowolnego numeru telefonu \\
-\texttt{Address} & \texttt{street}, \texttt{city}, \texttt{postalCode} & Wyszukiwanie czytelników i wydawnictw po adresie \\
-\texttt{Person} & \texttt{firstName}, \texttt{lastName} & Wyszukiwanie czytelnika i autora (katalog, lista autorów), \texttt{resolveAuthorId} \\
-\texttt{Publisher} & \texttt{name} & Katalog, lista wydawnictw, \texttt{resolvePublisherId} \\
-\texttt{Genre} & \texttt{name} & Wyszukiwarka katalogu \\
-\texttt{Work} & \texttt{title}, \texttt{originalTitle}, \texttt{originalYear} & Wyszukiwarka katalogu i panelu bibliotekarza \\
-\texttt{Edition} & \texttt{isbn} & Wyszukiwanie po fragmencie ISBN \\
-\texttt{Copy} & \texttt{inventoryNo} & Wyszukiwanie wypożyczeń po numerze inwentarzowym \\
+\texttt{phone} & \texttt{number} & Wyszukiwanie czytelnika po fragmencie dowolnego numeru telefonu \\
+\texttt{address} & \texttt{street}, \texttt{city}, \texttt{postal\_code} & Wyszukiwanie czytelników i wydawnictw po adresie \\
+\texttt{person} & \texttt{first\_name}, \texttt{last\_name} & Wyszukiwanie czytelnika i autora (katalog, lista autorów), \texttt{resolveAuthorId}, \texttt{resolveTranslatorId} \\
+\texttt{publisher} & \texttt{publisher\_name} & Katalog, lista wydawnictw, \texttt{resolvePublisherId} \\
+\texttt{genre} & \texttt{genre\_name} & Wyszukiwarka katalogu \\
+\texttt{book} & \texttt{title}, \texttt{original\_title}, \texttt{original\_publish\_date} & Wyszukiwarka katalogu i panelu bibliotekarza \\
+\texttt{edition} & \texttt{isbn} & Wyszukiwanie po fragmencie ISBN \\
+\texttt{copy} & \texttt{inventory\_number} & Wyszukiwanie wypożyczeń po numerze inwentarzowym \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1740,55 +1789,57 @@ Pola wyszukiwania są tłumaczone przez Prisma na warunek \texttt{ILIKE '\%fragm
 
 Indeks częściowy obejmuje tylko wiersze spełniające warunek \texttt{WHERE}, dlatego jest mniejszy od pełnego i odpowiada dokładnie podzbiorowi danych, o który pyta aplikacja.~\cite{postgres-partial} Tabela~\ref{tab:indeksy-czesciowe} zestawia dwanaście indeksów częściowych. Osiem z nich przyspiesza listy aktywnych i archiwalnych wypożyczeń oraz rezerwacji, a także wybór dostępnych egzemplarzy.
 
-Cztery indeksy częściowe są unikalne i pełnią jednocześnie rolę ograniczeń integralności. \texttt{loan\_one\_active\_per\_copy} dopuszcza najwyżej jedno wypożyczenie egzemplarza z pustą datą zwrotu, zachowując dowolną liczbę rekordów historycznych. \texttt{reservation\_one\_pending\_per\_user\_work} dopuszcza najwyżej jedną oczekującą rezerwację danej pozycji przez czytelnika, nie ograniczając historii rezerwacji zamkniętych. \texttt{user\_address\_one\_main} i \texttt{publisher\_address\_one\_main} dopuszczają najwyżej jeden adres typu \texttt{MAIN} (zamieszkania, siedziba) na właściciela, nie ograniczając liczby adresów korespondencyjnych. Warunki te są zachowane również przy równoczesnych żądaniach; aplikacja rozpoznaje naruszenie funkcją \texttt{isUniqueViolation} i zwraca użytkownikowi komunikat o przyczynie odmowy. Indeks nie chroni natomiast limitu pięciu aktywnych wypożyczeń, ponieważ ten dotyczy liczby wierszy, a nie ich unikalności. Ponieważ częściowy \texttt{@@unique} jest w Prisma traktowany jak zwykły klucz unikalny, generowany klient dopuszcza wyszukiwanie \texttt{findUnique} po tych kolumnach, choć unikalność obowiązuje tylko w podzbiorze; kod aplikacji używa w tych przypadkach \texttt{findFirst} z warunkiem na status lub datę zwrotu.
+Cztery indeksy częściowe są unikalne i pełnią jednocześnie rolę ograniczeń integralności. \texttt{loan\_one\_active\_per\_copy} dopuszcza najwyżej jedno wypożyczenie egzemplarza z pustą datą zwrotu, zachowując dowolną liczbę rekordów historycznych. \texttt{reservation\_one\_pending\_per\_user\_book} dopuszcza najwyżej jedną oczekującą rezerwację danej pozycji przez czytelnika, nie ograniczając historii rezerwacji zamkniętych. \texttt{user\_address\_one\_main} i \texttt{publisher\_address\_one\_main} dopuszczają najwyżej jeden adres typu \texttt{MAIN} (zamieszkania, siedziba) na właściciela, nie ograniczając liczby adresów korespondencyjnych. Warunki te są zachowane również przy równoczesnych żądaniach; aplikacja rozpoznaje naruszenie funkcją \texttt{isUniqueViolation} i zwraca użytkownikowi komunikat o przyczynie odmowy. Indeks nie chroni natomiast limitu pięciu aktywnych wypożyczeń, ponieważ ten dotyczy liczby wierszy, a nie ich unikalności. Ponieważ częściowy \texttt{@@unique} jest w wygenerowanym kliencie Prisma traktowany jak zwykły klucz unikalny, klient dopuszcza wyszukiwanie \texttt{findUnique} po tych kolumnach, choć unikalność obowiązuje tylko w podzbiorze; kod aplikacji używa w tych przypadkach \texttt{findFirst} z warunkiem na status lub datę zwrotu.
 
 \begin{table}[htbp]
 \centering
-\caption{Indeksy częściowe zadeklarowane w schemacie. Opracowanie własne.}
+\caption{Indeksy częściowe. Opracowanie własne.}
 \label{tab:indeksy-czesciowe}
 \small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
 \toprule
 \textbf{Indeks (tabela)} & \textbf{Kolumny i warunek} & \textbf{Przeznaczenie} \\
 \midrule
-\texttt{loan\_one\_active\_per\_copy} (\texttt{Loan}), unikalny & \texttt{copyId}; \texttt{returnedAt IS NULL} & Jedno aktywne wypożyczenie egzemplarza \\
-\texttt{loan\_active\_due} (\texttt{Loan}) & \texttt{dueAt}; \texttt{returnedAt IS NULL} & Lista aktywnych wypożyczeń, liczba przeterminowanych \\
-\texttt{loan\_active\_user\_due} (\texttt{Loan}) & (\texttt{userId}, \texttt{dueAt}); \texttt{returnedAt IS NULL} & Limit i przeterminowane wypożyczenia czytelnika, liczniki listy użytkowników \\
-\texttt{loan\_history\_returned} (\texttt{Loan}) & \texttt{returnedAt} DESC; \texttt{returnedAt IS NOT NULL} & Archiwum wypożyczeń \\
-\texttt{loan\_history\_user\_returned} (\texttt{Loan}) & (\texttt{userId}, \texttt{returnedAt} DESC); \texttt{returnedAt IS NOT NULL} & Historia wypożyczeń na koncie czytelnika \\
-\texttt{reservation\_one\_pending\_per\_user\_work} (\texttt{Reservation}), unikalny & (\texttt{userId}, \texttt{workId}); \texttt{status = 'PENDING'} & Jedna oczekująca rezerwacja pozycji przez czytelnika \\
-\texttt{reservation\_pending\_created} (\texttt{Reservation}) & \texttt{createdAt}; \texttt{status = 'PENDING'} & Kolejka oczekujących rezerwacji \\
-\texttt{reservation\_pending\_user\_created} (\texttt{Reservation}) & (\texttt{userId}, \texttt{createdAt}); \texttt{status = 'PENDING'} & Rezerwacje na koncie czytelnika \\
-\texttt{reservation\_history\_closed} (\texttt{Reservation}) & \texttt{closedAt} DESC; \texttt{status <> 'PENDING'} & Archiwum rezerwacji \\
-\texttt{copy\_available\_edition} (\texttt{Copy}) & \texttt{editionId}; \texttt{status = 'AVAILABLE'} & Filtr ,,tylko dostępne'', wybór egzemplarza do realizacji rezerwacji \\
-\texttt{user\_address\_one\_main} (\texttt{UserAddress}), unikalny & \texttt{userId}; \texttt{type = 'MAIN'} & Jeden adres zamieszkania użytkownika \\
-\texttt{publisher\_address\_one\_main} (\texttt{PublisherAddress}), unikalny & \texttt{publisherId}; \texttt{type = 'MAIN'} & Jedna siedziba wydawnictwa \\
+\texttt{loan\_one\_active\_per\_copy} (\texttt{loan}), unikalny & \texttt{copy\_id}; \texttt{return\_date IS NULL} & Jedno aktywne wypożyczenie egzemplarza \\
+\texttt{loan\_active\_due} (\texttt{loan}) & \texttt{due\_date}; \texttt{return\_date IS NULL} & Lista aktywnych wypożyczeń, liczba przeterminowanych \\
+\texttt{loan\_active\_user\_due} (\texttt{loan}) & (\texttt{user\_id}, \texttt{due\_date}); \texttt{return\_date IS NULL} & Limit i przeterminowane wypożyczenia czytelnika, liczniki listy użytkowników \\
+\texttt{loan\_history\_returned} (\texttt{loan}) & \texttt{return\_date} DESC; \texttt{return\_date IS NOT NULL} & Archiwum wypożyczeń \\
+\texttt{loan\_history\_user\_returned} (\texttt{loan}) & (\texttt{user\_id}, \texttt{return\_date} DESC); \texttt{return\_date IS NOT NULL} & Historia wypożyczeń na koncie czytelnika \\
+\texttt{reservation\_one\_pending\_per\_user\_book} (\texttt{reservation}), unikalny & (\texttt{user\_id}, \texttt{book\_id}); \texttt{status\_id = 'PENDING'} & Jedna oczekująca rezerwacja pozycji przez czytelnika \\
+\texttt{reservation\_pending\_created} (\texttt{reservation}) & \texttt{created\_at}; \texttt{status\_id = 'PENDING'} & Kolejka oczekujących rezerwacji \\
+\texttt{reservation\_pending\_user\_created} (\texttt{reservation}) & (\texttt{user\_id}, \texttt{created\_at}); \texttt{status\_id = 'PENDING'} & Rezerwacje na koncie czytelnika \\
+\texttt{reservation\_history\_closed} (\texttt{reservation}) & \texttt{closed\_at} DESC; \texttt{status\_id <> 'PENDING'} & Archiwum rezerwacji \\
+\texttt{copy\_available\_edition} (\texttt{copy}) & \texttt{edition\_id}; \texttt{status\_technical\_id = 'AVAILABLE'} & Filtr ,,tylko dostępne'', wybór egzemplarza do realizacji rezerwacji \\
+\texttt{user\_address\_one\_main} (\texttt{user\_address}), unikalny & \texttt{user\_id}; \texttt{address\_type = 'MAIN'} & Jeden adres zamieszkania użytkownika \\
+\texttt{publisher\_address\_one\_main} (\texttt{publisher\_address}), unikalny & \texttt{publisher\_id}; \texttt{address\_type = 'MAIN'} & Jedna siedziba wydawnictwa \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent\textbf{Ograniczenia zapisu indeksów w Prisma}
+\noindent\textbf{Unikalność nazw bez rozróżniania wielkości liter}
 
-Prisma nie obsługuje indeksów na wyrażeniach, np. \texttt{lower(name)}. Unikalność nazw wydawnictw, gatunków i typów okładek bez rozróżniania wielkości liter sprawdzają więc funkcje aplikacji (\texttt{assertPublisherNameFree}, \texttt{assertGenreNameFree}, \texttt{assertCoverTypeNameFree}), a baza wymusza unikalność dokładnej nazwy przez \texttt{@unique}. Naruszenie tego ograniczenia przy równoczesnym zapisie aplikacja zamienia na ten sam komunikat co kontrola wstępna.
+\begin{sloppypar}
+Unikalność nazw wydawnictw, gatunków i typów okładek bez rozróżniania wielkości liter sprawdzają funkcje aplikacji (\texttt{assertPublisherNameFree}, \texttt{assertGenreNameFree}, \texttt{assertCoverTypeFree}), a baza wymusza unikalność dokładnej nazwy ograniczeniem \texttt{UNIQUE}. Naruszenie tego ograniczenia przy równoczesnym zapisie aplikacja zamienia na ten sam komunikat co kontrola wstępna.
+\end{sloppypar}
 
 \noindent\textbf{Koszt i weryfikacja indeksów}
 
-Każdy indeks przyspiesza odczyt kosztem dodatkowej pracy przy operacjach \texttt{INSERT}, \texttt{UPDATE} i \texttt{DELETE} oraz miejsca na dysku. W systemie bibliotecznym przeważają odczyty (przeglądanie katalogu, listy w panelu bibliotekarza), a zapisy dotyczą pojedynczych wierszy, dlatego projekt świadomie preferuje szybkość odczytu.
+Każdy indeks przyspiesza odczyt kosztem dodatkowej pracy przy operacjach \texttt{INSERT}, \texttt{UPDATE} i \texttt{DELETE} oraz miejsca na dysku. W systemie bibliotecznym przeważają odczyty (przeglądanie katalogu, listy w panelu bibliotekarza), a zapisy dotyczą pojedynczych wierszy, dlatego projekt świadomie preferuje szybkość odczytu. Pomiar obu efektów przedstawiono w punkcie~\ref{subsec:testy-wydajnosci}.
 
-Wykorzystanie indeksów sprawdzono poleceniem \texttt{EXPLAIN} na danych demonstracyjnych. Lista aktywnych wypożyczeń korzysta z \texttt{loan\_active\_due}, archiwum z \texttt{loan\_history\_returned}, a liczniki wypożyczeń czytelnika z \texttt{loan\_active\_user\_due} w trybie \textit{index-only scan}. Dla małych tabel planista może słusznie wybrać odczyt sekwencyjny: wyszukiwanie tytułu wśród 800 pozycji (ok.~144~kB) PostgreSQL~17 wykonuje sekwencyjnie, a PostgreSQL~18 przez \texttt{work\_title\_trgm}. Po wyłączeniu odczytu sekwencyjnego (\texttt{enable\_seqscan = off}) obie wersje używają indeksu, co potwierdza jego przydatność przy większej liczbie danych. Wybór planu zależy od danych, statystyk i wersji serwera.
+Wykorzystanie indeksów sprawdzono poleceniem \texttt{EXPLAIN} na danych demonstracyjnych. Lista aktywnych wypożyczeń korzysta z \texttt{loan\_active\_due}, archiwum z \texttt{loan\_history\_returned}, a liczniki wypożyczeń czytelnika z \texttt{loan\_active\_user\_due} w trybie \textit{index-only scan}. Wyszukiwanie fragmentu tytułu wśród 800 pozycji PostgreSQL~17 wykonuje przez indeks \texttt{book\_title\_trgm} (\texttt{Bitmap Index Scan}). Dla małych tabel planista może jednak słusznie wybrać odczyt sekwencyjny, gdy oszacuje, że obejmie on mniej stron niż indeks. Wybór planu zależy od danych, statystyk i wersji serwera.
 
-Bilans definicji, zgodny z katalogiem systemowym \texttt{pg\_index} bazy po wdrożeniu schematu: 23 indeksy kluczy głównych, 19 pozostałych indeksów unikalnych (15 pełnych i cztery częściowe) oraz 52 indeksy nieunikalne (28 B-tree, 16 trigramowych i osiem częściowych) --- łącznie 94 indeksy, wszystkie zadeklarowane w schemacie Prisma.
+Bilans indeksów, zgodny z katalogiem systemowym \texttt{pg\_index} bazy utworzonej przez \texttt{pnpm db:create}: 27 indeksów kluczy głównych, 25 pozostałych indeksów unikalnych (21 ograniczeń \texttt{UNIQUE} i cztery częściowe) oraz 57 indeksów nieunikalnych (33 B-tree, 16 trigramowych i osiem częściowych) --- łącznie 109 indeksów, zdefiniowanych w plikach \texttt{02\_tables.sql} (klucze główne i \texttt{UNIQUE}) oraz \texttt{03\_indexes.sql}.
 
 \subsection{Implementacja mechanizmów przetwarzania danych}
 \label{subsec:implementacja-widokow}
 
-\noindent\textbf{Pliki SQL i kolejność nakładania}
+\noindent\textbf{Pliki SQL i kolejność wykonywania}
 
-Prisma nie wyraża ograniczeń \texttt{CHECK}, wyzwalaczy, widoków ani ról, dlatego zapisano je w plikach katalogu \texttt{prisma/sql}, nakładanych przez skrypt \texttt{prisma/apply-constraints.ts} w jednej transakcji i w ustalonej kolejności: \texttt{constraints.sql}, \texttt{drop-views.sql}, \texttt{views.sql}, \texttt{roles.sql}. Cała sekwencja tych skryptów jest idempotentna. \texttt{drop-views.sql} usuwa widoki \texttt{v\_*}, a \texttt{views.sql} odtwarza je w kolejności zależności. Pozwala to zmieniać definicje niezależnie od ograniczeń instrukcji \texttt{CREATE OR REPLACE VIEW} dotyczących istniejących kolumn. Polecenie \texttt{pnpm db:push} najpierw usuwa widoki (\texttt{apply-constraints.ts --drop-views}), następnie wykonuje \texttt{prisma db push}, a na końcu nakłada wszystkie pliki --- PostgreSQL nie pozwala zmienić typu ani usunąć kolumny, od której zależy widok. Każdy widok ma komentarz (\texttt{COMMENT ON VIEW}) z opisem reguły i numerami wymagań.
+Mechanizmy przetwarzania danych zapisano w tych samych skryptach co tabele (tabela~\ref{tab:skrypty-sql}): słowniki w \texttt{04\_dictionaries.sql}, funkcje i wyzwalacze w \texttt{05\_triggers.sql}, widoki w \texttt{06\_views.sql} i role w \texttt{07\_roles.sql}. Kolejność plików wynika z zależności: wyzwalacze odwołują się do tabel i nazw statusów ze słownika, widoki --- do tabel i widoków niższych warstw, a uprawnienia --- do widoków. Skrypt \texttt{00\_drop.sql} usuwa wszystkie obiekty przed ich ponownym utworzeniem, dlatego definicje widoków i funkcji można zmieniać bez ograniczeń instrukcji \texttt{CREATE OR REPLACE}. Każdy widok ma komentarz (\texttt{COMMENT ON VIEW}) z opisem reguły i numerami wymagań.
 
 \noindent\textbf{Definicje widoków}
 
-Poniższe listingi przedstawiają komplet 17 zapytań definiujących widoki zestawione w tabeli~\ref{tab:widoki}. Przytoczono instrukcje \texttt{CREATE VIEW} z pliku \texttt{prisma/sql/views.sql}, pomijając jedynie komentarze opisowe. Kolumny \texttt{DateTime} Prisma przechowują czas UTC w typie \texttt{timestamp without time zone}, dlatego terminy porównywane są z wyrażeniem \texttt{now() AT TIME ZONE 'UTC'}. Liczniki rzutuje się na \texttt{int}.
+Poniższe listingi przedstawiają komplet 17 zapytań definiujących widoki zestawione w tabeli~\ref{tab:widoki}. Przytoczono instrukcje \texttt{CREATE VIEW} z pliku \texttt{database/06\_views.sql}, pomijając jedynie komentarze opisowe. Kolumny \texttt{TIMESTAMP(3)} przechowują czas UTC, dlatego terminy porównywane są z wyrażeniem \texttt{now() AT TIME ZONE 'UTC'}. Kolumna przeniesiona z tabeli bez zmian zachowuje w widoku nazwę kolumny tabeli (np. \texttt{inventory\_number}, \texttt{start\_date}, \texttt{due\_date}, \texttt{status\_id}). Własne nazwy mają tylko kolumny wyliczane (np. \texttt{is\_overdue}, \texttt{queue\_position}, \texttt{books\_count}) oraz kolumny poprzedzone przedrostkiem odróżniającym je od innych kolumn tego samego widoku (np. \texttt{user\_email}, \texttt{publisher\_name}, \texttt{seat\_city}). Liczniki rzutuje się na \texttt{int}.
 
 \refstepcounter{bdcode}
 \noindent\textbf{Listing \thebdcode. Widoki bazowe}
@@ -1797,76 +1848,77 @@ Poniższe listingi przedstawiają komplet 17 zapytań definiujących widoki zest
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
 CREATE VIEW v_copy_state AS
 SELECT
-  c."id"           AS copy_id,
-  c."editionId"    AS edition_id,
-  e."workId"       AS work_id,
-  c."inventoryNo"  AS inventory_no,
-  c."status"       AS status,
-  c."createdAt"    AS created_at,
-  l."id"           AS active_loan_id,
-  l."userId"       AS active_loan_user_id,
-  l."dueAt"        AS due_at,
-  CASE WHEN l."id" IS NOT NULL THEN 'ON_LOAN' ELSE c."status"::text END AS state,
-  (c."status" = 'AVAILABLE' AND l."id" IS NULL) AS is_loanable
-FROM "Copy" c
-LEFT JOIN "Edition" e ON e."id" = c."editionId"
-LEFT JOIN "Loan" l ON l."copyId" = c."id" AND l."returnedAt" IS NULL;
+  c.copy_id,
+  c.edition_id,
+  e.book_id,
+  c.inventory_number,
+  c.status_technical_id,
+  l.loan_id             AS active_loan_id,
+  l.user_id             AS active_loan_user_id,
+  l.due_date,
+  CASE WHEN l.loan_id IS NOT NULL THEN 'ON_LOAN' ELSE c.status_technical_id END AS state,
+  (ts.allows_loan AND l.loan_id IS NULL) AS is_loanable
+FROM copy c
+LEFT JOIN edition e ON e.id = c.edition_id
+LEFT JOIN tech_status ts ON ts.id = c.status_technical_id
+LEFT JOIN loan l ON l.copy_id = c.copy_id AND l.return_date IS NULL;
 
 CREATE VIEW v_loan_state AS
 SELECT
-  l."id"          AS loan_id,
-  l."copyId"      AS copy_id,
-  c."inventoryNo" AS inventory_no,
-  c."editionId"   AS edition_id,
-  e."workId"      AS work_id,
-  l."userId"      AS user_id,
-  l."loanedAt"    AS loaned_at,
-  l."dueAt"       AS due_at,
-  l."returnedAt"  AS returned_at,
-  (l."returnedAt" IS NULL) AS is_active,
-  (l."returnedAt" IS NULL AND l."dueAt" < (now() AT TIME ZONE 'UTC')) AS is_overdue,
+  l.loan_id,
+  l.copy_id,
+  c.inventory_number,
+  c.edition_id,
+  e.book_id,
+  l.user_id,
+  l.reservation_id,
+  l.start_date,
+  l.due_date,
+  l.return_date,
+  (l.return_date IS NULL) AS is_active,
+  (l.return_date IS NULL AND l.due_date < (now() AT TIME ZONE 'UTC')) AS is_overdue,
   CASE
-    WHEN l."returnedAt" IS NULL AND l."dueAt" < (now() AT TIME ZONE 'UTC')
-    THEN ceil(extract(epoch FROM ((now() AT TIME ZONE 'UTC') - l."dueAt")) / 86400)::int
+    WHEN l.return_date IS NULL AND l.due_date < (now() AT TIME ZONE 'UTC')
+    THEN ceil(extract(epoch FROM ((now() AT TIME ZONE 'UTC') - l.due_date)) / 86400)::int
     ELSE 0
   END AS days_overdue
-FROM "Loan" l
-LEFT JOIN "Copy" c ON c."id" = l."copyId"
-LEFT JOIN "Edition" e ON e."id" = c."editionId";
+FROM loan l
+LEFT JOIN copy c ON c.copy_id = l.copy_id
+LEFT JOIN edition e ON e.id = c.edition_id;
 
 CREATE VIEW v_reservation_state AS
 SELECT
-  r."id"        AS reservation_id,
-  r."workId"    AS work_id,
-  r."userId"    AS user_id,
-  r."status"    AS status,
-  r."createdAt" AS created_at,
-  r."closedAt"  AS closed_at,
-  (r."status" = 'PENDING') AS is_pending,
-  CASE WHEN r."status" = 'PENDING' THEN (
+  r.reservation_id,
+  r.book_id,
+  r.user_id,
+  r.status_id,
+  r.created_at,
+  r.closed_at,
+  (r.status_id = 'PENDING') AS is_pending,
+  CASE WHEN r.status_id = 'PENDING' THEN (
     SELECT count(*)::int
-    FROM "Reservation" q
-    WHERE q."workId" = r."workId"
-      AND q."status" = 'PENDING'
-      AND (q."createdAt", q."id") <= (r."createdAt", r."id")
+    FROM reservation q
+    WHERE q.book_id = r.book_id
+      AND q.status_id = 'PENDING'
+      AND (q.created_at, q.reservation_id) <= (r.created_at, r.reservation_id)
   ) END AS queue_position
-FROM "Reservation" r;
+FROM reservation r;
 
 CREATE VIEW v_publisher_seat AS
 SELECT
-  pa."publisherId"   AS publisher_id,
-  a."id"             AS address_id,
-  a."street"         AS street,
-  a."buildingNumber" AS building_number,
-  a."apartmentNumber" AS apartment_number,
-  a."postalCode"     AS postal_code,
-  a."city"           AS city,
-  a."countryCode"    AS country_code,
-  co."name"          AS country_name
-FROM "PublisherAddress" pa
-JOIN "Address" a ON a."id" = pa."addressId"
-JOIN "Country" co ON co."code" = a."countryCode"
-WHERE pa."type" = 'MAIN';
+  pa.publisher_id,
+  a.id                 AS address_id,
+  a.street,
+  a.building_number,
+  a.apartment_number,
+  a.postal_code,
+  a.city,
+  a.country_id,
+  co.full_country_name
+FROM publisher_address pa
+JOIN address a ON a.id = pa.address_id
+JOIN country co ON co.id = a.country_id
+WHERE pa.address_type = 'MAIN';
 \end{lstlisting}
 
 \refstepcounter{bdcode}
@@ -1876,66 +1928,66 @@ WHERE pa."type" = 'MAIN';
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
 CREATE VIEW v_edition_availability AS
 SELECT
-  e."id"     AS edition_id,
-  e."workId" AS work_id,
-  count(cs.copy_id)::int                                          AS total_copies,
-  count(*) FILTER (WHERE cs.is_loanable)::int                     AS available,
-  count(*) FILTER (WHERE cs.state = 'ON_LOAN')::int               AS on_loan,
-  count(*) FILTER (WHERE cs.state IN ('LOST', 'MAINTENANCE'))::int AS unavailable
-FROM "Edition" e
-LEFT JOIN v_copy_state cs ON cs.edition_id = e."id"
-GROUP BY e."id", e."workId";
+  e.id      AS edition_id,
+  e.book_id,
+  count(cs.copy_id)::int                                                 AS total_copies,
+  count(*) FILTER (WHERE cs.is_loanable)::int                            AS available,
+  count(*) FILTER (WHERE cs.state = 'ON_LOAN')::int                      AS on_loan,
+  count(*) FILTER (WHERE cs.state <> 'ON_LOAN' AND NOT cs.is_loanable)::int AS unavailable
+FROM edition e
+LEFT JOIN v_copy_state cs ON cs.edition_id = e.id
+GROUP BY e.id, e.book_id;
 
-CREATE VIEW v_work_availability AS
+CREATE VIEW v_book_availability AS
 SELECT
-  w."id" AS work_id,
-  count(DISTINCT e."id")::int                                     AS editions_count,
-  count(cs.copy_id)::int                                          AS total_copies,
-  count(*) FILTER (WHERE cs.is_loanable)::int                     AS available,
-  count(*) FILTER (WHERE cs.state = 'ON_LOAN')::int               AS on_loan,
-  count(*) FILTER (WHERE cs.state IN ('LOST', 'MAINTENANCE'))::int AS unavailable,
-  coalesce(bool_or(cs.is_loanable), false)                        AS is_available
-FROM "Work" w
-LEFT JOIN "Edition" e ON e."workId" = w."id"
-LEFT JOIN v_copy_state cs ON cs.edition_id = e."id"
-GROUP BY w."id";
+  b.id AS book_id,
+  count(DISTINCT e.id)::int                                              AS editions_count,
+  count(cs.copy_id)::int                                                 AS total_copies,
+  count(*) FILTER (WHERE cs.is_loanable)::int                            AS available,
+  count(*) FILTER (WHERE cs.state = 'ON_LOAN')::int                      AS on_loan,
+  count(*) FILTER (WHERE cs.state <> 'ON_LOAN' AND NOT cs.is_loanable)::int AS unavailable,
+  coalesce(bool_or(cs.is_loanable), false)                               AS is_available
+FROM book b
+LEFT JOIN edition e ON e.book_id = b.id
+LEFT JOIN v_copy_state cs ON cs.edition_id = e.id
+GROUP BY b.id;
 
 CREATE VIEW v_user_loan_stats AS
 SELECT
-  u."id"       AS user_id,
-  u."isActive" AS is_active,
+  u.user_id,
+  u.active,
   loans.active_loans,
   loans.overdue_loans,
   res.pending_reservations,
-  (u."isActive" AND loans.overdue_loans = 0 AND loans.active_loans < 5) AS can_borrow
+  (u.active AND loans.overdue_loans = 0 AND loans.active_loans < 5) AS can_borrow
 FROM "user" u
 CROSS JOIN LATERAL (
   SELECT
     count(*) FILTER (WHERE ls.is_active)::int  AS active_loans,
     count(*) FILTER (WHERE ls.is_overdue)::int AS overdue_loans
   FROM v_loan_state ls
-  WHERE ls.user_id = u."id" AND ls.is_active
+  WHERE ls.user_id = u.user_id AND ls.is_active
 ) loans
 CROSS JOIN LATERAL (
   SELECT count(*)::int AS pending_reservations
-  FROM "Reservation" r
-  WHERE r."userId" = u."id" AND r."status" = 'PENDING'
+  FROM reservation r
+  WHERE r.user_id = u.user_id AND r.status_id = 'PENDING'
 ) res;
 
 CREATE VIEW v_author_stats AS
 SELECT
-  a."id" AS author_id,
-  (SELECT count(*)::int FROM "WorkAuthor" wa WHERE wa."authorId" = a."id") AS works_count
-FROM "Author" a;
+  a.id AS author_id,
+  (SELECT count(*)::int FROM book_author ba WHERE ba.author_id = a.id) AS books_count
+FROM author a;
 
 CREATE VIEW v_publisher_stats AS
 SELECT
-  p."id" AS publisher_id,
-  (SELECT count(*)::int FROM "Edition" e WHERE e."publisherId" = p."id") AS editions_count,
+  p.id AS publisher_id,
+  (SELECT count(*)::int FROM edition e WHERE e.publisher_id = p.id) AS editions_count,
   (SELECT count(*)::int
-     FROM "Edition" e JOIN "Copy" c ON c."editionId" = e."id"
-     WHERE e."publisherId" = p."id") AS copies_count
-FROM "Publisher" p;
+     FROM edition e JOIN copy c ON c.edition_id = e.id
+     WHERE e.publisher_id = p.id) AS copies_count
+FROM publisher p;
 \end{lstlisting}
 
 \refstepcounter{bdcode}
@@ -1945,88 +1997,92 @@ FROM "Publisher" p;
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
 CREATE VIEW v_public_catalog AS
 SELECT
-  w."id"                   AS work_id,
-  w."title"                AS title,
-  w."originalTitle"        AS original_title,
-  w."originalYear"         AS original_year,
-  w."description"          AS description,
-  w."originalLanguageCode" AS original_language_code,
-  lang."name"              AS original_language_name,
-  (SELECT string_agg(p."firstName" || ' ' || p."lastName", ', ' ORDER BY wa."authorOrder")
-     FROM "WorkAuthor" wa
-     JOIN "Author" a ON a."id" = wa."authorId"
-     JOIN "Person" p ON p."id" = a."personId"
-     WHERE wa."workId" = w."id") AS authors,
-  (SELECT string_agg(g."name", ', ' ORDER BY g."name")
-     FROM "WorkGenre" wg
-     JOIN "Genre" g ON g."id" = wg."genreId"
-     WHERE wg."workId" = w."id") AS genres,
+  b.id                     AS book_id,
+  b.title,
+  b.original_title,
+  b.original_publish_date,
+  b.description,
+  b.original_language_code,
+  lang.language_name       AS original_language_name,
+  b.country_origin_id,
+  (SELECT string_agg(concat_ws(' ', p.first_name, p.middle_name, p.last_name), ', '
+                     ORDER BY ba.author_order)
+     FROM book_author ba
+     JOIN author a ON a.id = ba.author_id
+     JOIN person p ON p.id = a.person_id
+     WHERE ba.book_id = b.id) AS authors,
+  (SELECT string_agg(g.genre_name, ', ' ORDER BY g.genre_name)
+     FROM book_genre bg
+     JOIN genre g ON g.id = bg.genre_id
+     WHERE bg.book_id = b.id) AS genres,
   av.editions_count,
   av.total_copies,
   av.available,
   av.on_loan,
   av.unavailable,
   av.is_available
-FROM "Work" w
-JOIN "Language" lang ON lang."code" = w."originalLanguageCode"
-JOIN v_work_availability av ON av.work_id = w."id";
+FROM book b
+JOIN language lang ON lang.code = b.original_language_code
+JOIN v_book_availability av ON av.book_id = b.id;
 
 CREATE VIEW v_public_edition AS
 SELECT
-  e."id"              AS edition_id,
-  e."workId"          AS work_id,
-  e."isbn"            AS isbn,
-  e."publicationYear" AS publication_year,
-  e."pageCount"       AS page_count,
-  e."languageCode"    AS language_code,
-  lang."name"         AS language_name,
-  ct."name"           AS cover_type_name,
-  pub."id"            AS publisher_id,
-  pub."name"          AS publisher_name,
-  pub."website"       AS publisher_website,
-  seat.city           AS seat_city,
-  seat.country_code   AS seat_country_code,
-  seat.country_name   AS seat_country_name,
+  e.id               AS edition_id,
+  e.book_id,
+  e.isbn,
+  e.publication_year,
+  e.page_count,
+  e.language_code,
+  lang.language_name,
+  ct.cover_type,
+  concat_ws(' ', tr.first_name, tr.middle_name, tr.last_name) AS translator_name,
+  pub.id             AS publisher_id,
+  pub.publisher_name,
+  pub.website        AS publisher_website,
+  seat.city          AS seat_city,
+  seat.country_id         AS seat_country_id,
+  seat.full_country_name  AS seat_country_name,
   ea.total_copies,
   ea.available,
   ea.on_loan,
   ea.unavailable
-FROM "Edition" e
-JOIN "Language" lang ON lang."code" = e."languageCode"
-JOIN "CoverType" ct ON ct."id" = e."coverTypeId"
-JOIN "Publisher" pub ON pub."id" = e."publisherId"
-LEFT JOIN v_publisher_seat seat ON seat.publisher_id = pub."id"
-JOIN v_edition_availability ea ON ea.edition_id = e."id";
+FROM edition e
+JOIN language lang ON lang.code = e.language_code
+JOIN cover ct ON ct.id = e.cover_type_id
+JOIN publisher pub ON pub.id = e.publisher_id
+LEFT JOIN person tr ON tr.id = e.translator_id
+LEFT JOIN v_publisher_seat seat ON seat.publisher_id = pub.id
+JOIN v_edition_availability ea ON ea.edition_id = e.id;
 
 CREATE VIEW v_member_loans AS
 SELECT
   ls.loan_id,
   ls.user_id,
-  ls.work_id,
-  w."title" AS title,
-  ls.inventory_no,
-  ls.loaned_at,
-  ls.due_at,
-  ls.returned_at,
+  ls.book_id,
+  b.title,
+  ls.inventory_number,
+  ls.start_date,
+  ls.due_date,
+  ls.return_date,
   ls.is_active,
   ls.is_overdue,
   ls.days_overdue
 FROM v_loan_state ls
-JOIN "Work" w ON w."id" = ls.work_id;
+JOIN book b ON b.id = ls.book_id;
 
 CREATE VIEW v_member_reservations AS
 SELECT
   rs.reservation_id,
   rs.user_id,
-  rs.work_id,
-  w."title" AS title,
-  rs.status,
+  rs.book_id,
+  b.title,
+  rs.status_id,
   rs.created_at,
   rs.closed_at,
   rs.is_pending,
   rs.queue_position
 FROM v_reservation_state rs
-JOIN "Work" w ON w."id" = rs.work_id;
+JOIN book b ON b.id = rs.book_id;
 \end{lstlisting}
 
 \refstepcounter{bdcode}
@@ -2038,108 +2094,110 @@ CREATE VIEW v_loan_details AS
 SELECT
   ls.loan_id,
   ls.copy_id,
-  ls.inventory_no,
+  ls.inventory_number,
   ls.edition_id,
-  e."isbn"      AS isbn,
-  ls.work_id,
-  w."title"     AS title,
+  e.isbn,
+  ls.book_id,
+  b.title,
   ls.user_id,
-  u."email"     AS user_email,
-  p."firstName" AS user_first_name,
-  p."lastName"  AS user_last_name,
-  ls.loaned_at,
-  ls.due_at,
-  ls.returned_at,
+  u.email      AS user_email,
+  p.first_name AS user_first_name,
+  p.last_name  AS user_last_name,
+  ls.reservation_id,
+  ls.start_date,
+  ls.due_date,
+  ls.return_date,
   ls.is_active,
   ls.is_overdue,
   ls.days_overdue
 FROM v_loan_state ls
-JOIN "Edition" e ON e."id" = ls.edition_id
-JOIN "Work" w ON w."id" = ls.work_id
-JOIN "user" u ON u."id" = ls.user_id
-JOIN "Person" p ON p."id" = u."personId";
+JOIN edition e ON e.id = ls.edition_id
+JOIN book b ON b.id = ls.book_id
+JOIN "user" u ON u.user_id = ls.user_id
+JOIN person p ON p.id = u.person_id;
 
 CREATE VIEW v_overdue_loans AS
 SELECT
   ld.*,
-  (SELECT string_agg(ph."number", ', ' ORDER BY ph."number")
-     FROM "UserPhone" up JOIN "Phone" ph ON ph."id" = up."phoneId"
-     WHERE up."userId" = ld.user_id) AS user_phones
+  (SELECT string_agg(ph.number, ', ' ORDER BY ph.number)
+     FROM user_phone up JOIN phone ph ON ph.id = up.phone_id
+     WHERE up.user_id = ld.user_id) AS user_phones
 FROM v_loan_details ld
 WHERE ld.is_overdue;
 
 CREATE VIEW v_reservation_details AS
 SELECT
   rs.reservation_id,
-  rs.work_id,
-  w."title"     AS title,
+  rs.book_id,
+  b.title,
   rs.user_id,
-  u."email"     AS user_email,
-  p."firstName" AS user_first_name,
-  p."lastName"  AS user_last_name,
-  rs.status,
+  u.email      AS user_email,
+  p.first_name AS user_first_name,
+  p.last_name  AS user_last_name,
+  rs.status_id,
   rs.created_at,
   rs.closed_at,
   rs.is_pending,
   rs.queue_position,
   (rs.is_pending AND EXISTS (
     SELECT 1 FROM v_copy_state cs
-    WHERE cs.work_id = rs.work_id AND cs.is_loanable
+    WHERE cs.book_id = rs.book_id AND cs.is_loanable
   )) AS ready_to_fulfill
 FROM v_reservation_state rs
-JOIN "Work" w ON w."id" = rs.work_id
-JOIN "user" u ON u."id" = rs.user_id
-JOIN "Person" p ON p."id" = u."personId";
+JOIN book b ON b.id = rs.book_id
+JOIN "user" u ON u.user_id = rs.user_id
+JOIN person p ON p.id = u.person_id;
 
 CREATE VIEW v_user_overview AS
 SELECT
-  u."id"        AS user_id,
-  p."firstName" AS first_name,
-  p."lastName"  AS last_name,
-  u."email"     AS email,
-  u."pesel"     AS pesel,
-  u."role"      AS role,
-  u."isActive"  AS is_active,
-  u."createdAt" AS created_at,
-  (SELECT string_agg(ph."number", ', ' ORDER BY ph."number")
-     FROM "UserPhone" up JOIN "Phone" ph ON ph."id" = up."phoneId"
-     WHERE up."userId" = u."id") AS phones,
-  (SELECT a."street" || ' ' || a."buildingNumber"
-          || coalesce('/' || a."apartmentNumber", '')
-          || ', ' || a."postalCode" || ' ' || a."city"
-     FROM "UserAddress" ua JOIN "Address" a ON a."id" = ua."addressId"
-     WHERE ua."userId" = u."id" AND ua."type" = 'MAIN') AS main_address,
-  (SELECT count(*)::int FROM "UserAddress" ua
-     WHERE ua."userId" = u."id" AND ua."type" <> 'MAIN') AS other_addresses_count,
+  u.user_id,
+  p.first_name,
+  p.middle_name,
+  p.last_name,
+  u.email,
+  u.pesel,
+  u.role_id,
+  u.active,
+  u.created_at,
+  (SELECT string_agg(ph.number, ', ' ORDER BY ph.number)
+     FROM user_phone up JOIN phone ph ON ph.id = up.phone_id
+     WHERE up.user_id = u.user_id) AS phones,
+  (SELECT a.street || ' ' || a.building_number
+          || coalesce('/' || a.apartment_number, '')
+          || ', ' || a.postal_code || ' ' || a.city
+     FROM user_address ua JOIN address a ON a.id = ua.address_id
+     WHERE ua.user_id = u.user_id AND ua.address_type = 'MAIN') AS main_address,
+  (SELECT count(*)::int FROM user_address ua
+     WHERE ua.user_id = u.user_id AND ua.address_type <> 'MAIN') AS other_addresses_count,
   st.active_loans,
   st.overdue_loans,
   st.pending_reservations,
   st.can_borrow
 FROM "user" u
-JOIN "Person" p ON p."id" = u."personId"
-JOIN v_user_loan_stats st ON st.user_id = u."id";
+JOIN person p ON p.id = u.person_id
+JOIN v_user_loan_stats st ON st.user_id = u.user_id;
 \end{lstlisting}
 
 Częściowy indeks unikalny \texttt{loan\_one\_active\_per\_copy} gwarantuje, że złączenie z aktywnym wypożyczeniem daje najwyżej jeden wiersz na egzemplarz. Złączenia \texttt{LEFT JOIN} po kluczu głównym przy niepustym kluczu obcym dają ten sam wynik co złączenia wewnętrzne, a pozwalają planiście pominąć złączenie, gdy zapytanie nie używa jego kolumn. Pozycja rezerwacji w kolejce jest liczona podzapytaniem skorelowanym, a nie funkcją okna \texttt{row\_number()}: filtr nałożony na widok (np. identyfikator czytelnika) nie wymusza wtedy przetworzenia wszystkich rezerwacji.
 
 \noindent\textbf{Wydajność}
 
-PostgreSQL wkleja definicję zwykłego widoku do zapytania, więc warunki nałożone na widok korzystają z indeksów tabel bazowych. Polecenie \texttt{EXPLAIN} potwierdza, że wyszukiwanie fragmentu tytułu w \texttt{v\_loan\_details} używa indeksu trigramowego \texttt{work\_title\_trgm}, a złączenie z aktywnym wypożyczeniem --- indeksu \texttt{loan\_one\_active\_per\_copy}. Widok \texttt{v\_work\_availability} liczy dostępność bezpośrednio z \texttt{v\_copy\_state}, bez agregatu w agregacie, dzięki czemu warunek na \texttt{work\_id} jest przenoszony do wnętrza grupowania. Pełne przeliczenie dostępności 800 pozycji (4969 egzemplarzy) na danych demonstracyjnych trwa ok.~12~ms.
+PostgreSQL wkleja definicję zwykłego widoku do zapytania, więc warunki nałożone na widok korzystają z indeksów tabel bazowych. Polecenie \texttt{EXPLAIN} potwierdza, że wyszukiwanie fragmentu tytułu w \texttt{v\_loan\_details} używa indeksu trigramowego \texttt{book\_title\_trgm}, a złączenie z aktywnym wypożyczeniem w \texttt{v\_copy\_state} --- indeksu \texttt{loan\_one\_active\_per\_copy}. Widok \texttt{v\_book\_availability} liczy dostępność bezpośrednio z \texttt{v\_copy\_state}, bez agregatu w agregacie, dzięki czemu warunek na \texttt{book\_id} jest przenoszony do wnętrza grupowania. Pełne przeliczenie dostępności 800 pozycji (5044 egzemplarze) na danych demonstracyjnych trwa ok.~15~ms.
 
 \noindent\textbf{Wykorzystanie widoków w aplikacji}
 
 \begin{sloppypar}
-Widoki używane przez aplikację zadeklarowano w schemacie Prisma blokami \texttt{view} (funkcja zapowiadana \texttt{views}) z atrybutami \texttt{@@map} i \texttt{@map}, a polecenie \texttt{prisma db push} ich nie tworzy. Widoki mają relacje do modeli (np. \texttt{Work.availability}, \texttt{Copy.state}, \texttt{User.loanStats}), dlatego można je dołączać przez \texttt{include} i filtrować przez nie modele. Zasada podziału odpowiedzialności jest następująca: wyszukiwanie i stronicowanie korzystają z istniejących warunków na tabelach i ich indeksów, a wartości pochodne pochodzą z widoków:
+Introspekcja (\texttt{prisma db pull}, funkcja zapowiadana \texttt{views}) odwzorowuje każdy widok blokiem \texttt{view} w schemacie Prisma. Ponieważ widok nie ma klucza głównego, blokom dopisano klucz \texttt{@unique}, nazwy \texttt{@@map} i \texttt{@map} oraz relacje do modeli, które kolejna introspekcja zachowuje. Widoki mają relacje do modeli (np. \texttt{Book.availability}, \texttt{Copy.state}, \texttt{User.loanStats}), dlatego można je dołączać przez \texttt{include} i filtrować przez nie modele. Zasada podziału odpowiedzialności jest następująca: wyszukiwanie i stronicowanie korzystają z istniejących warunków na tabelach i ich indeksów, a wartości pochodne pochodzą z widoków:
 \begin{itemize}
-    \item katalog (\texttt{work.list}, \texttt{work.byId}) pobiera liczniki egzemplarzy z \texttt{v\_work\_availability} i \texttt{v\_edition\_availability}, a siedzibę wydawnictwa z \texttt{v\_publisher\_seat}; filtr ,,tylko dostępne'' to warunek \texttt{availability: \{ is: \{ isAvailable: true \} \}};
-    \item rezerwacja (\texttt{work.reserve}) jest dopuszczana, gdy \texttt{v\_work\_availability.available = 0};
+    \item katalog (\texttt{book.list}, \texttt{book.byId}) pobiera liczniki egzemplarzy z \texttt{v\_book\_availability} i \texttt{v\_edition\_availability}, a siedzibę wydawnictwa z \texttt{v\_publisher\_seat}; filtr ,,tylko dostępne'' to warunek \texttt{availability: \{ is: \{ isAvailable: true \} \}};
+    \item rezerwacja (\texttt{book.reserve}) jest dopuszczana, gdy \texttt{v\_book\_availability.available = 0};
     \item konto czytelnika (\texttt{user.me}) czyta \texttt{v\_member\_loans} i \texttt{v\_member\_reservations} zawężone do użytkownika z sesji;
-    \item listy wypożyczeń i rezerwacji panelu bibliotekarza czytają \texttt{v\_loan\_details} i \texttt{v\_reservation\_details}; wyszukiwanie po danych czytelnika i numerze ISBN odbywa się przez relacje widoku z modelami \texttt{User} i \texttt{Work}, a liczba przeterminowanych pochodzi z \texttt{v\_overdue\_loans};
+    \item listy wypożyczeń i rezerwacji panelu bibliotekarza czytają \texttt{v\_loan\_details} i \texttt{v\_reservation\_details}; wyszukiwanie po danych czytelnika i numerze ISBN odbywa się przez relacje widoku z modelami \texttt{User} i \texttt{Book}, a liczba przeterminowanych pochodzi z \texttt{v\_overdue\_loans};
     \item lista użytkowników pobiera liczniki wypożyczeń z \texttt{v\_user\_loan\_stats} zamiast dwóch dodatkowych zapytań grupujących;
     \item utworzenie wypożyczenia i realizacja rezerwacji sprawdzają czytelnika w \texttt{v\_user\_loan\_stats}, a egzemplarz w \texttt{v\_copy\_state}; komunikat odmowy wybiera funkcja \texttt{getBorrowBlockReason}. Ostatecznym zabezpieczeniem przed równoległymi zapisami pozostają wyzwalacze i indeks \texttt{loan\_one\_active\_per\_copy}.
 \end{itemize}
 
-Funkcje aplikacji powielające regułę dostępności (\texttt{isCopyLoanable}, \texttt{LOANABLE\_COPY\_WHERE}, zliczanie egzemplarzy w TypeScript) zostały usunięte. Widoki \texttt{v\_public\_catalog}, \texttt{v\_public\_edition}, \texttt{v\_user\_overview}, \texttt{v\_author\_stats} i \texttt{v\_publisher\_stats} nie mają odpowiedników w schemacie Prisma: służą rolom PostgreSQL i raportom.
+Funkcje aplikacji powielające regułę dostępności (\texttt{isCopyLoanable}, \texttt{LOANABLE\_COPY\_WHERE}, zliczanie egzemplarzy w TypeScript) zostały usunięte. Widoki \texttt{v\_public\_catalog}, \texttt{v\_public\_edition}, \texttt{v\_user\_overview}, \texttt{v\_author\_stats} i \texttt{v\_publisher\_stats} mają bloki \texttt{view} w wygenerowanym schemacie, ale aplikacja z nich nie korzysta: służą rolom PostgreSQL i raportom.
 \end{sloppypar}
 
 \noindent\textbf{Przykładowe zapytania, zestawienia i raporty}
@@ -2151,14 +2209,14 @@ Widoki można odpytywać bezpośrednio w SQL, np. aby wyświetlić dostępne poz
 \label{lst:zapytania-widoki}
 \par\nopagebreak
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false]
-SELECT work_id, title, available
+SELECT book_id, title, available
 FROM v_public_catalog
 WHERE is_available
 ORDER BY title;
 
-SELECT inventory_no, title, user_email, due_at, days_overdue
+SELECT inventory_number, title, user_email, due_date, days_overdue
 FROM v_overdue_loans
-ORDER BY due_at;
+ORDER BY due_date;
 \end{lstlisting}
 
 Pierwsze zapytanie zwraca tytuły pozycji z co najmniej jednym dostępnym egzemplarzem i liczbę dostępnych egzemplarzy. Drugie zwraca dane potrzebne do obsługi przeterminowanych wypożyczeń; wymaga odpowiednich uprawnień (punkt~\ref{subsec:implementacja-rol}).
@@ -2171,33 +2229,33 @@ Zestawienia i raporty dla bibliotekarza grupują dane z widoków bazowych i agre
 \par\nopagebreak
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
 -- R1. Dziesięć najczęściej wypożyczanych pozycji w ostatnich 12 miesiącach
-SELECT w."title",
+SELECT b.title,
        count(*)::int                   AS loans_count,
        count(DISTINCT ls.user_id)::int AS readers_count
 FROM v_loan_state ls
-JOIN "Work" w ON w."id" = ls.work_id
-WHERE ls.loaned_at >= (now() AT TIME ZONE 'UTC') - interval '12 months'
-GROUP BY w."id", w."title"
-ORDER BY loans_count DESC, w."title"
+JOIN book b ON b.id = ls.book_id
+WHERE ls.start_date >= (now() AT TIME ZONE 'UTC') - interval '12 months'
+GROUP BY b.id, b.title
+ORDER BY loans_count DESC, b.title
 LIMIT 10;
 
 -- R2. Miesięczne zestawienie wypożyczeń i zwrotów po terminie
-SELECT date_trunc('month', loaned_at)::date                  AS month,
+SELECT date_trunc('month', start_date)::date                 AS month,
        count(*)::int                                         AS loans_count,
-       count(*) FILTER (WHERE returned_at > due_at)::int     AS returned_late,
+       count(*) FILTER (WHERE return_date > due_date)::int   AS returned_late,
        count(*) FILTER (WHERE is_overdue)::int               AS overdue_now
 FROM v_loan_state
 GROUP BY 1
 ORDER BY 1;
 
 -- R3. Popularność gatunków: liczba pozycji i wypożyczeń
-SELECT g."name"                         AS genre,
-       count(DISTINCT wg."workId")::int AS works_count,
+SELECT g.genre_name                     AS genre,
+       count(DISTINCT bg.book_id)::int  AS books_count,
        count(ls.loan_id)::int           AS loans_count
-FROM "Genre" g
-JOIN "WorkGenre" wg ON wg."genreId" = g."id"
-LEFT JOIN v_loan_state ls ON ls.work_id = wg."workId"
-GROUP BY g."id", g."name"
+FROM genre g
+JOIN book_genre bg ON bg.genre_id = g.id
+LEFT JOIN v_loan_state ls ON ls.book_id = bg.book_id
+GROUP BY g.id, g.genre_name
 ORDER BY loans_count DESC, genre;
 
 -- R4. Struktura księgozbioru według stanu egzemplarza
@@ -2211,7 +2269,7 @@ ORDER BY copies_count DESC;
 -- R5. Czytelnicy z przeterminowanymi wypożyczeniami (do kontaktu)
 SELECT last_name, first_name, email, phones, active_loans, overdue_loans
 FROM v_user_overview
-WHERE role = 'MEMBER' AND overdue_loans > 0
+WHERE role_id = 'MEMBER' AND overdue_loans > 0
 ORDER BY overdue_loans DESC, last_name, first_name;
 \end{lstlisting}
 
@@ -2219,78 +2277,211 @@ Raport R1 wskazuje pozycje o największym zainteresowaniu, np. jako podstawę do
 
 \noindent\textbf{Funkcje i wyzwalacze}
 
-W rzeczywistej implementacji plik \texttt{constraints.sql} definiuje dwie funkcje wyzwalaczy w języku PL/pgSQL oraz dwa powiązane z nimi wyzwalacze (listing~\ref{lst:triggery}). Funkcja \texttt{check\_copy\_loanable} działa przed wstawieniem wypożyczenia lub zmianą identyfikatora egzemplarza bądź daty zwrotu. Dla aktywnego wypożyczenia odczytuje stan techniczny egzemplarza i blokuje jego wiersz instrukcją \texttt{FOR SHARE}. Jeżeli stan różni się od \texttt{AVAILABLE}, zgłasza naruszenie ograniczenia.
+Plik \texttt{05\_triggers.sql} definiuje funkcję pomocniczą \texttt{reservation\_status\_id}, która zwraca identyfikator statusu rezerwacji na podstawie jego unikalnej nazwy (\emph{oczekująca}, \emph{zrealizowana}, \emph{anulowana}), oraz dziesięć funkcji wyzwalaczy w języku PL/pgSQL z odpowiadającymi im wyzwalaczami (tabela~\ref{tab:wyzwalacze}). Wyzwalacze egzekwują reguły, których nie da się wyrazić ograniczeniem \texttt{CHECK}, kluczem obcym ani indeksem, ponieważ dotyczą kilku tabel albo przejść między stanami. Każdy z nich sygnalizuje naruszenie kodem SQLSTATE 23514 (\texttt{check\_violation}), tak jak ograniczenie \texttt{CHECK}, co wycofuje transakcję.
 
-Funkcja \texttt{check\_copy\_status\_change} działa przed zmianą statusu egzemplarza. Sprawdza, czy egzemplarz ma aktywne wypożyczenie, i odrzuca zmianę na stan inny niż \texttt{AVAILABLE}, dopóki nie zostanie zarejestrowany zwrot. Obie funkcje sygnalizują naruszenie kodem SQLSTATE 23514 (\texttt{check\_violation}). Blokada wiersza egzemplarza synchronizuje konkurujące operacje wypożyczenia i zmiany stanu; częściowy indeks unikalny chroni natomiast przed dwoma równoczesnymi aktywnymi wypożyczeniami tego egzemplarza.
+\begin{table}[htbp]
+\centering
+\caption{Wyzwalacze zaimplementowane w bazie. Opracowanie własne.}
+\label{tab:wyzwalacze}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.37\linewidth}@{}}
+\toprule
+\textbf{Wyzwalacz} & \textbf{Zdarzenie} & \textbf{Reguła} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Zgodność utworu z rezerwacją}} \\
+\texttt{loan\_matches\_reservation} & \texttt{BEFORE INSERT OR UPDATE OF reservation\_id, copy\_id ON loan} & Egzemplarz wypożyczenia z \texttt{reservation\_id} należy do wydania zarezerwowanej pozycji \\
+\texttt{reservation\_book\_matches\_loan} & \texttt{BEFORE UPDATE OF book\_id ON reservation} & Nie można zmienić pozycji rezerwacji zrealizowanej wypożyczeniem innej pozycji \\
+\texttt{copy\_edition\_matches\_reservation} & \texttt{BEFORE UPDATE OF edition\_id ON copy} & Nie można przenieść egzemplarza do wydania innej pozycji niż zrealizowana nim rezerwacja \\
+\texttt{edition\_book\_matches\_reservation} & \texttt{BEFORE UPDATE OF book\_id ON edition} & Jak wyżej dla przypisania wydania do innej pozycji \\\addlinespace
+\multicolumn{3}{@{}l}{\textit{Stan techniczny egzemplarza}} \\
+\texttt{loan\_copy\_must\_be\_available} & \texttt{BEFORE INSERT OR UPDATE OF copy\_id, return\_date ON loan} & Aktywne wypożyczenie wymaga stanu z \texttt{allows\_loan = true} (WF-16) \\
+\texttt{copy\_status\_not\_while\_loaned} & \texttt{BEFORE UPDATE OF status\_technical\_id ON copy} & Wypożyczony egzemplarz nie może otrzymać stanu wykluczającego wypożyczenie (WF-30) \\\addlinespace
+\multicolumn{3}{@{}l}{\textit{Cykl życia rezerwacji}} \\
+\texttt{reservation\_initial\_status} & \texttt{BEFORE INSERT ON reservation} & Nowa rezerwacja ma status oczekujący (nadawany, gdy go nie podano) \\
+\texttt{reservation\_status\_transition} & \texttt{BEFORE UPDATE OF status\_id, closed\_at ON reservation} & Tylko oczekująca $\rightarrow$ anulowana lub zrealizowana; zrealizowana wymaga wypożyczenia; stan końcowy niezmienny; ustawia \texttt{closed\_at} \\
+\texttt{loan\_fulfills\_reservation} & \texttt{AFTER INSERT ON loan} (gdy \texttt{reservation\_id} niepuste) & Wskazana rezerwacja musi być oczekująca; otrzymuje status zrealizowany i \texttt{closed\_at = start\_date} \\
+\texttt{loan\_reservation\_link\_immutable} & \texttt{BEFORE UPDATE OF reservation\_id OR DELETE ON loan} & Nie można zmienić powiązania ani usunąć wypożyczenia, które zrealizowało rezerwację \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Funkcja \texttt{check\_copy\_loanable} (listing~\ref{lst:triggery}) działa przed wstawieniem wypożyczenia lub zmianą egzemplarza bądź daty zwrotu. Dla aktywnego wypożyczenia odczytuje atrybut \texttt{allows\_loan} stanu technicznego egzemplarza i blokuje wiersz egzemplarza klauzulą \texttt{FOR SHARE OF c}, dzięki czemu równoległa zmiana stanu technicznego czeka na zakończenie transakcji. Reguła opiera się na atrybucie słownika, a nie na konkretnym kodzie stanu, więc dodanie nowego stanu dopuszczającego wypożyczenie nie wymaga zmiany wyzwalacza. Częściowy indeks unikalny \texttt{loan\_one\_active\_per\_copy} chroni natomiast przed dwoma równoczesnymi aktywnymi wypożyczeniami tego samego egzemplarza.
 
 \refstepcounter{bdcode}
-\noindent\textbf{Listing \thebdcode. Funkcje PL/pgSQL i definicje wyzwalaczy}
+\noindent\textbf{Listing \thebdcode. Wyzwalacz stanu technicznego egzemplarza}
 \label{lst:triggery}
 \par\nopagebreak
-{\footnotesize\noindent Źródło: \texttt{prisma/sql/constraints.sql} (fragment).\par}
+{\footnotesize\noindent Źródło: \texttt{database/05\_triggers.sql} (fragment, bez komentarzy).\par}
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
-CREATE OR REPLACE FUNCTION check_copy_loanable() RETURNS trigger AS $$
+CREATE FUNCTION check_copy_loanable() RETURNS trigger
+LANGUAGE plpgsql AS $$
 DECLARE
-  copy_status text;
+  v_allows_loan BOOLEAN;
 BEGIN
-  IF NEW."returnedAt" IS NULL THEN
-    SELECT c."status"::text INTO copy_status
-    FROM "Copy" c
-    WHERE c."id" = NEW."copyId"
-    FOR SHARE;
-    IF copy_status IS NOT NULL AND copy_status <> 'AVAILABLE' THEN
-      RAISE EXCEPTION 'Egzemplarz % nie ma statusu AVAILABLE', NEW."copyId"
-        USING ERRCODE = 'check_violation';
-    END IF;
+  IF NEW.return_date IS NOT NULL THEN
+    RETURN NEW;
   END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS loan_copy_must_be_available ON "Loan";
-CREATE TRIGGER loan_copy_must_be_available
-  BEFORE INSERT OR UPDATE OF "copyId", "returnedAt" ON "Loan"
-  FOR EACH ROW
-  EXECUTE FUNCTION check_copy_loanable();
+  SELECT ts.allows_loan INTO v_allows_loan
+  FROM copy c
+  JOIN tech_status ts ON ts.id = c.status_technical_id
+  WHERE c.copy_id = NEW.copy_id
+  FOR SHARE OF c;
 
-CREATE OR REPLACE FUNCTION check_copy_status_change() RETURNS trigger AS $$
-BEGIN
-  IF NEW."status" <> 'AVAILABLE' AND EXISTS (
-    SELECT 1 FROM "Loan" l
-    WHERE l."copyId" = NEW."id" AND l."returnedAt" IS NULL
-  ) THEN
-    RAISE EXCEPTION 'Egzemplarz % ma aktywne wypożyczenie', NEW."id"
+  IF v_allows_loan IS FALSE THEN
+    RAISE EXCEPTION 'Stan techniczny egzemplarza % nie dopuszcza wypożyczenia',
+      NEW.copy_id
       USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
-DROP TRIGGER IF EXISTS copy_status_not_while_loaned ON "Copy";
-CREATE TRIGGER copy_status_not_while_loaned
-  BEFORE UPDATE OF "status" ON "Copy"
+CREATE TRIGGER loan_copy_must_be_available
+  BEFORE INSERT OR UPDATE OF copy_id, return_date ON loan
   FOR EACH ROW
-  EXECUTE FUNCTION check_copy_status_change();
+  EXECUTE FUNCTION check_copy_loanable();
 \end{lstlisting}
 
-Nie zaimplementowano osobnych procedur składowanych. Złożone operacje biznesowe są koordynowane przez funkcje aplikacji, natomiast część reguł egzekwują ograniczenia i wyzwalacze w bazie.
+Wyzwalacze grupy zgodności utworu kontrolują regułę obejmującą cztery tabele (\texttt{loan} $\rightarrow$ \texttt{copy} $\rightarrow$ \texttt{edition} $\rightarrow$ \texttt{book} $\leftarrow$ \texttt{reservation}). Klucz obcy zapewnia, że wypożyczenie realizuje rezerwację tego samego użytkownika, ale nie sprawdza, czy wypożyczony egzemplarz należy do zarezerwowanej pozycji. Robi to funkcja \texttt{check\_loan\_matches\_reservation} (listing~\ref{lst:triggery-rezerwacja}); pozostałe trzy wyzwalacze tej grupy blokują późniejsze zmiany, które naruszyłyby tę samą regułę.
+
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Wyzwalacz zgodności egzemplarza z rezerwacją}
+\label{lst:triggery-rezerwacja}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{database/05\_triggers.sql} (fragment, bez komentarzy).\par}
+\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
+CREATE FUNCTION check_loan_matches_reservation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_reserved_book TEXT;
+  v_copy_book     TEXT;
+BEGIN
+  IF NEW.reservation_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT r.book_id INTO v_reserved_book
+  FROM reservation r
+  WHERE r.reservation_id = NEW.reservation_id;
+
+  SELECT e.book_id INTO v_copy_book
+  FROM copy c
+  JOIN edition e ON e.id = c.edition_id
+  WHERE c.copy_id = NEW.copy_id;
+
+  IF v_reserved_book IS DISTINCT FROM v_copy_book
+     AND v_reserved_book IS NOT NULL AND v_copy_book IS NOT NULL THEN
+    RAISE EXCEPTION 'Egzemplarz % nie należy do utworu zarezerwowanego w rezerwacji %',
+      NEW.copy_id, NEW.reservation_id
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER loan_matches_reservation
+  BEFORE INSERT OR UPDATE OF reservation_id, copy_id ON loan
+  FOR EACH ROW
+  EXECUTE FUNCTION check_loan_matches_reservation();
+\end{lstlisting}
+
+Wyzwalacze cyklu życia rezerwacji (listing~\ref{lst:triggery-cykl}) wymuszają dozwolone przejścia między statusami rezerwacji. Zmiana statusu na zrealizowany jest możliwa wyłącznie przez wstawienie wypożyczenia wskazującego rezerwację: wyzwalacz \texttt{AFTER INSERT} na tabeli \texttt{loan} aktualizuje rezerwację, a wyzwalacz \texttt{BEFORE UPDATE} na tabeli \texttt{reservation} sprawdza, że takie wypożyczenie istnieje (wyzwalacz \texttt{AFTER} widzi już wstawiony wiersz). Funkcja zwraca \texttt{NULL}, co dla wyzwalacza \texttt{AFTER} jest ignorowane. Data zamknięcia rezerwacji zrealizowanej jest równa dacie wypożyczenia, a anulowanej --- bieżącemu czasowi, o ile operacja jej nie podała.
+
+\refstepcounter{bdcode}
+\noindent\textbf{Listing \thebdcode. Wyzwalacze cyklu życia rezerwacji}
+\label{lst:triggery-cykl}
+\par\nopagebreak
+{\footnotesize\noindent Źródło: \texttt{database/05\_triggers.sql} (fragment, bez komentarzy).\par}
+\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
+CREATE FUNCTION check_reservation_status_change() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_pending   TEXT := reservation_status_id('oczekująca');
+  v_fulfilled TEXT := reservation_status_id('zrealizowana');
+  v_cancelled TEXT := reservation_status_id('anulowana');
+BEGIN
+  IF OLD.status_id <> v_pending THEN
+    IF NEW.status_id IS DISTINCT FROM OLD.status_id
+       OR NEW.closed_at IS DISTINCT FROM OLD.closed_at THEN
+      RAISE EXCEPTION 'Rezerwacja % jest zamknięta; jej status nie może być zmieniony',
+        OLD.reservation_id
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status_id = v_pending THEN
+    RETURN NEW;
+  ELSIF NEW.status_id = v_fulfilled THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM loan l WHERE l.reservation_id = NEW.reservation_id
+    ) THEN
+      RAISE EXCEPTION 'Rezerwację % realizuje wyłącznie wypożyczenie, które ją wskazuje',
+        NEW.reservation_id
+        USING ERRCODE = 'check_violation';
+    END IF;
+  ELSIF NEW.status_id <> v_cancelled THEN
+    RAISE EXCEPTION 'Niedozwolona zmiana statusu rezerwacji %', NEW.reservation_id
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  NEW.closed_at := coalesce(NEW.closed_at, now() AT TIME ZONE 'UTC');
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER reservation_status_transition
+  BEFORE UPDATE OF status_id, closed_at ON reservation
+  FOR EACH ROW
+  EXECUTE FUNCTION check_reservation_status_change();
+
+CREATE FUNCTION fulfill_reservation_on_loan() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE reservation
+  SET status_id = reservation_status_id('zrealizowana'),
+      closed_at = NEW.start_date
+  WHERE reservation_id = NEW.reservation_id
+    AND status_id = reservation_status_id('oczekująca');
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Rezerwacja % nie jest oczekująca', NEW.reservation_id
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER loan_fulfills_reservation
+  AFTER INSERT ON loan
+  FOR EACH ROW
+  WHEN (NEW.reservation_id IS NOT NULL)
+  EXECUTE FUNCTION fulfill_reservation_on_loan();
+\end{lstlisting}
+
+Nie zaimplementowano osobnych procedur składowanych. Złożone operacje biznesowe są koordynowane przez funkcje aplikacji, natomiast reguły integralności egzekwują ograniczenia i wyzwalacze w bazie, niezależnie od klienta wykonującego zapis.
 
 \noindent\textbf{Transakcje}
 
-Operacja rejestracji wypożyczenia, również w ramach realizacji rezerwacji, wykonywana jest w transakcji Prisma \texttt{\$transaction} (listing~\ref{lst:loan-tx}). Funkcja \texttt{createLoanForCopy} najpierw sprawdza możliwość wypożyczenia według widoków stanu egzemplarza i statystyk użytkownika, następnie zapisuje wypożyczenie i aktualizuje powiązaną z pozycją oczekującą rezerwację użytkownika. Niepowodzenie dowolnego zapisu powoduje wycofanie całej transakcji. Odmiennie od modelu projektowego, implementacja nie zapisuje bezpośredniego klucza obcego między wypożyczeniem a rezerwacją (punkt~\ref{subsec:odwzorowanie-modelu}). Szczegóły kodu aplikacji przedstawiono w punkcie~\ref{subsec:implementacja-funkcji}.
+\begin{sloppypar}
+Operacja rejestracji wypożyczenia, również w ramach realizacji rezerwacji, wykonywana jest w transakcji Prisma \texttt{\$transaction} (listing~\ref{lst:loan-tx}). Funkcja \texttt{createLoanForCopy} najpierw sprawdza możliwość wypożyczenia według widoków stanu egzemplarza i statystyk użytkownika, następnie ustala oczekującą rezerwację użytkownika na daną pozycję i zapisuje wypożyczenie z jej identyfikatorem w kolumnie \texttt{reservation\_id}. Zmianę statusu rezerwacji wykonuje w tej samej transakcji wyzwalacz \texttt{loan\_fulfills\_reservation}. Niepowodzenie dowolnego zapisu --- w tym naruszenie reguły zgłoszone przez wyzwalacz --- powoduje wycofanie całej transakcji. Szczegóły kodu aplikacji przedstawiono w punkcie~\ref{subsec:implementacja-funkcji}.
+\end{sloppypar}
 
-Wspólna transakcja jest również wykorzystywana przy nakładaniu skryptów SQL przez \texttt{apply-constraints.ts}: skrypt rozpoczyna ją instrukcją \texttt{BEGIN}, wykonuje pliki w ustalonej kolejności, a następnie zatwierdza operację przez \texttt{COMMIT} lub wykonuje \texttt{ROLLBACK} w przypadku błędu. Dotyczy to samego nakładania skryptów, a nie całego polecenia \texttt{pnpm db:push}.
+\begin{sloppypar}
+Wspólna transakcja jest również wykorzystywana przy tworzeniu bazy: program \texttt{database/apply.ts} rozpoczyna ją instrukcją \texttt{BEGIN}, wykonuje wszystkie skrypty \texttt{database/*.sql} w ustalonej kolejności, a następnie zatwierdza operację przez \texttt{COMMIT} lub wykonuje \texttt{ROLLBACK} w przypadku błędu, wskazując plik, w którym błąd wystąpił. Baza nie może więc pozostać w stanie częściowo utworzonym.
+\end{sloppypar}
 
 \subsection{Implementacja uprawnień i zabezpieczeń}
 \label{subsec:implementacja-rol}
 
-Role opisane w punkcie~\ref{subsec:bezpieczenstwo-bazy} tworzy i konfiguruje plik \texttt{prisma/sql/roles.sql}, uruchamiany po \texttt{views.sql}. Usunięcie widoków (\texttt{DROP VIEW \dots{} CASCADE}) usuwa także uprawnienia do nich, dlatego są one nadawane ponownie przy każdym uruchomieniu (listing~\ref{lst:role}).
+Role opisane w punkcie~\ref{subsec:bezpieczenstwo-bazy} tworzy i konfiguruje plik \texttt{database/07\_roles.sql}, wykonywany jako ostatni, po utworzeniu widoków. Role są obiektami całego klastra, a nie bazy, dlatego \texttt{00\_drop.sql} ich nie usuwa; usunięcie widoków odbiera jednak uprawnienia do nich, więc skrypt nadaje je ponownie przy każdym uruchomieniu (listing~\ref{lst:role}).
 
 \refstepcounter{bdcode}
 \noindent\textbf{Listing \thebdcode. Tworzenie ról PostgreSQL i nadawanie uprawnień}
 \label{lst:role}
 \par\nopagebreak
-{\footnotesize\noindent Źródło: \texttt{prisma/sql/roles.sql} (fragment).\par}
+{\footnotesize\noindent Źródło: \texttt{database/07\_roles.sql} (bez komentarzy).\par}
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
 DO $$
 BEGIN
@@ -2321,20 +2512,20 @@ BEGIN
     FROM library_public, library_member, library_librarian;
 
   GRANT SELECT ON v_public_catalog, v_public_edition TO library_public;
-  GRANT SELECT ON "Country", "Language", "Genre", "CoverType" TO library_public;
+  GRANT SELECT ON country, language, genre, cover TO library_public;
 
   GRANT SELECT ON v_member_loans, v_member_reservations TO library_member;
 
   GRANT SELECT ON
     v_loan_details, v_overdue_loans, v_reservation_details, v_user_overview,
-    v_edition_availability, v_work_availability, v_user_loan_stats,
+    v_edition_availability, v_book_availability, v_user_loan_stats,
     v_author_stats, v_publisher_stats,
     v_copy_state, v_loan_state, v_reservation_state, v_publisher_seat
   TO library_librarian;
 END $$;
 \end{lstlisting}
 
-Tworzenie ról wymaga uprawnienia \texttt{CREATEROLE}. Zarządzane serwery bez tego uprawnienia (np. Prisma Postgres, na którym działa wdrożenie demonstracyjne) odrzucają \texttt{CREATE ROLE} kodem \texttt{42501}. Blok \texttt{DO} przechwytuje wtedy wyjątek \texttt{insufficient\_privilege}, wypisuje komunikat i pomija konfigurację ról, a widoki pozostają w pełni funkcjonalne. Aplikacja łączy się z bazą jednym kontem właściciela schematu i nie przełącza ról, więc role stanowią warstwę kontroli dostępu dla innych klientów bazy (np. narzędzi raportowych), weryfikowaną testami przez \texttt{SET ROLE}. Role \texttt{library\_public}, \texttt{library\_member} i \texttt{library\_librarian} nie mają atrybutu \texttt{LOGIN}; służą do grupowania uprawnień odczytowych. Członkostwo w roli niższego poziomu przekazuje jej uprawnienia. Po odebraniu praw do wszystkich tabel w schemacie \texttt{public} skrypt nadaje wyłącznie \texttt{SELECT} do właściwych widoków, a także do czterech słowników (\texttt{Country}, \texttt{Language}, \texttt{Genre}, \texttt{CoverType}).
+Tworzenie ról wymaga uprawnienia \texttt{CREATEROLE}. Zarządzane serwery bez tego uprawnienia (np. Prisma Postgres, na którym działa wdrożenie demonstracyjne) odrzucają \texttt{CREATE ROLE} kodem \texttt{42501}. Blok \texttt{DO} przechwytuje wtedy wyjątek \texttt{insufficient\_privilege}, wypisuje komunikat i pomija konfigurację ról, a widoki pozostają w pełni funkcjonalne. Aplikacja łączy się z bazą jednym kontem właściciela schematu i nie przełącza ról, więc role stanowią warstwę kontroli dostępu dla innych klientów bazy (np. narzędzi raportowych), weryfikowaną testami przez \texttt{SET ROLE}. Role \texttt{library\_public}, \texttt{library\_member} i \texttt{library\_librarian} nie mają atrybutu \texttt{LOGIN}; służą do grupowania uprawnień odczytowych. Członkostwo w roli niższego poziomu przekazuje jej uprawnienia. Po odebraniu praw do wszystkich tabel w schemacie \texttt{public} skrypt nadaje wyłącznie \texttt{SELECT} do właściwych widoków, a także do czterech słowników (\texttt{country}, \texttt{language}, \texttt{genre}, \texttt{cover}).
 
 Widoki czytelnika nie zawężają wierszy do zalogowanej osoby: robi to aplikacja według sesji, ponieważ konto bazy nie odpowiada użytkownikowi biblioteki. Bezpośredni klient bazy z rolą \texttt{library\_member} może odczytać wszystkie rekordy udostępnione przez te widoki. Nie zastosowano zabezpieczeń wierszowych (RLS), dlatego tych ról nie należy traktować jako samodzielnego mechanizmu izolującego konta poszczególnych czytelników. Dane połączeniowe (\texttt{DATABASE\_URL}) są przekazywane przez zmienną środowiskową po stronie serwera; nie są umieszczane w dokumentacji ani publicznym kodzie źródłowym. Szczegóły kontroli dostępu aplikacji opisano w punkcie~\ref{subsec:implementacja-bezpieczenstwa}.
 
@@ -2345,12 +2536,12 @@ Widoki czytelnika nie zawężają wierszy do zalogowanej osoby: robi to aplikacj
 
 Dane testowe wstawia skrypt \texttt{prisma/seed.ts}, uruchamiany poleceniem \texttt{pnpm db:seed} (\texttt{prisma db seed}, które wywołuje \texttt{tsx prisma/seed.ts} zgodnie z konfiguracją w \texttt{prisma.config.ts}). Skrypt wykonuje kolejno następujące kroki:
 \begin{enumerate}
-    \item usuwa istniejące dane w kolejności odwrotnej do zależności kluczy obcych (najpierw wypożyczenia i rezerwacje, na końcu osoby, adresy, kraje i języki);
-    \item nakłada ograniczenia z katalogu \texttt{prisma/sql} (\texttt{applyConstraints}), dzięki czemu dane testowe są wstawiane już przy aktywnych ograniczeniach \texttt{CHECK}, indeksach częściowych i wyzwalaczach --- niepoprawny rekord przerwałby wypełnianie bazy;
-    \item wstawia słowniki (kraje, języki, typy okładek, gatunki), użytkowników z osobami, adresami i telefonami, katalog (autorzy, wydawnictwa, pozycje, wydania, egzemplarze), a następnie wypożyczenia i rezerwacje.
+    \item sprawdza, czy struktura bazy istnieje (tabela \texttt{book}); skrypt nie tworzy ani nie zmienia struktury --- robi to wyłącznie \texttt{pnpm db:create};
+    \item usuwa istniejące dane poleceniem \texttt{TRUNCATE \dots{} CASCADE} wszystkich tabel z danymi; stałe słowniki \texttt{role}, \texttt{status} i \texttt{tech\_status} z pliku \texttt{04\_dictionaries.sql} pozostają;
+    \item wstawia słowniki (kraje, języki, typy okładek, gatunki), użytkowników z osobami, adresami i telefonami, katalog (autorzy, tłumacze, wydawnictwa, pozycje, wydania, egzemplarze), a następnie wypożyczenia i rezerwacje.
 \end{enumerate}
 
-Rekordy są wstawiane partiami po 500 wierszy (\texttt{createMany}). Wartości losowe pochodzą z generatora liczb pseudolosowych o stałych ziarnach, dlatego każde uruchomienie tworzy ten sam zbiór danych. Skrypt usuwa wszystkie dane, łącznie z kontami utworzonymi ręcznie, więc nie wolno uruchamiać go na bazie produkcyjnej. Zawartość danych testowych przedstawia tabela~\ref{tab:dane-testowe}.
+Dane są wstawiane przy aktywnych ograniczeniach \texttt{CHECK}, indeksach częściowych i wyzwalaczach, więc niepoprawny rekord przerwałby wypełnianie bazy. Rekordy są wstawiane partiami po 500 wierszy (\texttt{createMany}); rezerwacje są tworzone pojedynczo, ponieważ ich statusy nadają i zmieniają wyzwalacze: każda rezerwacja powstaje jako oczekująca, anulowana otrzymuje następnie status \texttt{CANCELLED}, a zrealizowana --- zakończone wypożyczenie wskazujące ją kolumną \texttt{reservation\_id}. Wartości losowe pochodzą z generatora liczb pseudolosowych o stałych ziarnach, dlatego każde uruchomienie tworzy ten sam zbiór danych. Skrypt usuwa wszystkie dane, łącznie z kontami utworzonymi ręcznie, więc nie wolno uruchamiać go na bazie produkcyjnej. Zawartość danych testowych przedstawia tabela~\ref{tab:dane-testowe}.
 
 \begin{table}[htbp]
 \centering
@@ -2363,21 +2554,21 @@ Rekordy są wstawiane partiami po 500 wierszy (\texttt{createMany}). Wartości l
 \midrule
 Bibliotekarze & 2 & Konta \texttt{bibliotekarz1@example.com} i \texttt{bibliotekarz2@example.com}; hasło wszystkich kont testowych: \texttt{12341234}. \\\addlinespace
 Czytelnicy & 250 & Konta \texttt{czytelnik1@example.com} \dots{} \texttt{czytelnik250@example.com}; każdy ma adres zamieszkania (ok.~10\% współdzieli go z domownikiem), ok.~15\% ma adres korespondencyjny; numery telefonów (stacjonarny domowników jest współdzielony). \\\addlinespace
-Autorzy & 400 & Ok.~90\% z krajem pochodzenia, ok.~85\% z rokiem urodzenia. \\\addlinespace
+Autorzy & 400 & Ok.~90\% z krajem pochodzenia, ok.~85\% z rokiem urodzenia; osobno 40 tłumaczy (osoby bez konta i bez wiersza autora). Ok.~10\% wszystkich osób ma drugie imię. \\\addlinespace
 Wydawnictwa & 50 & Polskie i zagraniczne (z lokalnym formatem kodu pocztowego); większość z siedzibą, część z adresem korespondencyjnym, e-mailem i stroną www. \\\addlinespace
 Słowniki & --- & 20 gatunków, 4 typy okładek (miękka, twarda, zintegrowana, spiralna), kraje i języki. \\\addlinespace
-Pozycje & 800 & 1--3 autorów i 1--2 gatunki na pozycję; część lat powstania przybliżona (np. \texttt{ok. 1850}, \texttt{XIX w.}). \\\addlinespace
-Wydania & 1--4 na pozycję & Poprawne numery ISBN-13 z cyfrą kontrolną; ok.~80\% w języku polskim. \\\addlinespace
+Pozycje & 800 & 1--3 autorów i 1--2 gatunki na pozycję; część lat powstania przybliżona (np. \texttt{ok. 1850}, \texttt{XIX w.}); ok.~60\% z krajem pochodzenia (kraj pierwszego autora). \\\addlinespace
+Wydania & 1--4 na pozycję & Poprawne numery ISBN-13 z cyfrą kontrolną; ok.~80\% w języku polskim; większość wydań tłumaczonych ma tłumacza (\texttt{translator\_id}). \\\addlinespace
 Egzemplarze & 1--4 na wydanie & Unikalne numery inwentarzowe \texttt{INV-000001}\dots; ok.~2\% \texttt{LOST} i ok.~2\% \texttt{MAINTENANCE}. \\\addlinespace
 Wypożyczenia & --- & Każdy czytelnik ma 3--10 zakończonych wypożyczeń (ok.~35\% zwróconych po terminie) i 0--3 aktywnych; ok.~20\% czytelników ma wypożyczenie przeterminowane. \\\addlinespace
-Rezerwacje & 60 & Ok.~45\% \texttt{PENDING} (głównie pozycje bez dostępnego egzemplarza), ok.~30\% \texttt{FULFILLED}, ok.~25\% \texttt{CANCELLED}. \\
+Rezerwacje & 60 & Ok.~35\% \texttt{PENDING} (pozycje bez dostępnego egzemplarza), ok.~40\% \texttt{FULFILLED} (każda z wypożyczeniem \texttt{reservation\_id}, \texttt{closed\_at} równe dacie wypożyczenia), ok.~25\% \texttt{CANCELLED}. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent\textbf{Testy ograniczeń integralności}
 
-Poprawność ograniczeń i operacji na danych weryfikują automatyczne testy integracyjne w katalogu \texttt{tests/db}, uruchamiane poleceniem \texttt{pnpm test} (Vitest). Przed testami \texttt{tests/db/global-setup.ts} nakłada skrypty SQL. Każdy test tworzy własne dane w transakcji, która jest zawsze wycofywana (funkcja \texttt{withRollback}), więc nie zmienia zawartości bazy. Funkcja \texttt{pgErrorCode} wykonuje operację w punkcie zapisu (\texttt{SAVEPOINT}) i zwraca kod SQLSTATE błędu. Testy sprawdzają zarówno operacje dopuszczalne, jak i odrzucenie niepoprawnych operacji z oczekiwanym kodem: \texttt{23514} (\texttt{CHECK} lub wyzwalacz), \texttt{23505} (\texttt{UNIQUE}), \texttt{23503} (klucz obcy, \texttt{RESTRICT}) i \texttt{23502} (\texttt{NOT NULL}). Zakres testów przedstawia tabela~\ref{tab:testy-bazy}.
+Poprawność ograniczeń i operacji na danych weryfikują 124 automatyczne testy integracyjne w katalogu \texttt{tests/db}, uruchamiane poleceniem \texttt{pnpm test} (Vitest) razem z 68 testami jednostkowymi. Testy wykonują surowe polecenia SQL na nazwach tabel i kolumn z modelu fizycznego. Przed testami \texttt{tests/db/global-setup.ts} sprawdza jedynie, czy baza została utworzona przez \texttt{pnpm db:create}; testy nie zmieniają struktury. Każdy test tworzy własne dane w transakcji, która jest zawsze wycofywana (funkcja \texttt{withRollback}), więc nie zmienia zawartości bazy. Funkcja \texttt{pgErrorCode} wykonuje operację w punkcie zapisu (\texttt{SAVEPOINT}) i zwraca kod SQLSTATE błędu. Testy sprawdzają zarówno operacje dopuszczalne, jak i odrzucenie niepoprawnych operacji z oczekiwanym kodem: \texttt{23514} (\texttt{CHECK} lub wyzwalacz), \texttt{23505} (\texttt{UNIQUE}), \texttt{23503} (klucz obcy, \texttt{RESTRICT}) i \texttt{23502} (\texttt{NOT NULL}). Zakres testów przedstawia tabela~\ref{tab:testy-bazy}.
 
 \begin{table}[htbp]
 \centering
@@ -2389,11 +2580,12 @@ Poprawność ograniczeń i operacji na danych weryfikują automatyczne testy int
 \textbf{Plik testów} & \textbf{Weryfikowane ograniczenia i operacje} \\
 \midrule
 \texttt{loan-constraints} & Jedno aktywne wypożyczenie egzemplarza (indeks częściowy \texttt{loan\_one\_active\_per\_copy}), wiele zakończonych wypożyczeń jednego egzemplarza, \texttt{CHECK} terminu zwrotu późniejszego niż data wypożyczenia. \\\addlinespace
-\texttt{copy-loan-rules} & Wyzwalacze statusu egzemplarza: brak aktywnego wypożyczenia egzemplarza \texttt{LOST} lub \texttt{MAINTENANCE}, blokada zmiany statusu do czasu zwrotu, dopuszczalna historia egzemplarza zagubionego; test współbieżny na dwóch połączeniach potwierdza działanie blokady \texttt{FOR SHARE}. \\\addlinespace
+\texttt{copy-loan-rules} & Wyzwalacze stanu technicznego: brak aktywnego wypożyczenia egzemplarza \texttt{LOST} lub \texttt{MAINTENANCE}, blokada zmiany stanu do czasu zwrotu, dopuszczalna historia egzemplarza zagubionego; test współbieżny na dwóch połączeniach potwierdza działanie blokady \texttt{FOR SHARE}. \\\addlinespace
 \texttt{user-pesel} & PESEL: \texttt{NOT NULL}, format 11 cyfr (\texttt{CHECK}), unikalność. \\\addlinespace
 \texttt{address-constraints} & Format polskiego kodu pocztowego i niepuste części adresu (\texttt{CHECK}), klucz obcy kraju, związki M:N adresów i telefonów, jeden adres \texttt{MAIN} użytkownika i wydawnictwa (częściowy \texttt{UNIQUE}), format i unikalność numeru telefonu, akcje \texttt{CASCADE} i \texttt{RESTRICT}. \\\addlinespace
 \texttt{catalog-constraints} & Kody krajów i języków, zakres roku urodzenia autora, e-mail i adres www wydawnictwa, format roku powstania pozycji, ISBN-13, klucze obce słowników, blokada usunięcia używanego języka, typu okładki, gatunku i autora (\texttt{RESTRICT}). \\\addlinespace
-\texttt{indexes} & Obecność indeksów trigramowych i częściowych, jedna oczekująca rezerwacja czytelnika na pozycję, unikalna kolejność autorów pozycji. \\\addlinespace
+\texttt{indexes} & Obecność indeksów trigramowych i częściowych, jedna oczekująca rezerwacja czytelnika na pozycję, unikalna (odroczona) kolejność autorów pozycji. \\\addlinespace
+\texttt{reservation-triggers} & Cykl życia rezerwacji: domyślny status oczekujący, odrzucenie wstawienia rezerwacji zamkniętej, ustawienie \texttt{closed\_at} przy anulowaniu, niezmienność stanów końcowych, brak realizacji bez wypożyczenia; realizacja przez \texttt{loan.reservation\_id} (\texttt{closed\_at} równe dacie wypożyczenia), złożony klucz obcy (rezerwacja innego czytelnika), egzemplarz innej pozycji, rezerwacja anulowana, drugie wypożyczenie tej samej rezerwacji, blokada zmiany i usunięcia powiązania, blokada zmian pozycji, wydania i egzemplarza naruszających zgodność, stan techniczny spoza słownika z \texttt{allows\_loan = true}. \\\addlinespace
 \texttt{views} & Wyniki widoków i uprawnienia ról PostgreSQL (opis poniżej). \\
 \bottomrule
 \end{tabular}
@@ -2408,34 +2600,52 @@ Listing~\ref{lst:naruszenia} przedstawia przykładowe operacje odrzucane przez b
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
 -- Termin zwrotu wcześniejszy niż data wypożyczenia
 -- CHECK loan_due_after_loaned, SQLSTATE 23514
-INSERT INTO "Loan" ("id", "copyId", "userId", "loanedAt", "dueAt")
-VALUES ('test-loan-1',
-        (SELECT "id" FROM "Copy" WHERE "inventoryNo" = 'INV-000001'),
-        (SELECT "id" FROM "user" WHERE "email" = 'czytelnik1@example.com'),
+INSERT INTO loan (copy_id, user_id, start_date, due_date)
+VALUES ((SELECT copy_id FROM copy WHERE inventory_number = 'INV-000001'),
+        (SELECT user_id FROM "user" WHERE email = 'czytelnik1@example.com'),
         '2026-12-10', '2026-12-09');
 
 -- Drugie aktywne wypożyczenie egzemplarza, który jest już wypożyczony
 -- indeks częściowy loan_one_active_per_copy, SQLSTATE 23505
-INSERT INTO "Loan" ("id", "copyId", "userId", "dueAt")
-SELECT 'test-loan-2', copy_id,
-       (SELECT "id" FROM "user" WHERE "email" = 'czytelnik2@example.com'),
+INSERT INTO loan (copy_id, user_id, due_date)
+SELECT copy_id,
+       (SELECT user_id FROM "user" WHERE email = 'czytelnik2@example.com'),
        (now() AT TIME ZONE 'UTC') + interval '14 days'
 FROM v_copy_state WHERE state = 'ON_LOAN' LIMIT 1;
 
 -- Oznaczenie wypożyczonego egzemplarza jako zagubionego
 -- wyzwalacz copy_status_not_while_loaned, SQLSTATE 23514
-UPDATE "Copy" SET "status" = 'LOST'
-WHERE "id" = (SELECT copy_id FROM v_copy_state WHERE state = 'ON_LOAN' LIMIT 1);
+UPDATE copy SET status_technical_id = 'LOST'
+WHERE copy_id = (SELECT copy_id FROM v_copy_state WHERE state = 'ON_LOAN' LIMIT 1);
+
+-- Wypożyczenie realizujące rezerwację innego czytelnika
+-- złożony klucz obcy loan_reservation_user_fkey, SQLSTATE 23503
+INSERT INTO loan (copy_id, user_id, reservation_id, due_date)
+SELECT cs.copy_id,
+       (SELECT user_id FROM "user" WHERE email = 'czytelnik1@example.com'),
+       r.reservation_id,
+       (now() AT TIME ZONE 'UTC') + interval '14 days'
+FROM reservation r
+JOIN v_copy_state cs ON cs.book_id = r.book_id AND cs.is_loanable
+WHERE r.status_id = 'PENDING'
+  AND r.user_id <> (SELECT user_id FROM "user" WHERE email = 'czytelnik1@example.com')
+LIMIT 1;
+
+-- Ponowne otwarcie anulowanej rezerwacji
+-- wyzwalacz reservation_status_transition, SQLSTATE 23514
+UPDATE reservation SET status_id = 'PENDING', closed_at = NULL
+WHERE reservation_id = (SELECT reservation_id FROM reservation
+                        WHERE status_id = 'CANCELLED' LIMIT 1);
 
 -- Niepoprawny numer PESEL
 -- CHECK user_pesel_format, SQLSTATE 23514
-UPDATE "user" SET "pesel" = '1234567890a'
-WHERE "email" = 'czytelnik1@example.com';
+UPDATE "user" SET pesel = '1234567890a'
+WHERE email = 'czytelnik1@example.com';
 
 -- Usunięcie gatunku przypisanego do pozycji
--- klucz obcy WorkGenre.genreId z ON DELETE RESTRICT, SQLSTATE 23503
-DELETE FROM "Genre"
-WHERE "id" = (SELECT "genreId" FROM "WorkGenre" LIMIT 1);
+-- klucz obcy book_genre.genre_id z ON DELETE RESTRICT, SQLSTATE 23503
+DELETE FROM genre
+WHERE id = (SELECT genre_id FROM book_genre LIMIT 1);
 \end{lstlisting}
 
 \noindent\textbf{Testy widoków i ról}
@@ -2443,7 +2653,7 @@ WHERE "id" = (SELECT "genreId" FROM "WorkGenre" LIMIT 1);
 Widoki sprawdza plik \texttt{tests/db/views.test.ts}. Każdy test wstawia własne dane w transakcji wycofywanej po zakończeniu (\texttt{withRollback}) i weryfikuje:
 \begin{itemize}
     \item stany egzemplarzy w \texttt{v\_copy\_state} i przywrócenie dostępności po zwrocie;
-    \item liczniki \texttt{v\_edition\_availability} i \texttt{v\_work\_availability}, także dla pozycji bez wydań;
+    \item liczniki \texttt{v\_edition\_availability} i \texttt{v\_book\_availability}, także dla pozycji bez wydań;
     \item flagi przeterminowania i liczbę dób po terminie w \texttt{v\_loan\_state} i \texttt{v\_overdue\_loans};
     \item warunek \texttt{can\_borrow} przy wyczerpanym limicie, przeterminowanym wypożyczeniu i nieaktywnym koncie, a także zgodność limitu w definicji widoku ze stałą \texttt{MAX\_ACTIVE\_LOANS};
     \item numerację kolejki rezerwacji po anulowaniu i gotowość do realizacji po zwrocie egzemplarza;
@@ -2453,14 +2663,124 @@ Widoki sprawdza plik \texttt{tests/db/views.test.ts}. Każdy test wstawia własn
 
 Testy ról są pomijane, gdy role nie istnieją (serwer bez \texttt{CREATEROLE}); wykonano je na lokalnym PostgreSQL~17.
 
+\subsection{Testy wydajnościowe indeksów}
+\label{subsec:testy-wydajnosci}
+
+Indeksy opisane w punkcie~\ref{subsec:indeksy} przyspieszają wyszukiwanie, ale każdy z nich jest osobną strukturą B-tree, którą baza musi aktualizować przy zapisie wiersza i przechowywać na dysku. Aby sprawdzić, czy w projektowanej bazie przeważa zysk przy odczycie, czy koszt przy zapisie, wykonano test wydajnościowy tabeli wypożyczeń \texttt{loan}. Jest to tabela, która rośnie najszybciej (każde wypożyczenie pozostaje w niej jako historia) i ma najwięcej indeksów: klucz główny i osiem indeksów dodatkowych.
+
+\noindent\textbf{Środowisko i dane testowe}
+
+Test wykonuje skrypt \texttt{scripts/bench/loan-indexes.ts}, uruchamiany poleceniem \texttt{pnpm bench:loans}. Działa on na osobnym, lokalnym serwerze PostgreSQL~17.11 w kontenerze Docker (\texttt{pnpm bench:db}) z domyślną konfiguracją (\texttt{shared\_buffers} 128~MB, do dwóch procesów równoległych na zapytanie), na komputerze z procesorem Intel Core i5-1335U i 16~GB pamięci RAM. Skrypt odmawia działania na bazie innej niż lokalna, więc test nie może obciążyć bazy produkcyjnej.
+
+Dane generuje jedno polecenie \texttt{INSERT \dots{} SELECT} z funkcją \texttt{generate\_series}; stałe ziarno generatora (\texttt{setseed}) zapewnia identyczne dane przy każdym uruchomieniu. Tabela zawiera 1\,000\,000 wypożyczeń 50\,000 czytelników i ok.~150\,000 egzemplarzy z lat 2021--2026, w tym 30\,000 aktywnych (15\,114 przeterminowanych, każde na innym egzemplarzu zgodnie z indeksem \texttt{loan\_one\_active\_per\_copy}) i 970\,000 zakończonych (330\,145 zwróconych po terminie). Wiersze wstawiono w kolejności dat wypożyczenia, tak jak przybywają w działającej bibliotece. Zamiast \texttt{now()} zapytania używają stałej chwili odniesienia (1~grudnia 2026~r.), więc wyniki nie zależą od dnia uruchomienia testu.
+
+\noindent\textbf{Warianty tabeli i metodyka}
+
+Porównano trzy tabele o kolumnach i ograniczeniu \texttt{CHECK} takich jak \texttt{loan}, zawierające te same dane:
+\begin{itemize}
+    \item \textbf{bez indeksów} --- sama tabela, bez klucza głównego;
+    \item \textbf{tylko PK} --- z kluczem głównym \texttt{loan\_id};
+    \item \textbf{PK + 8 indeksów} --- klucz główny i osiem indeksów dodatkowych zdefiniowanych tak jak w \texttt{database/03\_indexes.sql}: \texttt{user\_id}, \texttt{copy\_id}, \texttt{due\_date}, częściowy indeks unikalny \texttt{loan\_one\_active\_per\_copy} oraz cztery indeksy częściowe aktywnych i zakończonych wypożyczeń (tabele~\ref{tab:indeksy-btree} i~\ref{tab:indeksy-czesciowe}).
+\end{itemize}
+
+Pomiary wykonano w następujący sposób:
+\begin{itemize}
+    \item \textbf{ładowanie} --- wstawienie 1\,000\,000 wierszy jednym poleceniem do pustej tabeli z utworzonymi już indeksami, powtórzone trzykrotnie (mediana); objętość dziennika WAL odczytano z \texttt{pg\_current\_wal\_lsn()};
+    \item \textbf{odczyty} --- dziewięć zapytań odpowiadających procedurom aplikacji; dla każdego wariantu 3~przebiegi rozgrzewkowe i 15~mierzonych z różnymi parametrami (np. różnymi czytelnikami), przy czym warianty wykonywano na przemian. Podano medianę czasu zmierzonego po stronie klienta, który obejmuje także komunikację z serwerem (ok.~0,5~ms). Plan wykonania i liczbę odczytanych stron podaje \texttt{EXPLAIN (ANALYZE, BUFFERS)}. Skrypt sprawdza, że wszystkie warianty zwracają identyczne wyniki;
+    \item \textbf{zapisy} --- 300~operacji w trzech przebiegach; czas każdej operacji zmierzono na serwerze (\texttt{clock\_timestamp()} w funkcji PL/pgSQL), bez opóźnienia sieci. Każdy przebieg wykonywano w transakcji wycofywanej po zakończeniu, po której następowało \texttt{VACUUM ANALYZE}, dzięki czemu każdy przebieg zaczynał od tych samych danych. Przed przebiegiem wymuszano punkt kontrolny (\texttt{CHECKPOINT}), a automatyczne odkurzanie (\texttt{autovacuum}) tabel testowych było wyłączone.
+\end{itemize}
+
+\noindent\textbf{Wyniki: ładowanie danych i rozmiar}
+
+\begin{table}[htbp]
+\centering
+\caption{Ładowanie 1\,000\,000 wierszy i rozmiar tabeli wypożyczeń w trzech wariantach. Opracowanie własne.}
+\label{tab:bench-ladowanie}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Wariant} & \textbf{Ładowanie [s]} & \textbf{WAL [MB]} & \textbf{Tabela [MB]} & \textbf{Indeksy [MB]} & \textbf{Razem [MB]} \\
+\midrule
+bez indeksów & 0,650 & 130 & 104 & 0 & 104 \\
+tylko PK & 3,41 & 243 & 104 & 61,6 & 166 \\
+PK + 8 indeksów & 16,2 & 720 & 104 & 186 & 290 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabela~\ref{tab:bench-ladowanie} pokazuje koszt indeksów przy wstawianiu dużej liczby wierszy. Sam klucz główny wydłużył ładowanie 5,2-krotnie, a pełny zestaw indeksów --- ok.~25-krotnie (16,2~s wobec 0,65~s). Dziennik WAL rejestruje także zmiany stron indeksów, dlatego jego objętość wzrosła 5,5-krotnie. Indeksy zajmują 186~MB, czyli 1,8 raza więcej niż same dane. Najmniejsze są indeksy częściowe aktywnych wypożyczeń, które obejmują tylko 3\% wierszy (budowa każdego trwała poniżej 0,1~s). Wczytanie danych do tabeli bez indeksów i utworzenie indeksów dopiero potem trwało łącznie 5,9~s, czyli 2,7 raza krócej niż wstawianie przy istniejących indeksach.
+
+\noindent\textbf{Wyniki: zapytania odczytu}
+
+\begin{table}[htbp]
+\centering
+\caption{Czas zapytań odczytu (mediana z 15 przebiegów, ms) i plan wykonania w wariancie z indeksami. Opracowanie własne.}
+\label{tab:bench-odczyty}
+\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.27\linewidth}rrrr>{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+\toprule
+ & \textbf{Zapytanie} & \textbf{Bez ind.} & \textbf{PK} & \textbf{PK+8} & \textbf{Zysk} & \textbf{Plan (PK+8)} \\
+\midrule
+R1 & Wypożyczenie po \texttt{loan\_id} & 37,1 & 0,756 & 0,757 & 49\(\times\) & \texttt{Index Scan (loan\_pkey)} \\
+R2 & Aktywne wypożyczenia czytelnika wg terminu & 34,5 & 35,7 & 0,583 & 59,3\(\times\) & \texttt{Index Scan (loan\_active\_user\_due)} \\
+R3 & Historia czytelnika (strona 20 wierszy) & 44,3 & 44,2 & 1,21 & 36,5\(\times\) & \texttt{Bitmap Heap Scan + Bitmap Index Scan (loan\_history\_user\_returned)} \\
+R4 & Aktywne wypożyczenie egzemplarza & 36,5 & 38,5 & 0,877 & 41,6\(\times\) & \texttt{Index Scan (loan\_one\_active\_per\_copy)} \\
+R5 & Lista aktywnych wg terminu (LIMIT 20) & 36,1 & 36,7 & 0,546 & 66\(\times\) & \texttt{Index Scan (loan\_active\_due)} \\
+R6 & Liczba przeterminowanych & 35,6 & 36,1 & 2,50 & 14,3\(\times\) & \texttt{Index Only Scan (loan\_active\_due)} \\
+R7 & Archiwum wg daty zwrotu (LIMIT 20) & 49,5 & 51,4 & 0,626 & 79,2\(\times\) & \texttt{Index Scan (loan\_history\_returned)} \\
+R8 & Terminy zwrotu w ciągu jednego dnia & 36,0 & 36,1 & 3,98 & 9,03\(\times\) & \texttt{Index Scan (loan\_due\_date\_idx)} \\
+R9 & Liczba wypożyczeń w miesiącach (cała tabela) & 143 & 144 & 150 & 0,952\(\times\) & \texttt{Seq Scan} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bez indeksów każde zapytanie wymaga pełnego skanu tabeli (\texttt{Parallel Seq Scan}), czyli odczytu ok.~13\,300 stron 8~kB, niezależnie od tego, ile wierszy zwraca. Dlatego zapytania R1--R8 trwają 35--50~ms (tabela~\ref{tab:bench-odczyty}). Sam klucz główny przyspiesza tylko wyszukiwanie po \texttt{loan\_id} (R1). Po dodaniu indeksów dodatkowych planista w każdym zapytaniu R2--R8 wybiera indeks zaprojektowany dla tego zapytania. Odczytuje wtedy od 2 do 44 stron, a zapytania R1--R5 i R7 kończą się w czasie poniżej 1,3~ms, czyli 36--79 razy szybciej niż bez indeksów. Czas mierzony po stronie klienta zawiera ok.~0,5~ms komunikacji, więc sam czas wykonania na serwerze (\texttt{EXPLAIN ANALYZE}) spada jeszcze bardziej: dla R2 z 32,8~ms do 0,021~ms, a dla R7 z 61,3~ms do 0,028~ms, czyli o trzy rzędy wielkości.
+
+Zysk jest mniejszy, gdy zapytanie przetwarza więcej wierszy: R6 zlicza ok.~15 tysięcy wpisów indeksu częściowego (bez sięgania do tabeli, \texttt{Index Only Scan}), a R8 zwraca ok.~470 wierszy. Zapytanie kontrolne R9 przetwarza całą tabelę i indeks nie może go przyspieszyć: planista we wszystkich wariantach wybiera pełny skan, a różnice czasu mieszczą się w granicach błędu pomiaru. Czas pełnego skanu rośnie proporcjonalnie do liczby wierszy, a czas wyszukiwania w drzewie B-tree --- logarytmicznie, dlatego przewaga indeksów będzie rosła wraz z historią wypożyczeń.
+
+\noindent\textbf{Wyniki: operacje zapisu}
+
+\begin{table}[htbp]
+\centering
+\caption{Czas operacji zapisu na tabeli z 1\,000\,000 wierszy (mediana z 900 operacji, dla W5 z 3, ms na operację, pomiar na serwerze). Opracowanie własne.}
+\label{tab:bench-zapisy}
+\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.40\linewidth}rrrr@{}}
+\toprule
+ & \textbf{Operacja} & \textbf{Bez ind.} & \textbf{PK} & \textbf{PK+8} & \textbf{PK+8 / PK} \\
+\midrule
+W1 & INSERT nowego wypożyczenia & 0,030 & 0,021 & 0,059 & 2,81\(\times\) \\
+W2 & UPDATE: zwrot (\texttt{return\_date}) po \texttt{loan\_id} & 36,3 & 0,027 & 0,062 & 2,30\(\times\) \\
+W3 & UPDATE: przedłużenie terminu (\texttt{due\_date}) po \texttt{loan\_id} & 38,5 & 0,025 & 0,089 & 3,56\(\times\) \\
+W4 & DELETE po \texttt{loan\_id} & 38,1 & 0,022 & 0,049 & 2,23\(\times\) \\
+W5 & Masowy zwrot wszystkich aktywnych (30\,000 wierszy) & 91,5 & 251 & 751 & 2,99\(\times\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabela~\ref{tab:bench-zapisy} potwierdza, że indeksy spowalniają zapis. W porównaniu z samym kluczem głównym pełny zestaw indeksów wydłuża pojedyncze operacje 2,2--3,6-krotnie. Nowe aktywne wypożyczenie (W1) dostaje wpisy w siedmiu z dziewięciu indeksów, bo indeksy historii obejmują tylko zakończone wypożyczenia. Przy zmianie wiersza (W2, W3) PostgreSQL zapisuje jego nową wersję, a ponieważ zmieniana kolumna jest indeksowana, nowa wersja dostaje wpisy we wszystkich indeksach, których warunek spełnia. Przy zwrocie wiersz trafia przy tym do obu indeksów historii. \texttt{DELETE} (W4) nie zmienia stron indeksów, bo martwe wpisy usuwa później \texttt{VACUUM}, które musi przejrzeć wszystkie indeksy tabeli. Różnica wynika tu z większego narzutu planowania i otwierania indeksów przy każdym poleceniu: samo planowanie trwa 0,014~ms wobec 0,008~ms. Masowa zmiana 30\,000 wierszy (W5) trwa 3 razy dłużej niż przy samym kluczu głównym i ponad 8 razy dłużej niż bez indeksów.
+
+W liczbach bezwzględnych narzut na pojedynczą operację wynosi jednak tylko 0,03--0,06~ms. Wariant bez żadnego indeksu pokazuje drugą stronę zagadnienia: \texttt{UPDATE} i \texttt{DELETE} po \texttt{loan\_id} trwają w nim 36--38~ms, ponad tysiąc razy dłużej, bo każde polecenie musi najpierw znaleźć wiersz pełnym skanem tabeli. Indeks spowalnia więc sam zapis, ale przyspiesza wyszukanie modyfikowanego wiersza, które jest częścią każdego \texttt{UPDATE} i \texttt{DELETE}. Tylko przy wstawianiu (W1), które niczego nie wyszukuje, wariant bez indeksów nie ma przewagi nad wariantem z kluczem głównym (różnica 0,01~ms mieści się w dokładności pomiaru).
+
+\noindent\textbf{Wnioski}
+
+Indeksy jednocześnie przyspieszają i spowalniają bazę danych, ale w różnych operacjach:
+\begin{itemize}
+    \item \textbf{przyspieszają} zapytania wybierające niewielką część tabeli, czyli wszystkie listy i wyszukiwania wykonywane przez aplikację: 9--79 razy w czasie widzianym przez klienta i o trzy rzędy wielkości w czasie wykonania na serwerze; przyspieszają też \texttt{UPDATE} i \texttt{DELETE}, które muszą najpierw znaleźć wiersz;
+    \item \textbf{spowalniają} wstawianie i zmianę indeksowanych kolumn: pojedyncze operacje 2,2--3,6-krotnie (o 0,03--0,06~ms), masowe ok.~3-krotnie, a ładowanie miliona wierszy ok.~25-krotnie; zwiększają też rozmiar tabeli z 104~MB do 290~MB i objętość dziennika WAL;
+    \item \textbf{nie pomagają} zapytaniom przetwarzającym większość tabeli (R9), dlatego nie należy tworzyć ich ,,na zapas''.
+\end{itemize}
+
+W systemie bibliotecznym przeważają odczyty: listy aktywnych i przeterminowanych wypożyczeń, historia czytelnika i sprawdzanie dostępności egzemplarzy, a zapisy dotyczą pojedynczych wierszy wprowadzanych przez bibliotekarza. Zwrot książki wydłuża się o ok.~0,035~ms, natomiast wyświetlenie listy aktywnych wypożyczeń skraca się o ok.~35~ms, więc bilans jest zdecydowanie korzystny. Potwierdza to przyjętą zasadę, że każdy indeks w schemacie odpowiada konkretnemu zapytaniu aplikacji (punkt~\ref{subsec:indeksy}). Przy jednorazowym imporcie dużej liczby rekordów warto natomiast wczytać dane przed utworzeniem indeksów.
+
 \subsection{Procedura odtworzenia bazy danych}
 \label{subsec:odtworzenie-bazy}
 
-Bazę danych można w całości odtworzyć z plików repozytorium. Projekt nie korzysta z migracji Prisma (brak katalogu \texttt{prisma/migrations}); strukturę synchronizuje polecenie \texttt{prisma db push}, a elementy, których Prisma nie wyraża, nakładają skrypty SQL. Odtworzenie wykorzystuje następujące pliki:
+Bazę danych można w całości odtworzyć z plików repozytorium. Strukturę tworzą wyłącznie skrypty SQL; projekt nie korzysta z poleceń \texttt{prisma db push} ani \texttt{prisma migrate}. Odtworzenie wykorzystuje następujące pliki:
 \begin{itemize}
-    \item \texttt{prisma/schema.prisma} --- tabele, typy wyliczeniowe, klucze główne i obce z akcjami referencyjnymi, ograniczenia \texttt{UNIQUE}, indeksy (w tym częściowe i trigramowe GIN) oraz rozszerzenie \texttt{pg\_trgm};
-    \item \texttt{prisma/sql/constraints.sql}, \texttt{drop-views.sql}, \texttt{views.sql}, \texttt{roles.sql} --- ograniczenia \texttt{CHECK}, funkcje i wyzwalacze, widoki oraz role i uprawnienia;
-    \item \texttt{prisma/apply-constraints.ts} --- nakłada skrypty SQL w jednej transakcji i w ustalonej kolejności;
+    \item \texttt{database/00\_drop.sql} \dots{} \texttt{07\_roles.sql} --- rozszerzenie, tabele z kluczami, ograniczeniami \texttt{UNIQUE} i \texttt{CHECK}, indeksy, słowniki, funkcje i wyzwalacze, widoki oraz role i uprawnienia (tabela~\ref{tab:skrypty-sql});
+    \item \texttt{database/apply.ts} --- wykonuje skrypty w jednej transakcji i w kolejności nazw (\texttt{pnpm db:create});
+    \item \texttt{prisma/schema.prisma} --- schemat klienta Prisma wygenerowany z bazy; jest przechowywany w repozytorium, więc do odtworzenia wystarczy wygenerować z niego klienta, a introspekcję (\texttt{pnpm db:pull}) wykonuje się tylko po zmianie skryptów SQL;
     \item \texttt{prisma/seed.ts} --- dane testowe (punkt~\ref{subsec:dane-testowe});
     \item \texttt{package.json}, \texttt{pnpm-lock.yaml}, \texttt{.env.example}, \texttt{start-database.sh} --- zależności, konfiguracja połączenia i uruchomienie serwera.
 \end{itemize}
@@ -2481,19 +2801,22 @@ cp .env.example .env
 # 3. Instalacja zależności
 pnpm install
 
-# 4. Struktura bazy: tabele, klucze, indeksy, CHECK, wyzwalacze, widoki, role
-pnpm db:push
+# 4. Struktura bazy ze skryptów SQL (usuwa istniejące obiekty i dane!)
+pnpm db:create
 
-# 5. Dane testowe (usuwa wszystkie istniejące dane!)
+# 5. Klient Prisma z zapisanego schematu (wykonuje go też pnpm install)
+pnpm prisma generate
+
+# 6. Dane testowe (usuwa wszystkie istniejące dane!)
 pnpm db:seed
 
-# 6. Weryfikacja ograniczeń, widoków i ról
+# 7. Weryfikacja ograniczeń, wyzwalaczy, widoków i ról
 pnpm test
 \end{lstlisting}
 
-\begin{sloppypar}
-Polecenie \texttt{pnpm db:push} wykonuje cztery etapy: usuwa istniejące widoki (\texttt{apply-constraints.ts --drop-views}), synchronizuje tabele, klucze i indeksy ze schematem (\texttt{prisma db push}), generuje klienta Prisma (\texttt{prisma generate}), a następnie w jednej transakcji nakłada pliki \texttt{constraints.sql}, \texttt{drop-views.sql}, \texttt{views.sql} i \texttt{roles.sql}. Wszystkie kroki są idempotentne, więc procedurę można powtórzyć na istniejącej bazie. Błąd któregokolwiek skryptu SQL wycofuje całą transakcję nakładania skryptów. Same ograniczenia, widoki i role można nałożyć ponownie poleceniem \texttt{pnpm db:constraints}.
-\end{sloppypar}
+Polecenie \texttt{pnpm db:create} wykonuje w jednej transakcji kolejne skrypty katalogu \texttt{database/}, zaczynając od \texttt{00\_drop.sql}, który usuwa obiekty projektu. Procedurę można więc powtórzyć na istniejącej bazie, a błąd któregokolwiek skryptu wycofuje całą transakcję i pozostawia bazę bez zmian. Bez środowiska Node.js te same skrypty można wykonać narzędziem \texttt{psql}, np. \texttt{psql -v ON\_ERROR\_STOP=1 -1 -f database/02\_tables.sql} (z adresem bazy przekazanym jako argument) dla każdego pliku po kolei. Kroki 4 i 6 łączy polecenie \texttt{pnpm db:reset}.
+
+Po zmianie struktury, np. dodaniu kolumny w \texttt{02\_tables.sql}, wykonuje się \texttt{pnpm db:create}, a następnie \texttt{pnpm db:pull}: introspekcja aktualizuje \texttt{prisma/schema.prisma}, skrypt \texttt{prisma-postpull.ts} poprawia częściowe indeksy unikalne, a \texttt{prisma generate} odświeża typy klienta, dzięki czemu kompilator TypeScript wskazuje miejsca w aplikacji wymagające zmian.
 
 Poprawność odtworzenia można dodatkowo sprawdzić zapytaniami do katalogu systemowego (listing~\ref{lst:weryfikacja-odtworzenia}).
 
@@ -2502,24 +2825,28 @@ Poprawność odtworzenia można dodatkowo sprawdzić zapytaniami do katalogu sys
 \label{lst:weryfikacja-odtworzenia}
 \par\nopagebreak
 \begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,showstringspaces=false]
--- Widoki v_* (oczekiwane: 17)
+-- Tabele (oczekiwane: 27) i widoki v_* (oczekiwane: 17)
+SELECT count(*) FROM pg_tables WHERE schemaname = 'public';
 SELECT count(*) FROM pg_views
 WHERE schemaname = 'public' AND viewname LIKE 'v\_%';
 
--- Wyzwalacze użytkownika (oczekiwane: loan_copy_must_be_available,
--- copy_status_not_while_loaned)
-SELECT tgname, tgrelid::regclass FROM pg_trigger WHERE NOT tgisinternal;
+-- Wyzwalacze użytkownika (oczekiwane: 10)
+SELECT tgname, tgrelid::regclass FROM pg_trigger
+WHERE NOT tgisinternal ORDER BY 2, 1;
 
--- Ograniczenia CHECK nałożone przez constraints.sql
+-- Ograniczenia CHECK (oczekiwane: 25)
 SELECT conrelid::regclass, conname FROM pg_constraint
 WHERE contype = 'c' AND connamespace = 'public'::regnamespace
 ORDER BY 1, 2;
+
+-- Indeksy (oczekiwane: 109)
+SELECT count(*) FROM pg_indexes WHERE schemaname = 'public';
 
 -- Role PostgreSQL (jeżeli serwer pozwala je utworzyć)
 SELECT rolname FROM pg_roles WHERE rolname LIKE 'library\_%';
 \end{lstlisting}
 
-Bazę zawierającą dane rzeczywiste odtwarza się z kopii zapasowej zamiast ze skryptu danych testowych. Kopia wykonana poleceniem \texttt{pg\_dump --format=custom --no-owner} zawiera rozszerzenie, tabele, dane, indeksy, ograniczenia, funkcje, wyzwalacze i widoki, a przywraca się ją do pustej bazy poleceniem \texttt{pg\_restore --no-owner}. Role są obiektami całego klastra i nie wchodzą do kopii pojedynczej bazy, dlatego na nowym serwerze przywraca się kopię z opcją \texttt{--no-privileges}, a następnie uruchamia \texttt{pnpm db:constraints}, który odtwarza role i nadaje uprawnienia do widoków.
+Bazę zawierającą dane rzeczywiste odtwarza się z kopii zapasowej zamiast ze skryptu danych testowych. Kopia wykonana poleceniem \texttt{pg\_dump --format=custom --no-owner} zawiera rozszerzenie, tabele, dane, indeksy, ograniczenia, funkcje, wyzwalacze i widoki, a przywraca się ją do pustej bazy poleceniem \texttt{pg\_restore --no-owner}. Role są obiektami całego klastra i nie wchodzą do kopii pojedynczej bazy, dlatego na nowym serwerze przywraca się kopię z opcją \texttt{--no-privileges}, a następnie wykonuje skrypt \texttt{database/07\_roles.sql}, który odtwarza role i nadaje uprawnienia do widoków.
 
 \section{Implementacja i testy aplikacji}
 Skrócone sprawozdanie z etapu implementacji i testowania aplikacji.
@@ -2537,7 +2864,7 @@ Skrócone sprawozdanie z etapu implementacji i testowania aplikacji.
 
 \noindent\textbf{Konfiguracja połączenia z bazą danych}
 
-Dostęp do PostgreSQL został zrealizowany za pomocą Prisma ORM oraz adaptera \texttt{PrismaPg}, wykorzystującego sterownik \texttt{pg}. Konfigurację klienta umieszczono w pliku \texttt{src/server/db.ts}. Dane połączeniowe są pobierane z serwerowej zmiennej środowiskowej \texttt{DATABASE\_URL}, dzięki czemu nie trzeba umieszczać ich bezpośrednio w kodzie aplikacji.
+Dostęp do PostgreSQL został zrealizowany za pomocą klienta Prisma, wygenerowanego z istniejącej bazy (punkt~\ref{subsec:odwzorowanie-modelu}), oraz adaptera \texttt{PrismaPg}, wykorzystującego sterownik \texttt{pg}. Konfigurację klienta umieszczono w pliku \texttt{src/server/db.ts}. Dane połączeniowe są pobierane z serwerowej zmiennej środowiskowej \texttt{DATABASE\_URL}, dzięki czemu nie trzeba umieszczać ich bezpośrednio w kodzie aplikacji.
 
 Listing~\ref{lst:db-client} przedstawia funkcję tworzącą klienta Prisma. W środowisku programistycznym włączono rejestrowanie zapytań, błędów i ostrzeżeń, natomiast w produkcyjnym pozostawiono rejestrowanie błędów.
 
@@ -2593,7 +2920,7 @@ Zapytania są budowane za pomocą metod klienta Prisma, takich jak \texttt{findU
 
 Przykładowo procedura \texttt{user.me} wybiera wypożyczenia na podstawie identyfikatora użytkownika pochodzącego z sesji. Odczyty katalogu wykorzystują filtrowanie, sortowanie oraz stronicowanie wyników. Dane przekazywane między serwerem i interfejsem są serializowane z wykorzystaniem mechanizmu SuperJSON.
 
-Obsługiwane błędy biznesowe są zgłaszane jako \texttt{TRPCError}, między innymi z kodami \texttt{NOT\_FOUND}, \texttt{BAD\_REQUEST}, \texttt{UNAUTHORIZED} i \texttt{FORBIDDEN}. Funkcja \texttt{isUniqueViolation} rozpoznaje konflikty unikalności oznaczone kodem Prisma \texttt{P2002}, kodem PostgreSQL \texttt{23505} lub nazwą indeksu aktywnego wypożyczenia. Pozwala to przedstawić użytkownikowi komunikat odpowiadający przyczynie odmowy wykonania operacji.
+Obsługiwane błędy biznesowe są zgłaszane jako \texttt{TRPCError}, między innymi z kodami \texttt{NOT\_FOUND}, \texttt{BAD\_REQUEST}, \texttt{UNAUTHORIZED} i \texttt{FORBIDDEN}. Funkcja \texttt{isUniqueViolation} rozpoznaje konflikty unikalności oznaczone kodem Prisma \texttt{P2002}, kodem PostgreSQL \texttt{23505} lub nazwą indeksu aktywnego wypożyczenia. Reguły sprawdzane przez wyzwalacze aplikacja weryfikuje wcześniej we własnym kodzie (np. stan techniczny egzemplarza), dlatego błąd \texttt{23514} zgłoszony przez bazę oznacza naruszenie wynikające z równoległej zmiany danych i kończy się wycofaniem transakcji. Pozwala to przedstawić użytkownikowi komunikat odpowiadający przyczynie odmowy wykonania operacji.
 
 Operacje obejmujące kilka powiązanych zapisów wykorzystują \texttt{\$transaction}. Przekazanie klienta transakcyjnego do funkcji domenowej umożliwia wykonanie wszystkich jej operacji bazodanowych w ramach tej samej transakcji. W przypadku nieobsłużonego błędu zmiany objęte transakcją są wycofywane.
 
@@ -2623,7 +2950,7 @@ return ctx.db.$transaction(async (tx) => {
 \end{verbatim}
 }
 
-Funkcja \texttt{createLoanForCopy} sprawdza aktywność konta, brak przeterminowanych wypożyczeń, limit pięciu aktywnych wypożyczeń oraz dostępność egzemplarza. Po spełnieniu tych warunków zapisuje nowy rekord \texttt{Loan}, którego termin zwrotu jest wyznaczany przez funkcję \texttt{addDays} i stałą \texttt{LOAN\_DAYS} równą 14.
+Funkcja \texttt{createLoanForCopy} sprawdza aktywność konta, brak przeterminowanych wypożyczeń, limit pięciu aktywnych wypożyczeń oraz dostępność egzemplarza. Następnie ustala oczekującą rezerwację tego użytkownika na pozycję, do której należy egzemplarz (przy realizacji rezerwacji przez bibliotekarza jej identyfikator jest przekazywany jawnie), i zapisuje nowy rekord wypożyczenia z identyfikatorem rezerwacji w polu \texttt{reservationId} (kolumna \texttt{loan.reservation\_id}). Termin zwrotu jest wyznaczany przez funkcję \texttt{addDays} i stałą \texttt{LOAN\_DAYS} równą 14.
 
 \refstepcounter{bdcode}
 \noindent\textbf{Listing \thebdcode. Utworzenie rekordu wypożyczenia}
@@ -2633,58 +2960,68 @@ Funkcja \texttt{createLoanForCopy} sprawdza aktywność konta, brak przeterminow
 \noindent Źródło: \texttt{src/server/api/routers/librarian.ts} (fragment).
 \par\nopagebreak
 \begin{verbatim}
+const reservation =
+  params.reservationId !== undefined
+    ? { reservationId: params.reservationId }
+    : await db.reservation.findFirst({
+        where: { userId: params.userId, bookId: copy.bookId,
+                 statusId: "PENDING" },
+        select: { reservationId: true },
+      });
+
 loan = await db.loan.create({
   data: {
-    copyId: copy.id,
+    copyId: copy.copyId,
     userId: params.userId,
-    loanedAt: now,
-    dueAt: addDays(now, LOAN_DAYS),
+    reservationId: reservation?.reservationId ?? null,
+    startDate: now,
+    dueDate: addDays(now, LOAN_DAYS),
   },
-  select: { id: true },
+  select: { loanId: true },
 });
 \end{verbatim}
 }
 
-Po utworzeniu wypożyczenia system oznacza jako \texttt{FULFILLED}, z bieżącą datą \texttt{closedAt}, oczekujące rezerwacje tego użytkownika dotyczące pozycji, do której należy wypożyczane wydanie. Wszystkie zapisy wykonywane są w ramach transakcji. Dodatkowe zabezpieczenie przed równoczesnym aktywnym wypożyczeniem jednego egzemplarza zapewnia częściowy indeks unikalny PostgreSQL opisany w punkcie~\ref{subsec:model-fizyczny}.
+Aplikacja nie zmienia statusu rezerwacji: po wstawieniu wypożyczenia z niepustym \texttt{reservation\_id} wyzwalacz \texttt{loan\_fulfills\_reservation} ustawia status \texttt{FULFILLED} i datę zamknięcia równą dacie wypożyczenia, w tej samej transakcji. Złożony klucz obcy gwarantuje, że rezerwacja należy do wypożyczającego, a wyzwalacz \texttt{loan\_matches\_reservation} --- że egzemplarz należy do zarezerwowanej pozycji (punkt~\ref{subsec:implementacja-widokow}). Dodatkowe zabezpieczenie przed równoczesnym aktywnym wypożyczeniem jednego egzemplarza zapewnia częściowy indeks unikalny PostgreSQL opisany w punkcie~\ref{subsec:model-fizyczny}.
 
 Ta sama funkcja \texttt{createLoanForCopy} obsługuje zwykłe wypożyczenie oraz realizację rezerwacji przez bibliotekarza. Pozwala to zastosować jednakowe reguły biznesowe w obu przypadkach.
 
 \noindent\textbf{Rezerwowanie pozycji}
 
-Procedura \texttt{work.reserve} umożliwia zalogowanemu użytkownikowi z aktywnym kontem zarezerwowanie pozycji, dla której żadne wydanie nie ma dostępnego egzemplarza. Po sprawdzeniu istnienia pozycji i dostępności egzemplarzy wszystkich jej wydań system wyszukuje oczekującą rezerwację tego samego użytkownika.
+Procedura \texttt{book.reserve} umożliwia zalogowanemu użytkownikowi z aktywnym kontem zarezerwowanie pozycji, dla której żadne wydanie nie ma dostępnego egzemplarza. Po sprawdzeniu istnienia pozycji i dostępności egzemplarzy wszystkich jej wydań system wyszukuje oczekującą rezerwację tego samego użytkownika.
 
 \refstepcounter{bdcode}
 \noindent\textbf{Listing \thebdcode. Sprawdzenie istniejącej rezerwacji}
 \label{lst:reserve-check}
 \par\nopagebreak
 {\footnotesize
-\noindent Źródło: \texttt{src/server/api/routers/work.ts} (fragment).
+\noindent Źródło: \texttt{src/server/api/routers/book.ts} (fragment).
 \par\nopagebreak
 \begin{verbatim}
 const existing = await ctx.db.reservation.findFirst({
   where: {
-    workId: input.workId,
+    bookId: input.bookId,
     userId,
-    status: "PENDING",
+    statusId: "PENDING",
   },
-  select: { id: true },
+  select: { reservationId: true },
 });
 \end{verbatim}
 }
 
-Jeżeli użytkownik posiada już oczekującą rezerwację tej pozycji, procedura odrzuca zgłoszenie. W przeciwnym przypadku tworzy rekord \texttt{Reservation} ze statusem \texttt{PENDING} i pustą datą zamknięcia. Rezerwacja jest przypisana do pozycji i użytkownika, bez wybierania konkretnego wydania ani egzemplarza. Sprawdzanie istniejącej rezerwacji i utworzenie nowej nie są objęte jedną jawną transakcją, dlatego sama kontrola odczytowa nie gwarantuje unikalności podczas równoczesnych zgłoszeń. Gwarantuje ją częściowy indeks unikalny \texttt{reservation\_one\_pending\_per\_user\_work} (punkt~\ref{subsec:indeksy}); jego naruszenie procedura zamienia na ten sam komunikat o istniejącej rezerwacji.
+Jeżeli użytkownik posiada już oczekującą rezerwację tej pozycji, procedura odrzuca zgłoszenie. W przeciwnym przypadku tworzy rekord rezerwacji ze statusem \texttt{PENDING} i pustą datą zamknięcia; wyzwalacz \texttt{reservation\_initial\_status} odrzuciłby rezerwację utworzoną z innym statusem. Rezerwacja jest przypisana do pozycji i użytkownika, bez wybierania konkretnego wydania ani egzemplarza. Sprawdzanie istniejącej rezerwacji i utworzenie nowej nie są objęte jedną jawną transakcją, dlatego sama kontrola odczytowa nie gwarantuje unikalności podczas równoczesnych zgłoszeń. Gwarantuje ją częściowy indeks unikalny \texttt{reservation\_one\_pending\_per\_user\_book} (punkt~\ref{subsec:indeksy}); jego naruszenie procedura zamienia na ten sam komunikat o istniejącej rezerwacji.
 
 \noindent\textbf{Wyszukiwanie i filtrowanie katalogu}
 
-Funkcja \texttt{buildWorkWhere} konstruuje warunki zapytania typu \texttt{Prisma.WorkWhereInput}. Wyszukiwanie tekstowe łączy warunki dotyczące tytułu i tytułu oryginalnego, autorów, gatunków oraz EAN i wydawnictwa wydań za pomocą operatora \texttt{OR}. Dodatkowe filtry, między innymi autora, wydawnictwa, gatunku, języka wydania, kraju autora i dostępności, są łączone za pomocą \texttt{AND}. Dostępność jest sprawdzana przez zagnieżdżony warunek \texttt{editions: \{ some: \{ copies: \{ some: \{ status: "AVAILABLE" \} \} \} \}}, czyli istnienie dowolnego wydania z dostępnym egzemplarzem. Warunki tekstowe obsługują indeksy trigramowe, a filtr dostępności --- częściowy indeks \texttt{copy\_available\_edition} (punkt~\ref{subsec:indeksy}).
+Funkcja \texttt{buildBookWhere} konstruuje warunki zapytania typu \texttt{Prisma.BookWhereInput}. Wyszukiwanie tekstowe łączy warunki dotyczące tytułu i tytułu oryginalnego, autorów, gatunków oraz EAN i wydawnictwa wydań za pomocą operatora \texttt{OR}. Dodatkowe filtry, między innymi autora, wydawnictwa, gatunku, języka wydania, kraju autora i dostępności, są łączone za pomocą \texttt{AND}. Dostępność jest sprawdzana przez relację z widokiem \texttt{v\_book\_availability}: warunek \texttt{availability: \{ is: \{ isAvailable: true \} \}} wybiera pozycje, które mają co najmniej jeden egzemplarz możliwy do wypożyczenia. Warunki tekstowe obsługują indeksy trigramowe (punkt~\ref{subsec:indeksy}).
 
-Procedura \texttt{work.list} wykorzystuje ten sam zestaw warunków do pobrania liczby pasujących rekordów oraz wybranej strony wyników. Stronicowanie realizują parametry \texttt{skip} i \texttt{take}, a sortowanie odbywa się rosnąco według tytułu. Przetwarzanie warunków w bazie ogranicza potrzebę filtrowania całego katalogu po stronie przeglądarki.
+Procedura \texttt{book.list} wykorzystuje ten sam zestaw warunków do pobrania liczby pasujących rekordów oraz wybranej strony wyników. Stronicowanie realizują parametry \texttt{skip} i \texttt{take}, a sortowanie odbywa się rosnąco według tytułu. Przetwarzanie warunków w bazie ogranicza potrzebę filtrowania całego katalogu po stronie przeglądarki.
 
 \noindent\textbf{Rejestrowanie nowego czytelnika}
 
 Rejestrowanie konta zostało zrealizowane jako operacja dostępna wyłącznie bibliotekarzowi. Formularz \texttt{CreateMemberForm} w zakładce \textit{Użytkownicy} przekazuje dane do procedury \texttt{librarian.createMember}, zabezpieczonej przez \texttt{librarianProcedure}.
 
-Procedura waliduje imię, nazwisko, e-mail, PESEL, hasło początkowe, listę telefonów (\texttt{phoneListSchema}: normalizacja przez \texttt{normalizePhone}, format jak w ograniczeniu \texttt{CHECK}, usunięcie duplikatów, najwyżej pięć numerów) oraz listę adresów (\texttt{userAddressListSchema}: od jednego do trzech adresów, dokładnie jeden adres zamieszkania). Kod pocztowy jest normalizowany przez \texttt{normalizePostalCode} i sprawdzany przez \texttt{assertAddress}. Procedura sprawdza też istnienie konta o podanym adresie e-mail. Osoba (imię, nazwisko) jest zapisywana jako osobny wiersz \texttt{Person}, a konto użytkownika jest tworzone przez wewnętrzny adapter Better Auth z identyfikatorem tego wiersza. Adresy i telefony są zapisywane po utworzeniu konta, w jednej transakcji, przez funkcje \texttt{replaceUserAddresses} i \texttt{replaceUserPhones}. Hasło jest wcześniej przekształcane do postaci skrótu przez \texttt{authCtx.password.hash}. Wymagane przez Better Auth pole \texttt{name} jest polem pochodnym (imię i nazwisko osoby), aktualizowanym przy edycji profilu.
+Procedura waliduje imię, opcjonalne drugie imię, nazwisko, e-mail, PESEL, hasło początkowe, listę telefonów (\texttt{phoneListSchema}: normalizacja przez \texttt{normalizePhone}, format jak w ograniczeniu \texttt{CHECK}, usunięcie duplikatów, najwyżej pięć numerów) oraz listę adresów (\texttt{userAddressListSchema}: od jednego do trzech adresów, dokładnie jeden adres zamieszkania). Kod pocztowy jest normalizowany przez \texttt{normalizePostalCode} i sprawdzany przez \texttt{assertAddress}. Procedura sprawdza też istnienie konta o podanym adresie e-mail. Osoba (imiona, nazwisko) jest zapisywana jako osobny wiersz tabeli \texttt{person}, a konto użytkownika jest tworzone przez wewnętrzny adapter Better Auth z identyfikatorem tego wiersza. Adresy i telefony są zapisywane po utworzeniu konta, w jednej transakcji, przez funkcje \texttt{replaceUserAddresses} i \texttt{replaceUserPhones}. Hasło jest wcześniej przekształcane do postaci skrótu przez \texttt{authCtx.password.hash}. Wymagane przez Better Auth pole \texttt{name} jest polem pochodnym (imię i nazwisko osoby), aktualizowanym przy edycji profilu.
 
 \refstepcounter{bdcode}
 \noindent\textbf{Listing \thebdcode. Utworzenie konta czytelnika przez adapter Better Auth}
@@ -2695,7 +3032,11 @@ Procedura waliduje imię, nazwisko, e-mail, PESEL, hasło początkowe, listę te
 \par\nopagebreak
 \begin{verbatim}
 const { id: personId } = await ctx.db.person.create({
-  data: { firstName: input.firstName, lastName: input.lastName },
+  data: {
+    firstName: input.firstName,
+    middleName: input.middleName,
+    lastName: input.lastName,
+  },
   select: { id: true },
 });
 const user = await authCtx.internalAdapter.createUser(
@@ -2744,8 +3085,8 @@ Listing~\ref{lst:auth-check} przedstawia zasadniczy fragment kontroli uprawnień
 if (!ctx.session?.user) {
   throw new TRPCError({ code: "UNAUTHORIZED" });
 }
-const role = (ctx.session.user as { role?: string }).role;
-if (role !== "LIBRARIAN") {
+const roleId = (ctx.session.user as { roleId?: string }).roleId;
+if (roleId !== "LIBRARIAN") {
   throw new TRPCError({
     code: "FORBIDDEN",
     message: "Dostęp tylko dla bibliotekarza",
@@ -2760,9 +3101,9 @@ Brak ważnej sesji powoduje błąd \texttt{UNAUTHORIZED}, natomiast użytkownik 
 
 Operacje dotyczące własnego konta wykorzystują identyfikator użytkownika z sesji. Przykładowo \texttt{user.updateProfile} wykonuje aktualizację z warunkiem \texttt{where: \{ id: ctx.session.user.id \}}, dzięki czemu użytkownik nie wskazuje dowolnego konta do modyfikacji.
 
-Zakres edycji profilu ograniczono do imienia, nazwiska, numerów telefonu i adresów. Procedura \texttt{user.updateProfile} w jednej transakcji zastępuje telefony i adresy użytkownika nowymi listami; niezmieniony adres zachowuje swój wiersz (także współdzielony z domownikiem), numer telefonu już zapisany w \texttt{Phone} jest podłączany zamiast tworzony ponownie, a adresy i numery, do których nie prowadzi już żadne powiązanie, są usuwane. Walidacja Zod sprawdza dopuszczalne wartości, a jawne określenie pól aktualizacji uniemożliwia modyfikację tą procedurą takich danych jak rola, PESEL czy aktywność konta.
+Zakres edycji profilu ograniczono do imienia, drugiego imienia, nazwiska, numerów telefonu i adresów. Procedura \texttt{user.updateProfile} w jednej transakcji zastępuje telefony i adresy użytkownika nowymi listami; niezmieniony adres zachowuje swój wiersz (także współdzielony z domownikiem), numer telefonu już zapisany w tabeli \texttt{phone} jest podłączany zamiast tworzony ponownie, a adresy i numery, do których nie prowadzi już żadne powiązanie, są usuwane. Walidacja Zod sprawdza dopuszczalne wartości, a jawne określenie pól aktualizacji uniemożliwia modyfikację tą procedurą takich danych jak rola, PESEL czy aktywność konta.
 
-W konfiguracji Better Auth pola \texttt{role} i \texttt{isActive} mają ustawienie \texttt{input: false}. Oznacza to, że użytkownik nie może samodzielnie nadać sobie roli bibliotekarza przez standardowe dane wejściowe mechanizmu tworzenia kont.
+W konfiguracji Better Auth pola \texttt{roleId} i \texttt{active} mają ustawienie \texttt{input: false}. Oznacza to, że użytkownik nie może samodzielnie nadać sobie roli bibliotekarza przez standardowe dane wejściowe mechanizmu tworzenia kont.
 
 \noindent\textbf{Walidacja numeru PESEL}
 
@@ -2774,7 +3115,7 @@ Kontrola jest wykonywana podczas rejestrowania czytelnika, a hook tworzenia uży
 
 \noindent\textbf{Bezpieczeństwo operacji bazodanowych}
 
-Zastosowanie Prisma ORM umożliwia wykonywanie operacji z wykorzystaniem parametryzowanych zapytań. Dane użytkownika są przekazywane jako wartości, a nie łączone bezpośrednio z tekstem instrukcji SQL.
+Zastosowanie klienta Prisma umożliwia wykonywanie operacji z wykorzystaniem parametryzowanych zapytań. Dane użytkownika są przekazywane jako wartości, a nie łączone bezpośrednio z tekstem instrukcji SQL.
 
 Spójność informacji jest dodatkowo chroniona przez ograniczenia PostgreSQL, w szczególności klucze główne i obce (w tym do słowników krajów i języków), unikalność, \texttt{CHECK} oraz częściowe indeksy unikalne aktywnego wypożyczenia i oczekującej rezerwacji. Naruszenie klucza obcego do słownika jest rozpoznawane przez \texttt{isForeignKeyViolation} (kod Prisma \texttt{P2003} lub PostgreSQL \texttt{23503}) i zgłaszane użytkownikowi jako \texttt{BAD\_REQUEST}.
  Transakcje zapewniają wspólne zatwierdzanie lub wycofywanie powiązanych zapisów.
@@ -2784,6 +3125,10 @@ Mechanizmy te uzupełniają kontrolę uprawnień w API. Ochrona przed nieautoryz
 
 \section{Podsumowanie i wnioski}
 % Miejsce na treść
+
+Bazę danych zaimplementowano w podejściu \textit{database first}: jedynym źródłem jej struktury są skrypty SQL odtwarzające model fizyczny (24 tabele modelu i trzy tabele uwierzytelniania, 34 klucze obce, 25 ograniczeń \texttt{CHECK}, 109 indeksów, dziesięć wyzwalaczy, 17 widoków i trzy role), a klient Prisma jest generowany z gotowej bazy przez introspekcję i służy wyłącznie do wykonywania zapytań. Reguły integralności, w tym cykl życia rezerwacji i jej realizacja przez wypożyczenie, są egzekwowane w bazie niezależnie od aplikacji, co potwierdzają 124 testy integracyjne bazy.
+
+Testy wydajnościowe na tabeli 1\,000\,000 wypożyczeń (punkt~\ref{subsec:testy-wydajnosci}) potwierdziły celowość zaprojektowanych indeksów. Przyspieszają one typowe zapytania aplikacji od 9 do 79 razy, a pojedyncze operacje zapisu wydłużają o 0,03--0,06~ms. Przy przewadze odczytów nad zapisami, typowej dla systemu bibliotecznego, jest to korzystny kompromis.
 
 \newpage
 % --- Sekcje końcowe ---

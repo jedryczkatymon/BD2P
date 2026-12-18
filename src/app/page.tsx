@@ -15,7 +15,7 @@ type HomeProps = {
 		publisherId?: string;
 		genreId?: string;
 		languageCode?: string;
-		authorCountryCode?: string;
+		authorCountryId?: string;
 		available?: string;
 	}>;
 };
@@ -34,7 +34,7 @@ export default async function Home({ searchParams }: HomeProps) {
 	const publisherId = optionalParam(params.publisherId);
 	const genreId = optionalParam(params.genreId);
 	const languageCode = optionalParam(params.languageCode);
-	const authorCountryCode = optionalParam(params.authorCountryCode);
+	const authorCountryId = optionalParam(params.authorCountryId);
 	const availableOnly = params.available === "1";
 
 	const filters = {
@@ -43,17 +43,17 @@ export default async function Home({ searchParams }: HomeProps) {
 		publisherId,
 		genreId,
 		languageCode,
-		authorCountryCode,
+		authorCountryId,
 		availableOnly,
 	};
 
 	const [data, filterOptions] = await Promise.all([
-		api.work.list({
+		api.book.list({
 			page,
 			pageSize,
 			...filters,
 		}),
-		api.work.filterOptions(),
+		api.book.filterOptions(),
 	]);
 
 	return (
@@ -79,7 +79,7 @@ export default async function Home({ searchParams }: HomeProps) {
 							publisherId ?? "",
 							genreId ?? "",
 							languageCode ?? "",
-							authorCountryCode ?? "",
+							authorCountryId ?? "",
 							availableOnly ? "1" : "0",
 							String(pageSize),
 						].join("|")}
@@ -104,16 +104,16 @@ export default async function Home({ searchParams }: HomeProps) {
 					</p>
 				) : (
 					<ul className="grid gap-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
-						{data.items.map((work) => (
-							<li className="h-full" key={work.id}>
+						{data.items.map((book) => (
+							<li className="h-full" key={book.id}>
 								<BookCard
-									authors={work.authors}
-									availableCount={work.availableCount}
-									editionsCount={work.editionsCount}
-									id={work.id}
-									originalYear={work.originalYear}
-									title={work.title}
-									totalCopies={work.totalCopies}
+									authors={book.authors}
+									availableCount={book.availableCount}
+									editionsCount={book.editionsCount}
+									id={book.id}
+									originalPublishDate={book.originalPublishDate}
+									title={book.title}
+									totalCopies={book.totalCopies}
 								/>
 							</li>
 						))}

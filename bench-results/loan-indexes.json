@@ -1,0 +1,446 @@
+{
+	"environment": {
+		"Data": "2026-12-17 19:47",
+		"PostgreSQL": "PostgreSQL 17.11 (Debian 17.11-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+		"CPU": "13th Gen Intel(R) Core(TM) i5-1335U (12 wątków)",
+		"RAM": "15 GB",
+		"shared_buffers": "128MB",
+		"work_mem": "4MB",
+		"max_parallel_workers_per_gather": "2"
+	},
+	"data": {
+		"Wypożyczenia": 1000000,
+		"Aktywne": 30000,
+		"Aktywne przeterminowane": 15114,
+		"Zwrócone po terminie": 330145,
+		"Czytelnicy": 50000,
+		"Egzemplarze": 149814
+	},
+	"load": {
+		"heap": {
+			"medianMs": 650.3110430000006,
+			"runsMs": [683.4075519999997, 639.9653399999997, 650.3110430000006],
+			"walBytes": 136159072
+		},
+		"pk": {
+			"medianMs": 3407.3129260000005,
+			"runsMs": [3488.8202410000013, 3368.377858, 3407.3129260000005],
+			"walBytes": 255242872
+		},
+		"full": {
+			"medianMs": 16164.501271000001,
+			"runsMs": [16346.404489, 16164.501271000001, 15864.583778000007],
+			"walBytes": 754599400
+		}
+	},
+	"indexBuild": [
+		{
+			"name": "loan_pkey (PRIMARY KEY)",
+			"ms": 946.1651560000028
+		},
+		{
+			"name": "loan_one_active_per_copy",
+			"ms": 83.41464899999846
+		},
+		{
+			"name": "loan_user_id_idx",
+			"ms": 1147.167539999995
+		},
+		{
+			"name": "loan_copy_id_idx",
+			"ms": 1307.1400040000008
+		},
+		{
+			"name": "loan_due_date_idx",
+			"ms": 176.20008700000471
+		},
+		{
+			"name": "loan_active_due",
+			"ms": 64.99612500000512
+		},
+		{
+			"name": "loan_active_user_due",
+			"ms": 86.23947300000873
+		},
+		{
+			"name": "loan_history_returned",
+			"ms": 225.0418639999989
+		},
+		{
+			"name": "loan_history_user_returned",
+			"ms": 1217.6273520000104
+		}
+	],
+	"indexBuildLoadMs": 645.6130310000008,
+	"sizes": {
+		"heap": {
+			"heap": 108986368,
+			"indexes": 0,
+			"total": 109051904
+		},
+		"pk": {
+			"heap": 108986368,
+			"indexes": 64634880,
+			"total": 173686784
+		},
+		"full": {
+			"heap": 108986368,
+			"indexes": 194756608,
+			"total": 303808512
+		}
+	},
+	"reads": [
+		{
+			"id": "R1",
+			"label": "Wypożyczenie po loan_id",
+			"rows": 1,
+			"medianMs": {
+				"heap": 37.07717999999295,
+				"pk": 0.7562509999988833,
+				"full": 0.7568089999986114
+			},
+			"p95Ms": {
+				"heap": 39.68817299998773,
+				"pk": 1.1301479999965522,
+				"full": 0.9223469999997178
+			},
+			"explainMs": {
+				"heap": 38.944,
+				"pk": 0.036,
+				"full": 0.03
+			},
+			"buffers": {
+				"heap": 13304,
+				"pk": 4,
+				"full": 4
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Index Scan (loan_pk_pkey)",
+				"full": "Index Scan (loan_pkey)"
+			}
+		},
+		{
+			"id": "R2",
+			"label": "Aktywne wypożyczenia czytelnika wg terminu",
+			"rows": 1,
+			"medianMs": {
+				"heap": 34.543132999999216,
+				"pk": 35.654569999998785,
+				"full": 0.582817000002251
+			},
+			"p95Ms": {
+				"heap": 41.48652800000855,
+				"pk": 39.759350000007544,
+				"full": 1.029450000001816
+			},
+			"explainMs": {
+				"heap": 32.777,
+				"pk": 39.594,
+				"full": 0.021
+			},
+			"buffers": {
+				"heap": 13304,
+				"pk": 13304,
+				"full": 2
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Parallel Seq Scan",
+				"full": "Index Scan (loan_active_user_due)"
+			}
+		},
+		{
+			"id": "R3",
+			"label": "Historia czytelnika (strona 20 wierszy)",
+			"rows": 18,
+			"medianMs": {
+				"heap": 44.29358900000807,
+				"pk": 44.22502199999872,
+				"full": 1.2134820000064792
+			},
+			"p95Ms": {
+				"heap": 60.8295480000088,
+				"pk": 49.366840999995475,
+				"full": 1.3797389999963343
+			},
+			"explainMs": {
+				"heap": 42.184,
+				"pk": 38.854,
+				"full": 0.053
+			},
+			"buffers": {
+				"heap": 13376,
+				"pk": 13376,
+				"full": 23
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Parallel Seq Scan",
+				"full": "Bitmap Heap Scan + Bitmap Index Scan (loan_history_user_returned)"
+			}
+		},
+		{
+			"id": "R4",
+			"label": "Aktywne wypożyczenie egzemplarza",
+			"rows": 1,
+			"medianMs": {
+				"heap": 36.455996000004234,
+				"pk": 38.516778000004706,
+				"full": 0.8770030000014231
+			},
+			"p95Ms": {
+				"heap": 41.28372999999556,
+				"pk": 44.061633000004804,
+				"full": 1.0305459999945015
+			},
+			"explainMs": {
+				"heap": 35.197,
+				"pk": 41.346,
+				"full": 0.042
+			},
+			"buffers": {
+				"heap": 13304,
+				"pk": 13304,
+				"full": 3
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Parallel Seq Scan",
+				"full": "Index Scan (loan_one_active_per_copy)"
+			}
+		},
+		{
+			"id": "R5",
+			"label": "Lista aktywnych wg terminu (LIMIT 20)",
+			"rows": 20,
+			"medianMs": {
+				"heap": 36.082766999999876,
+				"pk": 36.68611599999713,
+				"full": 0.5463410000083968
+			},
+			"p95Ms": {
+				"heap": 42.09919899998931,
+				"pk": 41.862246000004234,
+				"full": 1.0323990000033518
+			},
+			"explainMs": {
+				"heap": 32.403,
+				"pk": 37.439,
+				"full": 0.034
+			},
+			"buffers": {
+				"heap": 13376,
+				"pk": 13376,
+				"full": 3
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Parallel Seq Scan",
+				"full": "Index Scan (loan_active_due)"
+			}
+		},
+		{
+			"id": "R6",
+			"label": "Liczba przeterminowanych",
+			"rows": 1,
+			"medianMs": {
+				"heap": 35.59329699999944,
+				"pk": 36.08752399998775,
+				"full": 2.497139999992214
+			},
+			"p95Ms": {
+				"heap": 51.964082000005874,
+				"pk": 42.887635999999475,
+				"full": 2.817551000000094
+			},
+			"explainMs": {
+				"heap": 37.215,
+				"pk": 36.5,
+				"full": 1.409
+			},
+			"buffers": {
+				"heap": 13304,
+				"pk": 13304,
+				"full": 44
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Parallel Seq Scan",
+				"full": "Index Only Scan (loan_active_due)"
+			}
+		},
+		{
+			"id": "R7",
+			"label": "Archiwum wg daty zwrotu (LIMIT 20)",
+			"rows": 20,
+			"medianMs": {
+				"heap": 49.544722000006004,
+				"pk": 51.39057299999695,
+				"full": 0.62582200000179
+			},
+			"p95Ms": {
+				"heap": 55.976957999999286,
+				"pk": 54.36303900000348,
+				"full": 1.1134400000009919
+			},
+			"explainMs": {
+				"heap": 61.29,
+				"pk": 59.51,
+				"full": 0.028
+			},
+			"buffers": {
+				"heap": 13376,
+				"pk": 13376,
+				"full": 21
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Parallel Seq Scan",
+				"full": "Index Scan (loan_history_returned)"
+			}
+		},
+		{
+			"id": "R8",
+			"label": "Terminy zwrotu w ciągu jednego dnia",
+			"rows": 472,
+			"medianMs": {
+				"heap": 35.962805000002845,
+				"pk": 36.10302199999569,
+				"full": 3.9828879999986384
+			},
+			"p95Ms": {
+				"heap": 46.3256490000058,
+				"pk": 44.00848899999983,
+				"full": 5.581837999998243
+			},
+			"explainMs": {
+				"heap": 34.236,
+				"pk": 36.935,
+				"full": 0.419
+			},
+			"buffers": {
+				"heap": 13376,
+				"pk": 13376,
+				"full": 11
+			},
+			"plan": {
+				"heap": "Parallel Seq Scan",
+				"pk": "Parallel Seq Scan",
+				"full": "Index Scan (loan_due_date_idx)"
+			}
+		},
+		{
+			"id": "R9",
+			"label": "Liczba wypożyczeń w miesiącach (cała tabela)",
+			"rows": 71,
+			"medianMs": {
+				"heap": 142.91163300001062,
+				"pk": 143.98585700000694,
+				"full": 150.10139699999127
+			},
+			"p95Ms": {
+				"heap": 155.85901400000148,
+				"pk": 152.36960499999986,
+				"full": 164.01832499999728
+			},
+			"explainMs": {
+				"heap": 220.085,
+				"pk": 228.497,
+				"full": 227.115
+			},
+			"buffers": {
+				"heap": 13304,
+				"pk": 13304,
+				"full": 13304
+			},
+			"plan": {
+				"heap": "Seq Scan",
+				"pk": "Seq Scan",
+				"full": "Seq Scan"
+			}
+		}
+	],
+	"writes": [
+		{
+			"id": "W1",
+			"label": "INSERT nowego wypożyczenia",
+			"ops": 300,
+			"reps": 3,
+			"medianMs": {
+				"heap": 0.03,
+				"pk": 0.021,
+				"full": 0.059
+			},
+			"meanMs": {
+				"heap": 0.03805666666666628,
+				"pk": 0.02943444444444453,
+				"full": 0.0701922222222221
+			}
+		},
+		{
+			"id": "W2",
+			"label": "UPDATE: zwrot (return_date) po loan_id",
+			"ops": 300,
+			"reps": 3,
+			"medianMs": {
+				"heap": 36.293,
+				"pk": 0.027,
+				"full": 0.062
+			},
+			"meanMs": {
+				"heap": 36.9348588888889,
+				"pk": 0.035188888888888825,
+				"full": 0.08603000000000023
+			}
+		},
+		{
+			"id": "W3",
+			"label": "UPDATE: przedłużenie terminu (due_date) po loan_id",
+			"ops": 300,
+			"reps": 3,
+			"medianMs": {
+				"heap": 38.496,
+				"pk": 0.025,
+				"full": 0.089
+			},
+			"meanMs": {
+				"heap": 38.845072222222264,
+				"pk": 0.044643333333333354,
+				"full": 0.11656222222222246
+			}
+		},
+		{
+			"id": "W4",
+			"label": "DELETE po loan_id",
+			"ops": 300,
+			"reps": 3,
+			"medianMs": {
+				"heap": 38.071,
+				"pk": 0.022,
+				"full": 0.049
+			},
+			"meanMs": {
+				"heap": 38.85820777777772,
+				"pk": 0.03422777777777781,
+				"full": 0.04418222222222211
+			}
+		},
+		{
+			"id": "W5",
+			"label": "Masowy zwrot wszystkich aktywnych (30 000 wierszy)",
+			"ops": 1,
+			"reps": 3,
+			"medianMs": {
+				"heap": 91.547,
+				"pk": 251.272,
+				"full": 750.557
+			},
+			"meanMs": {
+				"heap": 87.88233333333334,
+				"pk": 247.005,
+				"full": 790.313
+			}
+		}
+	]
+}

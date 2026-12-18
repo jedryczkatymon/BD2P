@@ -7,23 +7,33 @@ type AuthorOption = {
 	person: { firstName: string; lastName: string };
 };
 
-type NamedOption = {
+type PublisherOption = {
 	id: string;
-	name: string;
+	publisherName: string;
 };
 
-type DictionaryOption = {
+type GenreOption = {
+	id: string;
+	genreName: string;
+};
+
+type LanguageOption = {
 	code: string;
-	name: string;
+	languageName: string;
+};
+
+type CountryOption = {
+	id: string;
+	fullCountryName: string;
 };
 
 type CatalogFiltersProps = {
 	values: CatalogFilterValues;
 	authors: AuthorOption[];
-	publishers: NamedOption[];
-	genres: NamedOption[];
-	languages: DictionaryOption[];
-	countries: DictionaryOption[];
+	publishers: PublisherOption[];
+	genres: GenreOption[];
+	languages: LanguageOption[];
+	countries: CountryOption[];
 };
 
 const selectClassName =
@@ -93,7 +103,7 @@ export function CatalogFilters({
 						<option value="">Wszystkie</option>
 						{publishers.map((publisher) => (
 							<option key={publisher.id} value={publisher.id}>
-								{publisher.name}
+								{publisher.publisherName}
 							</option>
 						))}
 					</select>
@@ -111,7 +121,7 @@ export function CatalogFilters({
 						<option value="">Wszystkie</option>
 						{genres.map((genre) => (
 							<option key={genre.id} value={genre.id}>
-								{genre.name}
+								{genre.genreName}
 							</option>
 						))}
 					</select>
@@ -129,7 +139,7 @@ export function CatalogFilters({
 						<option value="">Wszystkie</option>
 						{languages.map((language) => (
 							<option key={language.code} value={language.code}>
-								{language.name}
+								{language.languageName}
 							</option>
 						))}
 					</select>
@@ -141,13 +151,13 @@ export function CatalogFilters({
 					</span>
 					<select
 						className={selectClassName}
-						defaultValue={values.authorCountryCode ?? ""}
-						name="authorCountryCode"
+						defaultValue={values.authorCountryId ?? ""}
+						name="authorCountryId"
 					>
 						<option value="">Wszystkie</option>
 						{countries.map((country) => (
-							<option key={country.code} value={country.code}>
-								{country.name}
+							<option key={country.id} value={country.id}>
+								{country.fullCountryName}
 							</option>
 						))}
 					</select>

@@ -5,8 +5,8 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { api } from "~/trpc/react";
 
-type CountryOption = { code: string; name: string };
-type GenreOption = { id: string; name: string };
+type CountryOption = { id: string; fullCountryName: string };
+type GenreOption = { id: string; genreName: string };
 
 type AuthorRow = {
 	id: string;
@@ -14,7 +14,7 @@ type AuthorRow = {
 	birthYear: number | null;
 	country: CountryOption | null;
 	genres: GenreOption[];
-	worksCount: number;
+	booksCount: number;
 };
 
 type AuthorAdminProps = {
@@ -28,7 +28,7 @@ type AuthorAdminProps = {
 type AuthorFormState = {
 	firstName: string;
 	lastName: string;
-	countryCode: string;
+	countryId: string;
 	birthYear: string;
 	genreIds: string[];
 };
@@ -36,7 +36,7 @@ type AuthorFormState = {
 const emptyForm = (): AuthorFormState => ({
 	firstName: "",
 	lastName: "",
-	countryCode: "",
+	countryId: "",
 	birthYear: "",
 	genreIds: [],
 });
@@ -109,7 +109,7 @@ export function AuthorAdmin({
 		return {
 			firstName: form.firstName.trim(),
 			lastName: form.lastName.trim(),
-			countryCode: form.countryCode || null,
+			countryId: form.countryId || null,
 			birthYear,
 			genreIds: form.genreIds,
 		};
@@ -156,18 +156,18 @@ export function AuthorAdmin({
 									{author.person.lastName} {author.person.firstName}
 								</td>
 								<td className="px-3 py-2 text-stone-700">
-									{author.country?.name ?? "—"}
+									{author.country?.fullCountryName ?? "—"}
 								</td>
 								<td className="px-3 py-2 text-stone-700">
 									{author.birthYear ?? "—"}
 								</td>
 								<td className="px-3 py-2 text-stone-700">
 									{author.genres.length > 0
-										? author.genres.map((g) => g.name).join(", ")
+										? author.genres.map((g) => g.genreName).join(", ")
 										: "—"}
 								</td>
 								<td className="px-3 py-2 text-stone-700">
-									{author.worksCount}
+									{author.booksCount}
 								</td>
 								<td className="px-3 py-2">
 									<div className="flex flex-wrap gap-2">
@@ -179,7 +179,7 @@ export function AuthorAdmin({
 												setForm({
 													firstName: author.person.firstName,
 													lastName: author.person.lastName,
-													countryCode: author.country?.code ?? "",
+													countryId: author.country?.id ?? "",
 													birthYear:
 														author.birthYear === null
 															? ""
@@ -275,14 +275,14 @@ export function AuthorAdmin({
 					<select
 						className={inputClassName}
 						onChange={(e) =>
-							setForm((f) => ({ ...f, countryCode: e.target.value }))
+							setForm((f) => ({ ...f, countryId: e.target.value }))
 						}
-						value={form.countryCode}
+						value={form.countryId}
 					>
 						<option value="">nieznany</option>
 						{countries.map((country) => (
-							<option key={country.code} value={country.code}>
-								{country.name}
+							<option key={country.id} value={country.id}>
+								{country.fullCountryName}
 							</option>
 						))}
 					</select>
@@ -317,7 +317,7 @@ export function AuthorAdmin({
 									}
 									type="checkbox"
 								/>
-								{genre.name}
+								{genre.genreName}
 							</label>
 						))}
 					</div>

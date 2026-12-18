@@ -1,0 +1,57 @@
+% Wygenerowane przez pnpm bench:loans (scripts/bench/loan-indexes.ts)
+\begin{table}[htbp]
+\centering
+\caption{Ładowanie 1\,000\,000 wierszy i rozmiar tabeli wypożyczeń w trzech wariantach. Opracowanie własne.}
+\label{tab:bench-ladowanie}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Wariant} & \textbf{Ładowanie [s]} & \textbf{WAL [MB]} & \textbf{Tabela [MB]} & \textbf{Indeksy [MB]} & \textbf{Razem [MB]} \\
+\midrule
+bez indeksów & 0,650 & 130 & 104 & 0 & 104 \\
+tylko PK & 3,41 & 243 & 104 & 61,6 & 166 \\
+PK + 8 indeksów & 16,2 & 720 & 104 & 186 & 290 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Czas zapytań odczytu (mediana z 15 przebiegów, ms) i plan wykonania w wariancie z indeksami. Opracowanie własne.}
+\label{tab:bench-odczyty}
+\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.27\linewidth}rrrr>{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+\toprule
+ & \textbf{Zapytanie} & \textbf{Bez ind.} & \textbf{PK} & \textbf{PK+8} & \textbf{Zysk} & \textbf{Plan (PK+8)} \\
+\midrule
+R1 & Wypożyczenie po loan\_id & 37,1 & 0,756 & 0,757 & 49\(\times\) & \texttt{Index Scan (loan\_pkey)} \\
+R2 & Aktywne wypożyczenia czytelnika wg terminu & 34,5 & 35,7 & 0,583 & 59,3\(\times\) & \texttt{Index Scan (loan\_active\_user\_due)} \\
+R3 & Historia czytelnika (strona 20 wierszy) & 44,3 & 44,2 & 1,21 & 36,5\(\times\) & \texttt{Bitmap Heap Scan + Bitmap Index Scan (loan\_history\_user\_returned)} \\
+R4 & Aktywne wypożyczenie egzemplarza & 36,5 & 38,5 & 0,877 & 41,6\(\times\) & \texttt{Index Scan (loan\_one\_active\_per\_copy)} \\
+R5 & Lista aktywnych wg terminu (LIMIT 20) & 36,1 & 36,7 & 0,546 & 66\(\times\) & \texttt{Index Scan (loan\_active\_due)} \\
+R6 & Liczba przeterminowanych & 35,6 & 36,1 & 2,50 & 14,3\(\times\) & \texttt{Index Only Scan (loan\_active\_due)} \\
+R7 & Archiwum wg daty zwrotu (LIMIT 20) & 49,5 & 51,4 & 0,626 & 79,2\(\times\) & \texttt{Index Scan (loan\_history\_returned)} \\
+R8 & Terminy zwrotu w ciągu jednego dnia & 36,0 & 36,1 & 3,98 & 9,03\(\times\) & \texttt{Index Scan (loan\_due\_date\_idx)} \\
+R9 & Liczba wypożyczeń w miesiącach (cała tabela) & 143 & 144 & 150 & 0,952\(\times\) & \texttt{Seq Scan} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Czas operacji zapisu na tabeli z 1\,000\,000 wierszy (mediana, ms na operację, pomiar na serwerze). Opracowanie własne.}
+\label{tab:bench-zapisy}
+\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.40\linewidth}rrrr@{}}
+\toprule
+ & \textbf{Operacja} & \textbf{Bez ind.} & \textbf{PK} & \textbf{PK+8} & \textbf{PK+8 / PK} \\
+\midrule
+W1 & INSERT nowego wypożyczenia & 0,030 & 0,021 & 0,059 & 2,81\(\times\) \\
+W2 & UPDATE: zwrot (return\_date) po loan\_id & 36,3 & 0,027 & 0,062 & 2,30\(\times\) \\
+W3 & UPDATE: przedłużenie terminu (due\_date) po loan\_id & 38,5 & 0,025 & 0,089 & 3,56\(\times\) \\
+W4 & DELETE po loan\_id & 38,1 & 0,022 & 0,049 & 2,23\(\times\) \\
+W5 & Masowy zwrot wszystkich aktywnych (30\,000 wierszy) & 91,5 & 251 & 751 & 2,99\(\times\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+

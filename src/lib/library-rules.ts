@@ -6,7 +6,7 @@ import { MAX_ACTIVE_LOANS } from "~/lib/loan-limits";
 export const LOAN_DAYS = 14;
 
 // Dostępność egzemplarza (status AVAILABLE i brak aktywnego wypożyczenia)
-// definiuje widok v_copy_state w prisma/sql/views.sql.
+// definiuje widok v_copy_state w database/06_views.sql.
 
 export type AuthorName = { firstName: string; lastName: string };
 
@@ -79,11 +79,11 @@ export type BorrowBlock = {
  * Zwraca powód odmowy albo `null`, gdy wypożyczenie jest dozwolone.
  */
 export function getBorrowBlockReason(state: {
-	isActive: boolean;
+	active: boolean;
 	activeCount: number;
 	overdueCount: number;
 }): BorrowBlock | null {
-	if (!state.isActive) {
+	if (!state.active) {
 		return { code: "FORBIDDEN", message: "Konto czytelnika jest nieaktywne" };
 	}
 	if (state.overdueCount > 0) {

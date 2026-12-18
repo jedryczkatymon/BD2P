@@ -10,7 +10,7 @@ const inputClassName =
 
 export function CreateLoanForm() {
 	const router = useRouter();
-	const [inventoryNo, setInventoryNo] = useState("");
+	const [inventoryNumber, setInventoryNumber] = useState("");
 	const [userEmail, setUserEmail] = useState("");
 	const [message, setMessage] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function CreateLoanForm() {
 		onSuccess: () => {
 			setError(null);
 			setMessage("Wypożyczenie zarejestrowane.");
-			setInventoryNo("");
+			setInventoryNumber("");
 			setUserEmail("");
 			router.refresh();
 		},
@@ -35,7 +35,7 @@ export function CreateLoanForm() {
 			onSubmit={(event) => {
 				event.preventDefault();
 				createLoan.mutate({
-					inventoryNo: inventoryNo.trim(),
+					inventoryNumber: inventoryNumber.trim(),
 					userEmail: userEmail.trim(),
 				});
 			}}
@@ -46,9 +46,9 @@ export function CreateLoanForm() {
 				</span>
 				<input
 					className={inputClassName}
-					onChange={(e) => setInventoryNo(e.target.value)}
+					onChange={(e) => setInventoryNumber(e.target.value)}
 					required
-					value={inventoryNo}
+					value={inventoryNumber}
 				/>
 			</label>
 			<label className="block">

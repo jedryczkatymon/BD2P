@@ -5,27 +5,27 @@ import { useEffect, useState } from "react";
 
 import { api } from "~/trpc/react";
 
-type DictionaryOption = { code: string; name: string };
-type NamedOption = { id: string; name: string };
+type LanguageOption = { code: string; languageName: string };
+type CoverOption = { id: string; coverType: string };
 
 type EditionListItem = {
 	id: string;
 	isbn: string;
 	pageCount: number;
 	publicationYear: number;
-	language: DictionaryOption;
-	coverType: NamedOption;
-	publisher: { id: string; name: string };
+	language: LanguageOption;
+	cover: CoverOption;
+	publisher: { id: string; publisherName: string };
 	copiesCount: number;
 };
 
 type EditionAdminProps = {
-	workId: string;
+	bookId: string;
 	editions: EditionListItem[];
-	languages: DictionaryOption[];
-	coverTypes: NamedOption[];
+	languages: LanguageOption[];
+	covers: CoverOption[];
 	selectedEditionId?: string;
-	/** Called after any change so the parent can refetch the work. */
+	/** Called after any change so the parent can refetch the book. */
 	onChanged: () => void;
 };
 
@@ -41,6 +41,8 @@ type EditionFormState = {
 	languageCode: string;
 	coverTypeId: string;
 	publisherName: string;
+	/** „Nazwisko Imię”; pusty = brak tłumacza. */
+	translatorName: string;
 };
 
 const emptyForm = (coverTypeId = ""): EditionFormState => ({
@@ -50,17 +52,18 @@ const emptyForm = (coverTypeId = ""): EditionFormState => ({
 	languageCode: "pol",
 	coverTypeId,
 	publisherName: "",
+	translatorName: "",
 });
 
 export function EditionAdmin({
-	workId,
+	bookId,
 	editions,
 	languages,
-	coverTypes,
+	covers,
 	selectedEditionId,
 	onChanged,
 }: EditionAdminProps) {
-	const defaultCoverTypeId = coverTypes[0]?.id;
+	const defaultCoverTypeId = covers[0]?.id;
 	const router = useRouter();
 	const [mode, setMode] = useState<"create" | "edit">(
 		selectedEditionId ? "edit" : "create",
@@ -71,7 +74,7 @@ export function EditionAdmin({
 	const [form, setForm] = useState<EditionFormState>(() =>
 		emptyForm(defaultCoverTypeId),
 	);
-	const [inventoryNo, setInventoryNo] = useState("");
+	const [inventoryNumber, setInventoryNumber] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
 
@@ -88,12 +91,15 @@ export function EditionAdmin({
 			pageCount: String(edition.pageCount),
 			publicationYear: String(edition.publicationYear),
 			languageCode: edition.language.code,
-			coverTypeId: edition.coverType.id,
-			publisherName: edition.publisher.name,
+			coverTypeId: edition.cover.id,
+			publisherName: edition.publisher.publisherName,
+			translatorName: edition.translator
+				? `${edition.translator.lastName} ${edition.translator.firstName}`
+				: "",
 		});
 	}, [editionQuery.data, mode]);
 
-	const workHref = `/librarian?tab=catalog&workId=${workId}`;
+	const bookHref = `/librarian?tab=catalog&bookId=${bookId}`;
 
 	const refresh = () => {
 		onChanged();
@@ -106,7 +112,7 @@ export function EditionAdmin({
 		if (!id) setForm(emptyForm(defaultCoverTypeId));
 		setMessage(null);
 		setError(null);
-		router.replace(id ? `${workHref}&editionId=${id}` : workHref);
+		router.replace(id ? `${bookHref}&editionId=${id}` : bookHref);
 	};
 
 	const createEdition = api.librarian.createEdition.useMutation({
@@ -115,7 +121,7 @@ export function EditionAdmin({
 			setMessage("Dodano wydanie.");
 			setMode("edit");
 			setSelectedId(edition.id);
-			router.replace(`${workHref}&editionId=${edition.id}`);
+			router.replace(`${bookHref}&editionId=${edition.id}`);
 			onChanged();
 		},
 		onError: (err) => setError(err.message),
@@ -146,7 +152,7 @@ export function EditionAdmin({
 		onSuccess: () => {
 			setError(null);
 			setMessage("Dodano egzemplarz.");
-			setInventoryNo("");
+			setInventoryNumber("");
 			refresh();
 		},
 		onError: (err) => setError(err.message),
@@ -201,6 +207,7 @@ export function EditionAdmin({
 			languageCode: form.languageCode,
 			coverTypeId: form.coverTypeId,
 			publisherName: form.publisherName.trim(),
+			translatorName: form.translatorName.trim() || null,
 		};
 	}
 
@@ -247,13 +254,13 @@ export function EditionAdmin({
 										{edition.publicationYear}
 									</td>
 									<td className="px-3 py-2 text-stone-700">
-										{edition.publisher.name}
+										{edition.publisher.publisherName}
 									</td>
 									<td className="px-3 py-2 text-stone-700">
-										{edition.language.name}
+										{edition.language.languageName}
 									</td>
 									<td className="px-3 py-2 text-stone-700">
-										{edition.coverType.name}
+										{edition.cover.coverType}
 									</td>
 									<td className="px-3 py-2 font-mono text-stone-700 text-xs">
 										{edition.isbn}
@@ -304,7 +311,7 @@ export function EditionAdmin({
 							const data = parseForm();
 							setMessage(null);
 							if (mode === "create") {
-								createEdition.mutate({ workId, ...data });
+								createEdition.mutate({ bookId, ...data });
 							} else if (selectedId) {
 								updateEdition.mutate({ id: selectedId, ...data });
 							}
@@ -337,6 +344,18 @@ export function EditionAdmin({
 						/>
 					</label>
 					<label className="block">
+						<span className={labelClassName}>Tłumacz</span>
+						<input
+							className={inputClassName}
+							maxLength={201}
+							onChange={(e) =>
+								setForm((f) => ({ ...f, translatorName: e.target.value }))
+							}
+							placeholder="Nazwisko Imię (opcjonalnie)"
+							value={form.translatorName}
+						/>
+					</label>
+					<label className="block">
 						<span className={labelClassName}>Rok wydania</span>
 						<input
 							className={inputClassName}
@@ -360,7 +379,7 @@ export function EditionAdmin({
 						>
 							{languages.map((language) => (
 								<option key={language.code} value={language.code}>
-									{language.name}
+									{language.languageName}
 								</option>
 							))}
 						</select>
@@ -375,9 +394,9 @@ export function EditionAdmin({
 							required
 							value={form.coverTypeId}
 						>
-							{coverTypes.map((coverType) => (
-								<option key={coverType.id} value={coverType.id}>
-									{coverType.name}
+							{covers.map((cover) => (
+								<option key={cover.id} value={cover.id}>
+									{cover.coverType}
 								</option>
 							))}
 						</select>
@@ -446,12 +465,12 @@ export function EditionAdmin({
 									</thead>
 									<tbody className="divide-y divide-stone-200">
 										{editionQuery.data.copies.map((copy) => (
-											<tr key={copy.id}>
+											<tr key={copy.copyId}>
 												<td className="px-3 py-2 font-mono text-stone-800">
-													{copy.inventoryNo}
+													{copy.inventoryNumber}
 												</td>
 												<td className="px-3 py-2 text-stone-700">
-													{copy.status}
+													{copy.statusTechnicalId}
 													{copy.onLoan ? (
 														<span className="ml-2 text-amber-700 text-xs">
 															wypożyczony
@@ -466,17 +485,21 @@ export function EditionAdmin({
 													) : (
 														<select
 															className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs"
-															defaultValue={copy.status}
+															defaultValue={copy.statusTechnicalId}
 															disabled={updateCopyStatus.isPending}
 															onChange={(e) => {
-																const status = e.target.value as
+																const statusTechnicalId = e.target.value as
 																	| "AVAILABLE"
 																	| "LOST"
 																	| "MAINTENANCE";
-																if (status === copy.status) return;
+																if (
+																	statusTechnicalId === copy.statusTechnicalId
+																) {
+																	return;
+																}
 																updateCopyStatus.mutate({
-																	copyId: copy.id,
-																	status,
+																	copyId: copy.copyId,
+																	statusTechnicalId,
 																});
 															}}
 														>
@@ -493,10 +516,10 @@ export function EditionAdmin({
 														onClick={() => {
 															if (
 																window.confirm(
-																	`Usunąć egzemplarz ${copy.inventoryNo}?`,
+																	`Usunąć egzemplarz ${copy.inventoryNumber}?`,
 																)
 															) {
-																deleteCopy.mutate({ copyId: copy.id });
+																deleteCopy.mutate({ copyId: copy.copyId });
 															}
 														}}
 														type="button"
@@ -521,7 +544,7 @@ export function EditionAdmin({
 									event.preventDefault();
 									addCopy.mutate({
 										editionId: selectedId,
-										inventoryNo: inventoryNo.trim(),
+										inventoryNumber: inventoryNumber.trim(),
 									});
 								}}
 							>
@@ -529,9 +552,9 @@ export function EditionAdmin({
 									<span className={labelClassName}>Nowy nr inwentarzowy</span>
 									<input
 										className={inputClassName}
-										onChange={(e) => setInventoryNo(e.target.value)}
+										onChange={(e) => setInventoryNumber(e.target.value)}
 										required
-										value={inventoryNo}
+										value={inventoryNumber}
 									/>
 								</label>
 								<button

@@ -144,8 +144,8 @@ export const librarianProcedure = t.procedure
 		if (!ctx.session?.user) {
 			throw new TRPCError({ code: "UNAUTHORIZED" });
 		}
-		const role = (ctx.session.user as { role?: string }).role;
-		if (role !== "LIBRARIAN") {
+		const roleId = (ctx.session.user as { roleId?: string }).roleId;
+		if (roleId !== "LIBRARIAN") {
 			throw new TRPCError({
 				code: "FORBIDDEN",
 				message: "Dostęp tylko dla bibliotekarza",

@@ -24,7 +24,7 @@ describe.skipIf(!DATABASE_URL)("PESEL w bazie", () => {
 			expect(code).toBe("23502");
 		}));
 
-	it.each(["abc", "1234567890", "123456789012", "1234567890a"])(
+	it.each(["abc", "1234567890", "1234567890a"])(
 		"odrzuca niepoprawny format PESEL: %s (CHECK)",
 		(pesel) =>
 			withRollback(async (client) => {
@@ -34,6 +34,14 @@ describe.skipIf(!DATABASE_URL)("PESEL w bazie", () => {
 				expect(code).toBe("23514");
 			}),
 	);
+
+	it("odrzuca PESEL dłuższy niż 11 znaków (VARCHAR(11))", () =>
+		withRollback(async (client) => {
+			const code = await pgErrorCode(client, () =>
+				insertUser(client, { pesel: "123456789012" }),
+			);
+			expect(code).toBe("22001");
+		}));
 
 	it("odrzuca zduplikowany PESEL (UNIQUE)", () =>
 		withRollback(async (client) => {

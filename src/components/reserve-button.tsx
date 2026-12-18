@@ -7,14 +7,14 @@ import { useEffect, useState } from "react";
 import { api } from "~/trpc/react";
 
 type ReserveButtonProps = {
-	workId: string;
+	bookId: string;
 	availableCount: number;
 	isLoggedIn: boolean;
 	reservationId: string | null;
 };
 
 export function ReserveButton({
-	workId,
+	bookId,
 	availableCount,
 	isLoggedIn,
 	reservationId,
@@ -38,14 +38,14 @@ export function ReserveButton({
 		}
 	}, [reservationId, optimisticId]);
 
-	const reserve = api.work.reserve.useMutation({
+	const reserve = api.book.reserve.useMutation({
 		onMutate: () => {
 			setError(null);
 			setOptimisticId("optimistic");
 		},
 		onSuccess: (data) => {
-			setOptimisticId(data.id);
-			void utils.work.myReservation.invalidate({ workId });
+			setOptimisticId(data.reservationId);
+			void utils.book.myReservation.invalidate({ bookId });
 			void router.refresh();
 		},
 		onError: (err) => {
@@ -54,14 +54,14 @@ export function ReserveButton({
 		},
 	});
 
-	const cancel = api.work.cancelReservation.useMutation({
+	const cancel = api.book.cancelReservation.useMutation({
 		onMutate: () => {
 			setError(null);
 			setOptimisticId(null);
 		},
 		onSuccess: () => {
 			setOptimisticId(null);
-			void utils.work.myReservation.invalidate({ workId });
+			void utils.book.myReservation.invalidate({ bookId });
 			void router.refresh();
 		},
 		onError: (err) => {
@@ -91,7 +91,7 @@ export function ReserveButton({
 				<button
 					className="rounded-md border border-teal-700 bg-white px-4 py-2.5 font-medium text-sm text-teal-800 transition hover:bg-teal-50 disabled:opacity-60"
 					disabled={pending}
-					onClick={() => cancel.mutate({ workId })}
+					onClick={() => cancel.mutate({ bookId })}
 					type="button"
 				>
 					Zwolnij
@@ -118,7 +118,7 @@ export function ReserveButton({
 			<button
 				className="rounded-md bg-stone-900 px-4 py-2.5 font-medium text-sm text-white transition hover:bg-teal-800 disabled:opacity-60"
 				disabled={pending}
-				onClick={() => reserve.mutate({ workId })}
+				onClick={() => reserve.mutate({ bookId })}
 				type="button"
 			>
 				Zarezerwuj

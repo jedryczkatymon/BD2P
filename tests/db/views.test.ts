@@ -26,16 +26,16 @@ async function one<T extends pg.QueryResultRow>(
 }
 
 async function workIdOf(client: pg.Client, copyId: string): Promise<string> {
-	const row = await one<{ workId: string }>(
+	const row = await one<{ book_id: string }>(
 		client,
-		`SELECT e."workId" FROM "Copy" c JOIN "Edition" e ON e.id = c."editionId" WHERE c.id = $1`,
+		`SELECT e.book_id FROM copy c JOIN edition e ON e.id = c.edition_id WHERE c.copy_id = $1`,
 		[copyId],
 	);
-	return row.workId;
+	return row.book_id;
 }
 
 /** Wypożyczenie przeterminowane o 3 doby. */
-const OVERDUE = { loanedOffsetDays: -20, dueOffsetDays: -3 } as const;
+const OVERDUE = { startOffsetDays: -20, dueOffsetDays: -3 } as const;
 
 describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 	it("v_copy_state wyznacza stan egzemplarza i możliwość wypożyczenia", async () => {
@@ -85,7 +85,7 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 			const userId = await insertUser(client);
 			const [copyId] = await insertCopies(client, 1);
 			if (!copyId) throw new Error();
-			await insertLoan(client, copyId, userId, { returnedAt: "now" });
+			await insertLoan(client, copyId, userId, { returnDate: "now" });
 
 			const row = await one<{ state: string; is_loanable: boolean }>(
 				client,
@@ -96,21 +96,22 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 		});
 	});
 
-	it("v_edition_availability i v_work_availability liczą egzemplarze według stanu", async () => {
+	it("v_edition_availability i v_book_availability liczą egzemplarze według stanu", async () => {
 		await withRollback(async (client) => {
 			const userId = await insertUser(client);
 			const [a, b, c] = await insertCopies(client, 3);
 			if (!a || !b || !c) throw new Error();
 			await insertLoan(client, b, userId);
-			await client.query(`UPDATE "Copy" SET status = 'LOST' WHERE id = $1`, [
-				c,
-			]);
+			await client.query(
+				`UPDATE copy SET status_technical_id = 'LOST' WHERE copy_id = $1`,
+				[c],
+			);
 			const workId = await workIdOf(client, a);
 
 			const edition = await one(
 				client,
 				`SELECT total_copies, available, on_loan, unavailable
-				 FROM v_edition_availability WHERE work_id = $1`,
+				 FROM v_edition_availability WHERE book_id = $1`,
 				[workId],
 			);
 			expect(edition).toEqual({
@@ -123,7 +124,7 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 			const work = await one(
 				client,
 				`SELECT editions_count, total_copies, available, on_loan, unavailable, is_available
-				 FROM v_work_availability WHERE work_id = $1`,
+				 FROM v_book_availability WHERE book_id = $1`,
 				[workId],
 			);
 			expect(work).toEqual({
@@ -143,14 +144,14 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 			if (!copyId) throw new Error();
 			const workId = randomUUID();
 			await client.query(
-				`INSERT INTO "Work" (id, title, "originalLanguageCode") VALUES ($1, 'Bez wydań', 'pol')`,
+				`INSERT INTO book (id, title, original_language_code) VALUES ($1, 'Bez wydań', 'pol')`,
 				[workId],
 			);
 
 			const row = await one(
 				client,
 				`SELECT editions_count, total_copies, available, is_available
-				 FROM v_work_availability WHERE work_id = $1`,
+				 FROM v_book_availability WHERE book_id = $1`,
 				[workId],
 			);
 			expect(row).toEqual({
@@ -171,13 +172,13 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 			const lateId = await insertLoan(client, late, userId, OVERDUE);
 			// 71 godzin po terminie = 3 rozpoczęte doby (jawnie, bo dueAt ma precyzję ms).
 			await client.query(
-				`UPDATE "Loan" SET "dueAt" = (now() AT TIME ZONE 'UTC') - interval '71 hours'
-				 WHERE id = $1`,
+				`UPDATE loan SET due_date = (now() AT TIME ZONE 'UTC') - interval '71 hours'
+				 WHERE loan_id = $1`,
 				[lateId],
 			);
 			const returnedId = await insertLoan(client, returned, userId, {
 				...OVERDUE,
-				returnedAt: "now",
+				returnDate: "now",
 			});
 
 			const { rows } = await client.query<{
@@ -258,9 +259,10 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 				can_borrow: true,
 			});
 
-			await client.query(`UPDATE "user" SET "isActive" = false WHERE id = $1`, [
-				belowLimit,
-			]);
+			await client.query(
+				`UPDATE "user" SET active = false WHERE user_id = $1`,
+				[belowLimit],
+			);
 			const inactive = await one<{ can_borrow: boolean }>(
 				client,
 				`SELECT can_borrow FROM v_user_loan_stats WHERE user_id = $1`,
@@ -294,15 +296,15 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 			const firstId = randomUUID();
 			const secondId = randomUUID();
 			await client.query(
-				`INSERT INTO "Reservation" (id, "workId", "userId", "createdAt")
-				 VALUES ($1, $3, $4, now() - interval '2 hours'),
-				        ($2, $3, $5, now() - interval '1 hour')`,
+				`INSERT INTO reservation (reservation_id, book_id, user_id, created_at)
+				 VALUES ($1, $3, $4, (now() AT TIME ZONE 'UTC') - interval '2 hours'),
+				        ($2, $3, $5, (now() AT TIME ZONE 'UTC') - interval '1 hour')`,
 				[firstId, secondId, workId, firstUser, secondUser],
 			);
 
 			const queue = await client.query(
 				`SELECT reservation_id, queue_position, ready_to_fulfill
-				 FROM v_reservation_details WHERE work_id = $1 ORDER BY queue_position`,
+				 FROM v_reservation_details WHERE book_id = $1 ORDER BY queue_position`,
 				[workId],
 			);
 			expect(queue.rows).toEqual([
@@ -316,19 +318,19 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 
 			// Zwrot egzemplarza: rezerwacje stają się gotowe do realizacji.
 			await client.query(
-				`UPDATE "Loan" SET "returnedAt" = now() WHERE "copyId" = $1`,
+				`UPDATE loan SET return_date = now() AT TIME ZONE 'UTC' WHERE copy_id = $1`,
 				[copyId],
 			);
 			// Anulowanie pierwszej: druga przesuwa się na początek kolejki.
 			await client.query(
-				`UPDATE "Reservation" SET status = 'CANCELLED', "closedAt" = now() WHERE id = $1`,
+				`UPDATE reservation SET status_id = 'CANCELLED' WHERE reservation_id = $1`,
 				[firstId],
 			);
 
 			const after = await client.query(
 				`SELECT reservation_id, queue_position, ready_to_fulfill
 				 FROM v_reservation_details
-				 WHERE work_id = $1
+				 WHERE book_id = $1
 				 ORDER BY reservation_id = $2 DESC`,
 				[workId, firstId],
 			);
@@ -380,7 +382,7 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 			const columns = rows.map((r) => r.column_name);
 			expect(columns.length).toBeGreaterThan(0);
 			for (const forbidden of [
-				"inventory_no",
+				"inventory_number",
 				"user_id",
 				"user_email",
 				"email",
@@ -404,15 +406,15 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 				const personId = randomUUID();
 				const authorId = randomUUID();
 				await client.query(
-					`INSERT INTO "Person" (id, "firstName", "lastName") VALUES ($1, $2, $3)`,
+					`INSERT INTO person (id, first_name, last_name) VALUES ($1, $2, $3)`,
 					[personId, first, last],
 				);
 				await client.query(
-					`INSERT INTO "Author" (id, "personId") VALUES ($1, $2)`,
+					`INSERT INTO author (id, person_id) VALUES ($1, $2)`,
 					[authorId, personId],
 				);
 				await client.query(
-					`INSERT INTO "WorkAuthor" (id, "workId", "authorId", "authorOrder")
+					`INSERT INTO book_author (id, book_id, author_id, author_order)
 					 VALUES ($1, $2, $3, $4)`,
 					[randomUUID(), workId, authorId, order],
 				);
@@ -420,7 +422,7 @@ describe.skipIf(!DATABASE_URL)("widoki bazy danych", () => {
 
 			const row = await one(
 				client,
-				`SELECT authors, available, total_copies FROM v_public_catalog WHERE work_id = $1`,
+				`SELECT authors, available, total_copies FROM v_public_catalog WHERE book_id = $1`,
 				[workId],
 			);
 			expect(row).toEqual({
@@ -453,7 +455,7 @@ describe.skipIf(!hasRoles)("role PostgreSQL i uprawnienia do widoków", () => {
 			await client.query("SET LOCAL ROLE library_public");
 			await client.query("SELECT * FROM v_public_catalog LIMIT 1");
 			await client.query("SELECT * FROM v_public_edition LIMIT 1");
-			await client.query(`SELECT * FROM "Genre" LIMIT 1`);
+			await client.query(`SELECT * FROM genre LIMIT 1`);
 
 			expect(
 				await pgErrorCode(client, () =>
@@ -462,7 +464,7 @@ describe.skipIf(!hasRoles)("role PostgreSQL i uprawnienia do widoków", () => {
 			).toBe("42501");
 			expect(
 				await pgErrorCode(client, () =>
-					client.query(`SELECT * FROM "Copy" LIMIT 1`),
+					client.query(`SELECT * FROM copy LIMIT 1`),
 				),
 			).toBe("42501");
 			expect(
@@ -496,7 +498,7 @@ describe.skipIf(!hasRoles)("role PostgreSQL i uprawnienia do widoków", () => {
 				"v_overdue_loans",
 				"v_reservation_details",
 				"v_user_overview",
-				"v_work_availability",
+				"v_book_availability",
 				"v_copy_state",
 				"v_member_loans",
 				"v_public_catalog",
@@ -506,7 +508,7 @@ describe.skipIf(!hasRoles)("role PostgreSQL i uprawnienia do widoków", () => {
 
 			expect(
 				await pgErrorCode(client, () =>
-					client.query(`SELECT * FROM "Loan" LIMIT 1`),
+					client.query(`SELECT * FROM loan LIMIT 1`),
 				),
 			).toBe("42501");
 		});

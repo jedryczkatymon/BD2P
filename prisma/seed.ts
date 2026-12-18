@@ -6,7 +6,6 @@ import { hashPassword } from "better-auth/crypto";
 
 import { PrismaClient } from "../generated/prisma/client";
 import { isbn13CheckDigit } from "../src/lib/isbn";
-import { applyConstraints } from "./apply-constraints";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -23,9 +22,10 @@ const COUNTS = {
 	authors: 400,
 	publishers: 50,
 	genres: 20,
-	works: 800,
-	maxEditionsPerWork: 4,
+	books: 800,
+	maxEditionsPerBook: 4,
 	reservations: 60,
+	translators: 40,
 } as const;
 
 const PASSWORD = "12341234";
@@ -176,48 +176,48 @@ const GENRE_NAMES = [
 
 /** Słownik krajów: kody ISO 3166-1 alpha-2. */
 const COUNTRIES = [
-	{ code: "PL", name: "Polska" },
-	{ code: "GB", name: "Wielka Brytania" },
-	{ code: "US", name: "Stany Zjednoczone" },
-	{ code: "DE", name: "Niemcy" },
-	{ code: "AT", name: "Austria" },
-	{ code: "FR", name: "Francja" },
-	{ code: "BE", name: "Belgia" },
-	{ code: "RU", name: "Rosja" },
-	{ code: "UA", name: "Ukraina" },
-	{ code: "ES", name: "Hiszpania" },
-	{ code: "AR", name: "Argentyna" },
-	{ code: "IT", name: "Włochy" },
-	{ code: "CZ", name: "Czechy" },
-	{ code: "SE", name: "Szwecja" },
-	{ code: "NO", name: "Norwegia" },
-	{ code: "JP", name: "Japonia" },
-	{ code: "CA", name: "Kanada" },
-	{ code: "IE", name: "Irlandia" },
+	{ id: "PL", fullCountryName: "Polska" },
+	{ id: "GB", fullCountryName: "Wielka Brytania" },
+	{ id: "US", fullCountryName: "Stany Zjednoczone" },
+	{ id: "DE", fullCountryName: "Niemcy" },
+	{ id: "AT", fullCountryName: "Austria" },
+	{ id: "FR", fullCountryName: "Francja" },
+	{ id: "BE", fullCountryName: "Belgia" },
+	{ id: "RU", fullCountryName: "Rosja" },
+	{ id: "UA", fullCountryName: "Ukraina" },
+	{ id: "ES", fullCountryName: "Hiszpania" },
+	{ id: "AR", fullCountryName: "Argentyna" },
+	{ id: "IT", fullCountryName: "Włochy" },
+	{ id: "CZ", fullCountryName: "Czechy" },
+	{ id: "SE", fullCountryName: "Szwecja" },
+	{ id: "NO", fullCountryName: "Norwegia" },
+	{ id: "JP", fullCountryName: "Japonia" },
+	{ id: "CA", fullCountryName: "Kanada" },
+	{ id: "IE", fullCountryName: "Irlandia" },
 ] as const;
 
 /** Słownik języków: kody ISO 639-2, trzy litery (np. „cat” — kataloński). */
 const LANGUAGES = [
-	{ code: "pol", name: "polski" },
-	{ code: "eng", name: "angielski" },
-	{ code: "deu", name: "niemiecki" },
-	{ code: "fra", name: "francuski" },
-	{ code: "rus", name: "rosyjski" },
-	{ code: "ukr", name: "ukraiński" },
-	{ code: "spa", name: "hiszpański" },
-	{ code: "cat", name: "kataloński" },
-	{ code: "ita", name: "włoski" },
-	{ code: "ces", name: "czeski" },
-	{ code: "swe", name: "szwedzki" },
-	{ code: "nor", name: "norweski" },
-	{ code: "jpn", name: "japoński" },
+	{ code: "pol", languageName: "polski" },
+	{ code: "eng", languageName: "angielski" },
+	{ code: "deu", languageName: "niemiecki" },
+	{ code: "fra", languageName: "francuski" },
+	{ code: "rus", languageName: "rosyjski" },
+	{ code: "ukr", languageName: "ukraiński" },
+	{ code: "spa", languageName: "hiszpański" },
+	{ code: "cat", languageName: "kataloński" },
+	{ code: "ita", languageName: "włoski" },
+	{ code: "ces", languageName: "czeski" },
+	{ code: "swe", languageName: "szwedzki" },
+	{ code: "nor", languageName: "norweski" },
+	{ code: "jpn", languageName: "japoński" },
 ] as const;
 
 type LanguageCode = (typeof LANGUAGES)[number]["code"];
-type CountryCode = (typeof COUNTRIES)[number]["code"];
+type CountryId = (typeof COUNTRIES)[number]["id"];
 
 /** Kraj pochodzenia autora piszącego w danym języku. */
-const COUNTRIES_BY_LANGUAGE: Record<LanguageCode, readonly CountryCode[]> = {
+const COUNTRIES_BY_LANGUAGE: Record<LanguageCode, readonly CountryId[]> = {
 	pol: ["PL"],
 	eng: ["GB", "US", "CA", "IE"],
 	deu: ["DE", "AT"],
@@ -347,73 +347,73 @@ const STREET_NAMES = [
 /** Wydawnictwa zagraniczne z adresem w lokalnym formacie — uzupełniają polskie z PUBLISHER_NAMES. */
 const FOREIGN_PUBLISHERS = [
 	{
-		name: "Penguin Books",
+		publisherName: "Penguin Books",
 		address: {
 			street: "High Street",
 			buildingNumber: "80",
 			postalCode: "WC2R 0RL",
 			city: "Londyn",
-			countryCode: "GB",
+			countryId: "GB",
 		},
 	},
 	{
-		name: "Gallimard",
+		publisherName: "Gallimard",
 		address: {
 			street: "rue du Bac",
 			buildingNumber: "5",
 			postalCode: "75007",
 			city: "Paryż",
-			countryCode: "FR",
+			countryId: "FR",
 		},
 	},
 	{
-		name: "Suhrkamp",
+		publisherName: "Suhrkamp",
 		address: {
 			street: "Torstraße",
 			buildingNumber: "44",
 			postalCode: "10119",
 			city: "Berlin",
-			countryCode: "DE",
+			countryId: "DE",
 		},
 	},
 	{
-		name: "Anagrama",
+		publisherName: "Anagrama",
 		address: {
 			street: "Carrer de Pau Claris",
 			buildingNumber: "172",
 			postalCode: "08037",
 			city: "Barcelona",
-			countryCode: "ES",
+			countryId: "ES",
 		},
 	},
 	{
-		name: "Einaudi",
+		publisherName: "Einaudi",
 		address: {
 			street: "Via Roma",
 			buildingNumber: "2",
 			postalCode: "10121",
 			city: "Turyn",
-			countryCode: "IT",
+			countryId: "IT",
 		},
 	},
 	{
-		name: "Bonnier",
+		publisherName: "Bonnier",
 		address: {
 			street: "Sveavägen",
 			buildingNumber: "56",
 			postalCode: "111 34",
 			city: "Sztokholm",
-			countryCode: "SE",
+			countryId: "SE",
 		},
 	},
 ] as const;
 
 /** Słownik typów okładek z wagami losowania (suma 1). */
 const COVER_TYPES = [
-	{ name: "miękka", weight: 0.5 },
-	{ name: "twarda", weight: 0.35 },
-	{ name: "zintegrowana", weight: 0.1 },
-	{ name: "spiralna", weight: 0.05 },
+	{ coverType: "miękka", weight: 0.5 },
+	{ coverType: "twarda", weight: 0.35 },
+	{ coverType: "zintegrowana", weight: 0.1 },
+	{ coverType: "spiralna", weight: 0.05 },
 ] as const;
 
 const ROMAN_CENTURIES: Record<number, string> = {
@@ -513,8 +513,20 @@ function pickN<T>(rng: () => number, items: readonly T[], n: number): T[] {
 	return result;
 }
 
-/** Wiersz Person: imię i nazwisko użytkownika lub autora (1:1). */
-type PersonRow = { id: string; firstName: string; lastName: string };
+/** Wiersz Person: imiona i nazwisko użytkownika, autora lub tłumacza. */
+type PersonRow = {
+	id: string;
+	firstName: string;
+	middleName: string | null;
+	lastName: string;
+};
+
+/** Drugie imię ma ok. 10% osób. */
+function randomMiddleName(rng: () => number, firstName: string): string | null {
+	if (rng() >= 0.1) return null;
+	const middle = pick(rng, FIRST_NAMES);
+	return middle === firstName ? null : middle;
+}
 
 type AddressRow = {
 	id: string;
@@ -523,7 +535,7 @@ type AddressRow = {
 	apartmentNumber: string | null;
 	postalCode: string;
 	city: string;
-	countryCode: string;
+	countryId: string;
 };
 
 /** Polski adres: ulica, numer budynku (czasem z literą), często lokal; kod zgodny z miastem. */
@@ -541,12 +553,12 @@ function randomPolishAddress(
 		apartmentNumber: rng() < 0.6 ? String(1 + Math.floor(rng() * 60)) : null,
 		postalCode: `${prefix}-${suffix}`,
 		city,
-		countryCode: "PL",
+		countryId: "PL",
 	};
 }
 
 /** Rok powstania jako tekst: zwykle dokładny, czasem przybliżony („ok. 1850”, „XIX w.”). */
-function formatOriginalYear(rng: () => number, year: number): string {
+function formatOriginalPublishDate(rng: () => number, year: number): string {
 	const roll = rng();
 	if (roll < 0.1) return `ok. ${year}`;
 	if (roll < 0.15) return `${ROMAN_CENTURIES[Math.ceil(year / 100)]} w.`;
@@ -578,6 +590,12 @@ function addDays(date: Date, days: number): Date {
 	const d = new Date(date);
 	d.setDate(d.getDate() + days);
 	return d;
+}
+
+/** Przycina datę do chwili obecnej — seed nie tworzy zdarzeń w przyszłości. */
+function notAfterNow(date: Date): Date {
+	const now = new Date();
+	return date > now ? now : date;
 }
 
 /** "Prószyński i S-ka" -> "proszynskiiska" — do generowania adresów www/e-mail. */
@@ -615,35 +633,33 @@ async function createManyBatched<T>(
 	}
 }
 
+/**
+ * Struktura bazy (tabele, CHECK, indeksy, wyzwalacze, widoki) powstaje
+ * wyłącznie ze skryptów database/*.sql (`pnpm db:create`); seed wstawia dane.
+ */
+async function assertStructure() {
+	const [row] = await prisma.$queryRaw<{ book: string | null }[]>`
+		SELECT to_regclass('public.book')::text AS book`;
+	if (!row?.book) {
+		throw new Error(
+			"Brak struktury bazy. Najpierw uruchom `pnpm db:create` (database/*.sql).",
+		);
+	}
+}
+
+/**
+ * Usuwa dane wszystkich tabel poza słownikami role, status i tech_status
+ * (04_dictionaries.sql). TRUNCATE nie uruchamia wyzwalaczy wierszowych.
+ */
 async function wipe() {
 	console.log("Clearing existing data…");
-	await prisma.loan.deleteMany();
-	await prisma.reservation.deleteMany();
-	await prisma.copy.deleteMany();
-	await prisma.edition.deleteMany();
-	await prisma.coverType.deleteMany();
-	await prisma.workGenre.deleteMany();
-	await prisma.authorGenre.deleteMany();
-	await prisma.workAuthor.deleteMany();
-	await prisma.work.deleteMany();
-	await prisma.author.deleteMany();
-	await prisma.publisherAddress.deleteMany();
-	await prisma.publisher.deleteMany();
-	await prisma.genre.deleteMany();
-	await prisma.session.deleteMany();
-	await prisma.account.deleteMany();
-	await prisma.verification.deleteMany();
-	await prisma.userPhone.deleteMany();
-	await prisma.userAddress.deleteMany();
-	await prisma.user.deleteMany();
-	// Telefony po powiązaniach z użytkownikami.
-	await prisma.phone.deleteMany();
-	// Osoby po użytkownikach i autorach.
-	await prisma.person.deleteMany();
-	// Adresy po powiązaniach z użytkownikami i wydawnictwami, kraje po adresach.
-	await prisma.address.deleteMany();
-	await prisma.country.deleteMany();
-	await prisma.language.deleteMany();
+	await prisma.$executeRawUnsafe(`
+		TRUNCATE TABLE
+			loan, reservation, copy, edition, cover, book_genre, author_genre,
+			book_author, book, author, publisher_address, publisher, genre,
+			session, account, verification, user_phone, user_address, "user",
+			phone, person, address, country, language
+		CASCADE`);
 }
 
 async function seedUsers(passwordHash: string) {
@@ -655,20 +671,21 @@ async function seedUsers(passwordHash: string) {
 		emailVerified: boolean;
 		personId: string;
 		pesel: string;
-		role: "LIBRARIAN" | "MEMBER";
-		isActive: boolean;
+		roleId: "LIBRARIAN" | "MEMBER";
+		active: boolean;
 	}[] = [];
 	const persons: PersonRow[] = [];
 	const nextPersonId = (firstName: string, lastName: string) => {
 		const id = randomUUID();
-		persons.push({ id, firstName, lastName });
+		const middleName = randomMiddleName(rng, firstName);
+		persons.push({ id, firstName, middleName, lastName });
 		return id;
 	};
 	const addresses: AddressRow[] = [];
 	const userAddresses: {
 		userId: string;
 		addressId: string;
-		type: "MAIN" | "CORRESPONDENCE";
+		addressType: "MAIN" | "CORRESPONDENCE";
 	}[] = [];
 	const phones: { id: string; number: string }[] = [];
 	const phoneIds = new Map<string, string>();
@@ -708,7 +725,7 @@ async function seedUsers(passwordHash: string) {
 			addresses.push(address);
 			mainId = address.id;
 		}
-		userAddresses.push({ userId, addressId: mainId, type: "MAIN" });
+		userAddresses.push({ userId, addressId: mainId, addressType: "MAIN" });
 		previousMainId = mainId;
 		if (rng() < 0.15) {
 			const correspondence = randomPolishAddress(rng);
@@ -716,7 +733,7 @@ async function seedUsers(passwordHash: string) {
 			userAddresses.push({
 				userId,
 				addressId: correspondence.id,
-				type: "CORRESPONDENCE",
+				addressType: "CORRESPONDENCE",
 			});
 		}
 		linkPhone(userId, `${phonePrefix}${String(100000 + n).slice(0, 6)}`);
@@ -751,8 +768,8 @@ async function seedUsers(passwordHash: string) {
 			emailVerified: true,
 			personId: nextPersonId(firstName, lastName),
 			pesel: peselForIndex(i),
-			role: "LIBRARIAN",
-			isActive: true,
+			roleId: "LIBRARIAN",
+			active: true,
 		});
 		addContacts(id, "+48500", i);
 		accounts.push({
@@ -775,8 +792,8 @@ async function seedUsers(passwordHash: string) {
 			emailVerified: true,
 			personId: nextPersonId(firstName, lastName),
 			pesel: peselForIndex(COUNTS.librarians + i),
-			role: "MEMBER",
-			isActive: true,
+			roleId: "MEMBER",
+			active: true,
 		});
 		addContacts(id, "+48501", i);
 		accounts.push({
@@ -810,7 +827,7 @@ async function seedUsers(passwordHash: string) {
 		prisma.userPhone.createMany({ data: batch }),
 	);
 
-	return users.filter((u) => u.role === "MEMBER").map((u) => u.id);
+	return users.filter((u) => u.roleId === "MEMBER").map((u) => u.id);
 }
 
 async function seedDictionaries() {
@@ -837,16 +854,18 @@ async function seedCatalog() {
 				: roll < 0.8
 					? "eng"
 					: pick(rng, LANGUAGES.slice(2)).code;
+		const firstName = pick(rng, FIRST_NAMES);
 		const person: PersonRow = {
 			id: randomUUID(),
-			firstName: pick(rng, FIRST_NAMES),
+			firstName,
+			middleName: randomMiddleName(rng, firstName),
 			lastName: pick(rng, LAST_NAMES),
 		};
 		authorPersons.push(person);
 		return {
 			id: randomUUID(),
 			personId: person.id,
-			countryCode:
+			countryId:
 				rng() < 0.9 ? pick(rng, COUNTRIES_BY_LANGUAGE[writingLanguage]) : null,
 			birthYear: rng() < 0.85 ? 1780 + Math.floor(rng() * 221) : null,
 			writingLanguage,
@@ -861,26 +880,43 @@ async function seedCatalog() {
 		}),
 	);
 
+	// Tłumacze: osoby niebędące autorami, przypisywane wydaniom przekładów.
+	const translators: PersonRow[] = Array.from(
+		{ length: COUNTS.translators },
+		() => {
+			const firstName = pick(rng, FIRST_NAMES);
+			return {
+				id: randomUUID(),
+				firstName,
+				middleName: randomMiddleName(rng, firstName),
+				lastName: pick(rng, LAST_NAMES),
+			};
+		},
+	);
+	await createManyBatched("translators", translators, (batch) =>
+		prisma.person.createMany({ data: batch }),
+	);
+
 	// Część polskich wydawnictw nie ma znanego adresu.
 	const publisherAddresses: AddressRow[] = [];
 	const publisherAddressLinks: {
 		publisherId: string;
 		addressId: string;
-		type: "MAIN" | "CORRESPONDENCE";
+		addressType: "MAIN" | "CORRESPONDENCE";
 	}[] = [];
 	const publishers = [
 		...PUBLISHER_NAMES.slice(
 			0,
 			COUNTS.publishers - FOREIGN_PUBLISHERS.length,
-		).map((name) => ({
-			name,
+		).map((publisherName) => ({
+			publisherName,
 			address: rng() < 0.85 ? randomPolishAddress(rng) : null,
 		})),
-		...FOREIGN_PUBLISHERS.map(({ name, address }) => ({
-			name,
+		...FOREIGN_PUBLISHERS.map(({ publisherName, address }) => ({
+			publisherName,
 			address: { id: randomUUID(), apartmentNumber: null, ...address },
 		})),
-	].map(({ name, address }) => {
+	].map(({ publisherName, address }) => {
 		const id = randomUUID();
 		if (address) {
 			// Siedziba (MAIN); ok. 10% ma też adres korespondencyjny w Polsce.
@@ -888,7 +924,7 @@ async function seedCatalog() {
 			publisherAddressLinks.push({
 				publisherId: id,
 				addressId: address.id,
-				type: "MAIN",
+				addressType: "MAIN",
 			});
 			if (rng() < 0.1) {
 				const correspondence = randomPolishAddress(rng);
@@ -896,14 +932,14 @@ async function seedCatalog() {
 				publisherAddressLinks.push({
 					publisherId: id,
 					addressId: correspondence.id,
-					type: "CORRESPONDENCE",
+					addressType: "CORRESPONDENCE",
 				});
 			}
 		}
-		const slug = slugify(name);
+		const slug = slugify(publisherName);
 		return {
 			id,
-			name,
+			publisherName,
 			// Domena .example (RFC 2606) — nie wskazuje prawdziwych serwisów.
 			email: rng() < 0.8 ? `kontakt@${slug}.example` : null,
 			website: rng() < 0.9 ? `https://www.${slug}.example` : null,
@@ -921,61 +957,63 @@ async function seedCatalog() {
 		(batch) => prisma.publisherAddress.createMany({ data: batch }),
 	);
 
-	const coverTypes = COVER_TYPES.map(({ name, weight }) => ({
+	const covers = COVER_TYPES.map(({ coverType, weight }) => ({
 		id: randomUUID(),
-		name,
+		coverType,
 		weight,
 	}));
-	await prisma.coverType.createMany({
-		data: coverTypes.map(({ weight: _, ...coverType }) => coverType),
+	await prisma.cover.createMany({
+		data: covers.map(({ weight: _, ...cover }) => cover),
 	});
 
-	const genres = GENRE_NAMES.slice(0, COUNTS.genres).map((name) => ({
+	const genres = GENRE_NAMES.slice(0, COUNTS.genres).map((genreName) => ({
 		id: randomUUID(),
-		name,
+		genreName,
 	}));
 	await createManyBatched("genres", genres, (batch) =>
 		prisma.genre.createMany({ data: batch }),
 	);
 
-	const works: {
+	const books: {
 		id: string;
 		title: string;
 		originalTitle: string | null;
 		description: string | null;
-		originalYear: string | null;
+		originalPublishDate: string | null;
 		originalLanguageCode: LanguageCode;
+		countryOriginId: string | null;
 	}[] = [];
-	const workAuthors: {
+	const bookAuthors: {
 		id: string;
-		workId: string;
+		bookId: string;
 		authorId: string;
 		authorOrder: number;
 	}[] = [];
-	const workGenres: { workId: string; genreId: string }[] = [];
+	const bookGenres: { bookId: string; genreId: string }[] = [];
 	const authorGenreKeys = new Set<string>();
 	const editions: {
 		id: string;
-		workId: string;
+		bookId: string;
 		isbn: string;
 		pageCount: number;
 		publicationYear: number;
 		languageCode: LanguageCode;
 		coverTypeId: string;
 		publisherId: string;
+		translatorId: string | null;
 	}[] = [];
 	const copies: {
-		id: string;
+		copyId: string;
 		editionId: string;
-		inventoryNo: string;
-		status: "AVAILABLE" | "LOST" | "MAINTENANCE";
+		inventoryNumber: string;
+		statusTechnicalId: "AVAILABLE" | "LOST" | "MAINTENANCE";
 	}[] = [];
 
 	let isbnSeq = 1;
 	let inventorySeq = 1;
 
-	for (let i = 1; i <= COUNTS.works; i++) {
-		const workId = randomUUID();
+	for (let i = 1; i <= COUNTS.books; i++) {
+		const bookId = randomUUID();
 		const adj = pick(rng, TITLE_ADJECTIVES);
 		const noun = pick(rng, TITLE_NOUNS);
 		const suffix = rng() < 0.4 ? ` ${pick(rng, TITLE_SUFFIXES)}` : "";
@@ -992,20 +1030,25 @@ async function seedCatalog() {
 			originalTitle = `${pick(rng, first)} ${pick(rng, second)}`;
 		}
 
-		works.push({
-			id: workId,
+		books.push({
+			id: bookId,
 			title: `${adj} ${noun}${suffix}`,
 			originalTitle,
 			description: rng() < 0.75 ? pick(rng, DESCRIPTION_TEMPLATES)(noun) : null,
-			originalYear:
-				yearWritten === null ? null : formatOriginalYear(rng, yearWritten),
+			originalPublishDate:
+				yearWritten === null
+					? null
+					: formatOriginalPublishDate(rng, yearWritten),
 			originalLanguageCode,
+			// Kraj pochodzenia: kraj pierwszego autora (gdy znany), dla ok. 70% utworów.
+			countryOriginId:
+				rng() < 0.7 ? (chosenAuthors[0]?.countryId ?? null) : null,
 		});
 
 		chosenAuthors.forEach((author, order) => {
-			workAuthors.push({
+			bookAuthors.push({
 				id: randomUUID(),
-				workId,
+				bookId,
 				authorId: author.id,
 				authorOrder: order + 1,
 			});
@@ -1013,7 +1056,7 @@ async function seedCatalog() {
 
 		const genreCount = 1 + Math.floor(rng() * 2);
 		for (const genre of pickN(rng, genres, genreCount)) {
-			workGenres.push({ workId, genreId: genre.id });
+			bookGenres.push({ bookId, genreId: genre.id });
 			// Gatunki autora to gatunki jego utworów.
 			for (const author of chosenAuthors) {
 				authorGenreKeys.add(`${author.id}|${genre.id}`);
@@ -1021,47 +1064,56 @@ async function seedCatalog() {
 		}
 
 		const minYear = Math.max(yearWritten ?? 1950, 1950);
-		const editionCount = 1 + Math.floor(rng() * COUNTS.maxEditionsPerWork);
+		const editionCount = 1 + Math.floor(rng() * COUNTS.maxEditionsPerBook);
 		for (let e = 0; e < editionCount; e++) {
 			const editionId = randomUUID();
+			const languageCode: LanguageCode =
+				rng() < 0.8 ? "pol" : originalLanguageCode;
+			// Przekład (język wydania inny niż oryginału): zwykle znany tłumacz.
+			const translatorId =
+				languageCode !== originalLanguageCode && rng() < 0.85
+					? pick(rng, translators).id
+					: null;
 			editions.push({
 				id: editionId,
-				workId,
+				bookId,
 				isbn: nextIsbn(isbnSeq),
 				pageCount: 120 + Math.floor(rng() * 680),
 				publicationYear: minYear + Math.floor(rng() * (2026 - minYear + 1)),
-				languageCode: rng() < 0.8 ? "pol" : originalLanguageCode,
-				coverTypeId: pickWeighted(rng, coverTypes).id,
+				languageCode,
+				coverTypeId: pickWeighted(rng, covers).id,
 				publisherId: pick(rng, publishers).id,
+				translatorId,
 			});
 			isbnSeq += 1;
 
 			const copyCount = 1 + Math.floor(rng() * 4);
 			for (let c = 0; c < copyCount; c++) {
 				const roll = rng();
-				let status: "AVAILABLE" | "LOST" | "MAINTENANCE" = "AVAILABLE";
-				if (roll < 0.02) status = "LOST";
-				else if (roll < 0.04) status = "MAINTENANCE";
+				let statusTechnicalId: "AVAILABLE" | "LOST" | "MAINTENANCE" =
+					"AVAILABLE";
+				if (roll < 0.02) statusTechnicalId = "LOST";
+				else if (roll < 0.04) statusTechnicalId = "MAINTENANCE";
 
 				copies.push({
-					id: randomUUID(),
+					copyId: randomUUID(),
 					editionId,
-					inventoryNo: `INV-${String(inventorySeq).padStart(6, "0")}`,
-					status,
+					inventoryNumber: `INV-${String(inventorySeq).padStart(6, "0")}`,
+					statusTechnicalId,
 				});
 				inventorySeq += 1;
 			}
 		}
 	}
 
-	await createManyBatched("works", works, (batch) =>
-		prisma.work.createMany({ data: batch }),
+	await createManyBatched("books", books, (batch) =>
+		prisma.book.createMany({ data: batch }),
 	);
-	await createManyBatched("workAuthors", workAuthors, (batch) =>
-		prisma.workAuthor.createMany({ data: batch }),
+	await createManyBatched("bookAuthors", bookAuthors, (batch) =>
+		prisma.bookAuthor.createMany({ data: batch }),
 	);
-	await createManyBatched("workGenres", workGenres, (batch) =>
-		prisma.workGenre.createMany({ data: batch }),
+	await createManyBatched("bookGenres", bookGenres, (batch) =>
+		prisma.bookGenre.createMany({ data: batch }),
 	);
 	const authorGenres = [...authorGenreKeys].map((key) => {
 		const [authorId = "", genreId = ""] = key.split("|");
@@ -1077,15 +1129,17 @@ async function seedCatalog() {
 		prisma.copy.createMany({ data: batch }),
 	);
 
-	return { works, editions, copies };
+	return { books, editions, copies };
 }
 
 async function seedLoans(
 	memberIds: string[],
-	copies: { id: string; status: string }[],
+	copies: { copyId: string; statusTechnicalId: string }[],
 ) {
 	const rng = createRng(99);
-	const pool = copies.filter((c) => c.status === "AVAILABLE").map((c) => c.id);
+	const pool = copies
+		.filter((c) => c.statusTechnicalId === "AVAILABLE")
+		.map((c) => c.copyId);
 	for (let i = pool.length - 1; i > 0; i--) {
 		const j = Math.floor(rng() * (i + 1));
 		const a = pool[i];
@@ -1109,12 +1163,12 @@ async function seedLoans(
 	};
 
 	const loans: {
-		id: string;
+		loanId: string;
 		copyId: string;
 		userId: string;
-		loanedAt: Date;
-		dueAt: Date;
-		returnedAt: Date | null;
+		startDate: Date;
+		dueDate: Date;
+		returnDate: Date | null;
 	}[] = [];
 	const loanedCopyIds = new Set<string>();
 
@@ -1124,20 +1178,24 @@ async function seedLoans(
 			const copyId = pickReturnedCopy();
 			if (!copyId) break;
 
-			const loanedAt = daysAgo(rng, 30, 700);
-			const dueAt = addDays(loanedAt, LOAN_DAYS);
+			const startDate = daysAgo(rng, 30, 700);
+			const dueDate = addDays(startDate, LOAN_DAYS);
 			const late = rng() < 0.35;
-			const returnedAt = late
-				? addDays(dueAt, 1 + Math.floor(rng() * 21))
-				: addDays(loanedAt, 1 + Math.floor(rng() * LOAN_DAYS));
+			// Start co najmniej 30 dni temu, więc przycięty spóźniony zwrot
+			// nadal wypada po terminie.
+			const returnDate = notAfterNow(
+				late
+					? addDays(dueDate, 1 + Math.floor(rng() * 21))
+					: addDays(startDate, 1 + Math.floor(rng() * LOAN_DAYS)),
+			);
 
 			loans.push({
-				id: randomUUID(),
+				loanId: randomUUID(),
 				copyId,
 				userId,
-				loanedAt,
-				dueAt,
-				returnedAt,
+				startDate,
+				dueDate,
+				returnDate,
 			});
 		}
 
@@ -1150,23 +1208,23 @@ async function seedLoans(
 			const copyId = takeActiveCopy();
 			if (!copyId) break;
 
-			let loanedAt: Date;
-			let dueAt: Date;
+			let startDate: Date;
+			let dueDate: Date;
 			if (hasOverdue && a === 0) {
-				loanedAt = daysAgo(rng, LOAN_DAYS + 1, LOAN_DAYS + 40);
-				dueAt = addDays(loanedAt, LOAN_DAYS);
+				startDate = daysAgo(rng, LOAN_DAYS + 1, LOAN_DAYS + 40);
+				dueDate = addDays(startDate, LOAN_DAYS);
 			} else {
-				loanedAt = daysAgo(rng, 0, LOAN_DAYS - 1);
-				dueAt = addDays(loanedAt, LOAN_DAYS);
+				startDate = notAfterNow(daysAgo(rng, 0, LOAN_DAYS - 1));
+				dueDate = addDays(startDate, LOAN_DAYS);
 			}
 
 			loans.push({
-				id: randomUUID(),
+				loanId: randomUUID(),
 				copyId,
 				userId,
-				loanedAt,
-				dueAt,
-				returnedAt: null,
+				startDate,
+				dueDate,
+				returnDate: null,
 			});
 			loanedCopyIds.add(copyId);
 		}
@@ -1179,89 +1237,98 @@ async function seedLoans(
 	return { loanCount: loans.length, activeCount: loanedCopyIds.size };
 }
 
+/**
+ * Rezerwacje przechodzą przez reguły bazy (05_triggers.sql): każda powstaje
+ * jako oczekująca, anulowana jest potem zamykana, a zrealizowaną zamyka
+ * wypożyczenie wskazujące ją w loan.reservation_id (wyzwalacz nadaje status
+ * „zrealizowana” i datę zamknięcia równą dacie wypożyczenia). Operacje są
+ * wykonywane po kolei, bo unikalny indeks częściowy dopuszcza tylko jedną
+ * oczekującą rezerwację pary (czytelnik, utwór).
+ */
 async function seedReservations(
 	memberIds: string[],
-	works: { id: string }[],
-	copies: { id: string; status: string; edition: { workId: string } }[],
+	books: { id: string }[],
+	copies: {
+		copyId: string;
+		statusTechnicalId: string;
+		edition: { bookId: string };
+	}[],
+	copyIdsByBook: Map<string, string[]>,
 ) {
 	const rng = createRng(7);
-	const availableByWork = new Map<string, number>();
+	const availableByBook = new Map<string, number>();
 	for (const copy of copies) {
-		if (copy.status !== "AVAILABLE") continue;
-		const { workId } = copy.edition;
-		availableByWork.set(workId, (availableByWork.get(workId) ?? 0) + 1);
+		if (copy.statusTechnicalId !== "AVAILABLE") continue;
+		const { bookId } = copy.edition;
+		availableByBook.set(bookId, (availableByBook.get(bookId) ?? 0) + 1);
 	}
 
-	// Works with no AVAILABLE copies after loans are ideal for PENDING reservations.
-	const fullyLoanedWorkIds = works
-		.map((w) => w.id)
-		.filter((id) => (availableByWork.get(id) ?? 0) === 0);
+	// Books with no AVAILABLE copies after loans are ideal for PENDING reservations.
+	const fullyLoanedBookIds = books
+		.map((b) => b.id)
+		.filter((id) => (availableByBook.get(id) ?? 0) === 0);
 
 	const pool =
-		fullyLoanedWorkIds.length >= 10
-			? fullyLoanedWorkIds
-			: works.map((w) => w.id);
+		fullyLoanedBookIds.length >= 10
+			? fullyLoanedBookIds
+			: books.map((b) => b.id);
 
-	const reservations: {
-		id: string;
-		workId: string;
-		userId: string;
-		status: "PENDING" | "FULFILLED" | "CANCELLED";
-		createdAt: Date;
-		closedAt: Date | null;
-	}[] = [];
 	const pendingPairs = new Set<string>();
+	const counts = { PENDING: 0, FULFILLED: 0, CANCELLED: 0 };
 
 	for (let i = 0; i < COUNTS.reservations; i++) {
 		const userId = pick(rng, memberIds);
-		const workId = pick(rng, pool);
+		const bookId = pick(rng, pool);
+		const key = `${userId}:${bookId}`;
 		const roll = rng();
-		let status: "PENDING" | "FULFILLED" | "CANCELLED";
-		if (roll < 0.45) status = "PENDING";
-		else if (roll < 0.75) status = "FULFILLED";
-		else status = "CANCELLED";
+		let statusId: "PENDING" | "FULFILLED" | "CANCELLED";
+		if (roll < 0.45) statusId = "PENDING";
+		else if (roll < 0.75) statusId = "FULFILLED";
+		else statusId = "CANCELLED";
 
-		if (status === "PENDING") {
-			const key = `${userId}:${workId}`;
-			if (pendingPairs.has(key)) {
-				status = "CANCELLED";
-			} else {
-				pendingPairs.add(key);
-			}
-		}
+		// Para z oczekującą rezerwacją nie może dostać drugiej.
+		if (pendingPairs.has(key)) continue;
+		if (statusId === "PENDING") pendingPairs.add(key);
 
 		const createdAt = daysAgo(rng, 1, 120);
-		// Zamknięta rezerwacja: do 14 dni po złożeniu, nie później niż dziś.
-		let closedAt: Date | null = null;
-		if (status !== "PENDING") {
-			const closed = new Date(createdAt);
-			closed.setDate(closed.getDate() + Math.floor(rng() * 15));
-			closedAt = closed > new Date() ? new Date() : closed;
-		}
+		// Zamknięta rezerwacja: do 14 dni po złożeniu, nie później niż teraz.
+		const closedAt = notAfterNow(addDays(createdAt, Math.floor(rng() * 15)));
 
-		reservations.push({
-			id: randomUUID(),
-			workId,
-			userId,
-			status,
-			createdAt,
-			closedAt,
+		const reservation = await prisma.reservation.create({
+			data: { bookId, userId, statusId: "PENDING", createdAt },
+			select: { reservationId: true },
 		});
+		counts[statusId] += 1;
+
+		if (statusId === "CANCELLED") {
+			await prisma.reservation.update({
+				where: { reservationId: reservation.reservationId },
+				data: { statusId: "CANCELLED", closedAt },
+			});
+		} else if (statusId === "FULFILLED") {
+			// Zakończone wypożyczenie egzemplarza zarezerwowanego utworu.
+			const copyId = pick(rng, copyIdsByBook.get(bookId) ?? []);
+			const returned = addDays(closedAt, 1 + Math.floor(rng() * LOAN_DAYS));
+			await prisma.loan.create({
+				data: {
+					copyId,
+					userId,
+					reservationId: reservation.reservationId,
+					startDate: closedAt,
+					dueDate: addDays(closedAt, LOAN_DAYS),
+					returnDate: notAfterNow(returned),
+				},
+			});
+		}
 	}
 
-	await createManyBatched("reservations", reservations, (batch) =>
-		prisma.reservation.createMany({ data: batch }),
-	);
-
-	return reservations.length;
+	return counts;
 }
 
 async function main() {
 	console.log("Seeding library database…");
+	await assertStructure();
 	await wipe();
-
-	// Dane ładowane są już pod ograniczeniami (indeks, CHECK, trigger).
-	await applyConstraints(DATABASE_URL);
 
 	console.log("Hashing password…");
 	const passwordHash = await hashPassword(PASSWORD);
@@ -1273,22 +1340,38 @@ async function main() {
 	const memberIds = await seedUsers(passwordHash);
 
 	console.log("Seeding catalog…");
-	const { works, editions, copies } = await seedCatalog();
+	const { books, editions, copies } = await seedCatalog();
 
 	console.log("Seeding loans…");
 	const { loanCount, activeCount } = await seedLoans(memberIds, copies);
 
-	// Copies on loan keep status AVAILABLE, so drop them for reservation eligibility.
+	// Copies on loan keep statusTechnicalId AVAILABLE, so drop them for reservation eligibility.
 	const copiesAfterLoans = await prisma.copy.findMany({
-		where: { loans: { none: { returnedAt: null } } },
-		select: { id: true, status: true, edition: { select: { workId: true } } },
+		where: { loans: { none: { returnDate: null } } },
+		select: {
+			copyId: true,
+			statusTechnicalId: true,
+			edition: { select: { bookId: true } },
+		},
 	});
 
+	const bookIdByEdition = new Map(editions.map((e) => [e.id, e.bookId]));
+	const copyIdsByBook = new Map<string, string[]>();
+	for (const copy of copies) {
+		const bookId = bookIdByEdition.get(copy.editionId);
+		if (!bookId) continue;
+		copyIdsByBook.set(bookId, [
+			...(copyIdsByBook.get(bookId) ?? []),
+			copy.copyId,
+		]);
+	}
+
 	console.log("Seeding reservations…");
-	const reservationCount = await seedReservations(
+	const reservationCounts = await seedReservations(
 		memberIds,
-		works,
+		books,
 		copiesAfterLoans,
+		copyIdsByBook,
 	);
 
 	console.log("\nSeed complete:");
@@ -1304,11 +1387,15 @@ async function main() {
 	console.log(
 		`  Countries:   ${COUNTRIES.length}, languages: ${LANGUAGES.length}`,
 	);
-	console.log(`  Works:       ${works.length}`);
+	console.log(`  Books:       ${books.length}`);
 	console.log(`  Editions:    ${editions.length}`);
 	console.log(`  Copies:      ${copies.length}`);
 	console.log(`  Loans:       ${loanCount} (${activeCount} active)`);
-	console.log(`  Reservations: ${reservationCount}`);
+	console.log(
+		`  Reservations: ${reservationCounts.PENDING} pending, ` +
+			`${reservationCounts.FULFILLED} fulfilled (with loan), ` +
+			`${reservationCounts.CANCELLED} cancelled`,
+	);
 }
 
 main()

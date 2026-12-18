@@ -11,28 +11,31 @@ type AuthorOption = {
 	id: string;
 	person: { firstName: string; lastName: string };
 };
-type NamedOption = { id: string; name: string };
-type DictionaryOption = { code: string; name: string };
+type GenreOption = { id: string; genreName: string };
+type CoverOption = { id: string; coverType: string };
+type LanguageOption = { code: string; languageName: string };
+type CountryOption = { id: string; fullCountryName: string };
 
-type WorkListItem = {
+type BookListItem = {
 	id: string;
 	title: string;
 	originalTitle: string | null;
-	originalYear: string | null;
-	originalLanguage: DictionaryOption;
+	originalPublishDate: string | null;
+	originalLanguage: LanguageOption;
 	authors: AuthorOption[];
 	editionsCount: number;
 	copiesCount: number;
 };
 
 type CatalogAdminProps = {
-	works: WorkListItem[];
-	genres: NamedOption[];
-	languages: DictionaryOption[];
-	coverTypes: NamedOption[];
-	selectedWorkId?: string;
+	books: BookListItem[];
+	genres: GenreOption[];
+	languages: LanguageOption[];
+	countries: CountryOption[];
+	covers: CoverOption[];
+	selectedBookId?: string;
 	selectedEditionId?: string;
-	/** Rendered directly under the works table (e.g. pagination). */
+	/** Rendered directly under the books table (e.g. pagination). */
 	tableFooter?: ReactNode;
 };
 
@@ -41,86 +44,91 @@ const inputClassName =
 const labelClassName =
 	"mb-1 block font-medium text-stone-500 text-xs uppercase tracking-wide";
 
-type WorkFormState = {
+type BookFormState = {
 	title: string;
 	originalTitle: string;
 	description: string;
-	originalYear: string;
+	originalPublishDate: string;
 	originalLanguageCode: string;
+	/** Kod kraju pochodzenia; pusty = nieznany. */
+	countryOriginId: string;
 	authorsText: string;
 	genreIds: string[];
 };
 
-const emptyForm = (): WorkFormState => ({
+const emptyForm = (): BookFormState => ({
 	title: "",
 	originalTitle: "",
 	description: "",
-	originalYear: "",
+	originalPublishDate: "",
 	originalLanguageCode: "pol",
+	countryOriginId: "",
 	authorsText: "",
 	genreIds: [],
 });
 
 export function CatalogAdmin({
-	works,
+	books,
 	genres,
 	languages,
-	coverTypes,
-	selectedWorkId,
+	countries,
+	covers,
+	selectedBookId,
 	selectedEditionId,
 	tableFooter,
 }: CatalogAdminProps) {
 	const router = useRouter();
 	const [mode, setMode] = useState<"create" | "edit">(
-		selectedWorkId ? "edit" : "create",
+		selectedBookId ? "edit" : "create",
 	);
 	const [selectedId, setSelectedId] = useState<string | undefined>(
-		selectedWorkId,
+		selectedBookId,
 	);
-	const [form, setForm] = useState<WorkFormState>(() => emptyForm());
+	const [form, setForm] = useState<BookFormState>(() => emptyForm());
 	const [error, setError] = useState<string | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
 	const formSectionRef = useRef<HTMLElement>(null);
 
-	const workQuery = api.librarian.getWork.useQuery(
+	const bookQuery = api.librarian.getBook.useQuery(
 		{ id: selectedId ?? "" },
 		{ enabled: Boolean(selectedId) },
 	);
 
 	useEffect(() => {
-		if (!workQuery.data || mode !== "edit") return;
-		const work = workQuery.data;
+		if (!bookQuery.data || mode !== "edit") return;
+		const book = bookQuery.data;
 		setForm({
-			title: work.title,
-			originalTitle: work.originalTitle ?? "",
-			description: work.description ?? "",
-			originalYear: work.originalYear ?? "",
-			originalLanguageCode: work.originalLanguage.code,
-			authorsText: work.authors
+			title: book.title,
+			originalTitle: book.originalTitle ?? "",
+			description: book.description ?? "",
+			originalPublishDate: book.originalPublishDate ?? "",
+			originalLanguageCode: book.originalLanguage.code,
+			countryOriginId: book.countryOrigin?.id ?? "",
+			authorsText: book.authors
 				.map((a) => `${a.person.lastName} ${a.person.firstName}`)
 				.join(", "),
-			genreIds: work.genres.map((c) => c.id),
+			genreIds: book.genres.map((g) => g.id),
 		});
-	}, [workQuery.data, mode]);
+	}, [bookQuery.data, mode]);
 
 	const refresh = () => {
 		router.refresh();
-		void workQuery.refetch();
+		void bookQuery.refetch();
 	};
 
-	const createWork = api.librarian.createWork.useMutation({
-		onSuccess: (work) => {
+	const createBook = api.librarian.createBook.useMutation({
+		onSuccess: (book) => {
 			setError(null);
 			setMessage("Dodano pozycję. Dodaj teraz jej wydanie.");
 			setMode("edit");
-			setSelectedId(work.id);
-			router.replace(`/librarian?tab=catalog&workId=${work.id}`);
+			setSelectedId(book.id);
+			router.replace(`/librarian?tab=catalog&bookId=${book.id}`);
 			refresh();
 		},
 		onError: (err) => setError(err.message),
 	});
 
-	const updateWork = api.librarian.updateWork.useMutation({
+	const updateBook = api.librarian.updateBook.useMutation({
 		onSuccess: () => {
 			setError(null);
 			setMessage("Zapisano zmiany pozycji.");
@@ -129,7 +137,7 @@ export function CatalogAdmin({
 		onError: (err) => setError(err.message),
 	});
 
-	const deleteWork = api.librarian.deleteWork.useMutation({
+	const deleteBook = api.librarian.deleteBook.useMutation({
 		onSuccess: () => {
 			setError(null);
 			setMessage("Usunięto pozycję.");
@@ -156,8 +164,9 @@ export function CatalogAdmin({
 			title: form.title.trim(),
 			originalTitle: form.originalTitle.trim() || null,
 			description: form.description.trim() || null,
-			originalYear: form.originalYear.trim() || null,
+			originalPublishDate: form.originalPublishDate.trim() || null,
 			originalLanguageCode: form.originalLanguageCode,
+			countryOriginId: form.countryOriginId || null,
 			authors: form.authorsText.trim(),
 			genreIds: form.genreIds,
 		};
@@ -181,48 +190,48 @@ export function CatalogAdmin({
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-stone-200">
-						{works.map((work) => (
+						{books.map((book) => (
 							<tr
-								className={selectedId === work.id ? "bg-teal-50/50" : undefined}
-								key={work.id}
+								className={selectedId === book.id ? "bg-teal-50/50" : undefined}
+								key={book.id}
 							>
 								<td className="px-3 py-2">
-									<p className="font-medium text-stone-900">{work.title}</p>
-									{work.originalTitle ? (
+									<p className="font-medium text-stone-900">{book.title}</p>
+									{book.originalTitle ? (
 										<p className="text-stone-500 text-xs italic">
-											{work.originalTitle}
+											{book.originalTitle}
 										</p>
 									) : null}
 									<p className="text-stone-500 text-xs">
-										{work.authors.length > 0
-											? work.authors
+										{book.authors.length > 0
+											? book.authors
 													.map(
 														(a) => `${a.person.lastName} ${a.person.firstName}`,
 													)
 													.join(", ")
 											: "Autor nieznany"}
-										{work.originalYear !== null
-											? ` · ${work.originalYear}`
+										{book.originalPublishDate !== null
+											? ` · ${book.originalPublishDate}`
 											: ""}
 									</p>
 								</td>
 								<td className="px-3 py-2 text-stone-700">
-									{work.originalLanguage.name}
+									{book.originalLanguage.languageName}
 								</td>
 								<td className="px-3 py-2 text-stone-700">
-									{work.editionsCount}
+									{book.editionsCount}
 								</td>
-								<td className="px-3 py-2 text-stone-700">{work.copiesCount}</td>
+								<td className="px-3 py-2 text-stone-700">{book.copiesCount}</td>
 								<td className="px-3 py-2">
 									<button
 										className="text-teal-800 text-xs hover:underline"
 										onClick={() => {
 											setMode("edit");
-											setSelectedId(work.id);
+											setSelectedId(book.id);
 											setMessage(null);
 											setError(null);
 											router.replace(
-												`/librarian?tab=catalog&workId=${work.id}`,
+												`/librarian?tab=catalog&bookId=${book.id}`,
 											);
 											// The form sits below a long table.
 											formSectionRef.current?.scrollIntoView({
@@ -239,7 +248,7 @@ export function CatalogAdmin({
 						))}
 					</tbody>
 				</table>
-				{works.length === 0 ? (
+				{books.length === 0 ? (
 					<p className="px-4 py-3 text-sm text-stone-500">Brak pozycji.</p>
 				) : null}
 			</div>
@@ -288,9 +297,9 @@ export function CatalogAdmin({
 							const data = parseForm();
 							setMessage(null);
 							if (mode === "create") {
-								createWork.mutate(data);
+								createBook.mutate(data);
 							} else if (selectedId) {
-								updateWork.mutate({ id: selectedId, ...data });
+								updateBook.mutate({ id: selectedId, ...data });
 							}
 						} catch (err) {
 							setError(err instanceof Error ? err.message : "Błąd formularza");
@@ -325,11 +334,11 @@ export function CatalogAdmin({
 							className={inputClassName}
 							maxLength={30}
 							onChange={(e) =>
-								setForm((f) => ({ ...f, originalYear: e.target.value }))
+								setForm((f) => ({ ...f, originalPublishDate: e.target.value }))
 							}
 							placeholder="np. 1834 lub ok. 1850"
 							type="text"
-							value={form.originalYear}
+							value={form.originalPublishDate}
 						/>
 					</label>
 					<label className="block">
@@ -347,7 +356,24 @@ export function CatalogAdmin({
 						>
 							{languages.map((language) => (
 								<option key={language.code} value={language.code}>
-									{language.name}
+									{language.languageName}
+								</option>
+							))}
+						</select>
+					</label>
+					<label className="block">
+						<span className={labelClassName}>Kraj pochodzenia</span>
+						<select
+							className={inputClassName}
+							onChange={(e) =>
+								setForm((f) => ({ ...f, countryOriginId: e.target.value }))
+							}
+							value={form.countryOriginId}
+						>
+							<option value="">nieznany</option>
+							{countries.map((country) => (
+								<option key={country.id} value={country.id}>
+									{country.fullCountryName}
 								</option>
 							))}
 						</select>
@@ -401,7 +427,7 @@ export function CatalogAdmin({
 										}
 										type="checkbox"
 									/>
-									{genre.name}
+									{genre.genreName}
 								</label>
 							))}
 						</div>
@@ -410,7 +436,7 @@ export function CatalogAdmin({
 					<div className="sm:col-span-2">
 						<button
 							className="rounded-md bg-stone-900 px-4 py-2 font-medium text-sm text-white transition hover:bg-teal-800 disabled:opacity-50"
-							disabled={createWork.isPending || updateWork.isPending}
+							disabled={createBook.isPending || updateBook.isPending}
 							type="submit"
 						>
 							{mode === "create" ? "Dodaj pozycję" : "Zapisz zmiany"}
@@ -425,14 +451,14 @@ export function CatalogAdmin({
 								</Link>
 								<button
 									className="ml-3 rounded-md border border-stone-300 bg-white px-3 py-2 text-red-800 text-sm transition hover:border-red-700 disabled:opacity-50"
-									disabled={deleteWork.isPending}
+									disabled={deleteBook.isPending}
 									onClick={() => {
 										if (
 											window.confirm(
 												`Usunąć pozycję „${form.title}”? Tej operacji nie można cofnąć.`,
 											)
 										) {
-											deleteWork.mutate({ workId: selectedId });
+											deleteBook.mutate({ bookId: selectedId });
 										}
 									}}
 									type="button"
@@ -446,19 +472,19 @@ export function CatalogAdmin({
 			</section>
 
 			{mode === "edit" && selectedId ? (
-				workQuery.data ? (
+				bookQuery.data ? (
 					<EditionAdmin
-						coverTypes={coverTypes}
-						editions={workQuery.data.editions}
+						bookId={selectedId}
+						covers={covers}
+						editions={bookQuery.data.editions}
 						key={selectedId}
 						languages={languages}
 						onChanged={refresh}
 						selectedEditionId={
-							selectedId === selectedWorkId ? selectedEditionId : undefined
+							selectedId === selectedBookId ? selectedEditionId : undefined
 						}
-						workId={selectedId}
 					/>
-				) : workQuery.isLoading ? (
+				) : bookQuery.isLoading ? (
 					<p className="text-sm text-stone-500">Ładowanie…</p>
 				) : null
 			) : null}

@@ -22,28 +22,28 @@ const profileSelect = {
 	phones: userPhonesSelect,
 	pesel: true,
 	addresses: ownerAddressesSelect,
-	role: true,
-	isActive: true,
+	roleId: true,
+	active: true,
 	createdAt: true,
 } as const;
 
 /** Wypożyczenie z widoku v_member_loans w kształcie oczekiwanym przez /account. */
 function mapLoan(loan: {
 	loanId: string;
-	loanedAt: Date;
-	dueAt: Date;
-	returnedAt: Date | null;
-	inventoryNo: string;
-	workId: string;
+	startDate: Date;
+	dueDate: Date;
+	returnDate: Date | null;
+	inventoryNumber: string;
+	bookId: string;
 	title: string;
 }) {
 	return {
-		id: loan.loanId,
-		loanedAt: loan.loanedAt,
-		dueAt: loan.dueAt,
-		returnedAt: loan.returnedAt,
-		inventoryNo: loan.inventoryNo,
-		work: { id: loan.workId, title: loan.title },
+		loanId: loan.loanId,
+		startDate: loan.startDate,
+		dueDate: loan.dueDate,
+		returnDate: loan.returnDate,
+		inventoryNumber: loan.inventoryNumber,
+		book: { id: loan.bookId, title: loan.title },
 	};
 }
 
@@ -62,16 +62,16 @@ export const userRouter = createTRPCRouter({
 
 		// Widoki czytelnika zawężone do użytkownika wskazanego przez sesję.
 		const [loans, loanHistory, reservations] = await Promise.all([
-			ctx.db.vMemberLoan.findMany({
+			ctx.db.vMemberLoans.findMany({
 				where: { userId, isActive: true },
-				orderBy: [{ dueAt: "asc" }, { loanId: "asc" }],
+				orderBy: [{ dueDate: "asc" }, { loanId: "asc" }],
 			}),
-			ctx.db.vMemberLoan.findMany({
+			ctx.db.vMemberLoans.findMany({
 				where: { userId, isActive: false },
-				orderBy: [{ returnedAt: "desc" }, { loanId: "asc" }],
+				orderBy: [{ returnDate: "desc" }, { loanId: "asc" }],
 				take: 50,
 			}),
-			ctx.db.vMemberReservation.findMany({
+			ctx.db.vMemberReservations.findMany({
 				where: { userId, isPending: true },
 				orderBy: [{ createdAt: "asc" }, { reservationId: "asc" }],
 			}),
@@ -81,14 +81,14 @@ export const userRouter = createTRPCRouter({
 			user: { ...user, phones: phoneNumbers(user.phones) },
 			loans: loans.map((loan) => ({
 				...mapLoan(loan),
-				overdue: loan.isOverdue,
+				isOverdue: loan.isOverdue,
 			})),
 			loanHistory: loanHistory.map(mapLoan),
 			reservations: reservations.map((r) => ({
-				id: r.reservationId,
+				reservationId: r.reservationId,
 				createdAt: r.createdAt,
 				queuePosition: r.queuePosition,
-				work: { id: r.workId, title: r.title },
+				book: { id: r.bookId, title: r.title },
 			})),
 		};
 	}),
@@ -97,6 +97,14 @@ export const userRouter = createTRPCRouter({
 		.input(
 			z.object({
 				firstName: requiredNamePart,
+				/** Drugie imię (person.middle_name); pusty tekst = brak. */
+				middleName: z
+					.string()
+					.trim()
+					.max(100)
+					.nullable()
+					.default(null)
+					.transform((value) => (value ? value : null)),
 				lastName: requiredNamePart,
 				phones: phoneListSchema,
 				addresses: userAddressListSchema,
@@ -106,7 +114,7 @@ export const userRouter = createTRPCRouter({
 			// Czytelnicy mają adresy w Polsce.
 			const addresses = input.addresses.map((address) => ({
 				...address,
-				countryCode: "PL",
+				countryId: "PL",
 			}));
 			for (const address of addresses) assertAddress(address);
 			const userId = ctx.session.user.id;
@@ -115,7 +123,11 @@ export const userRouter = createTRPCRouter({
 					where: { id: userId },
 					data: {
 						person: {
-							update: { firstName: input.firstName, lastName: input.lastName },
+							update: {
+								firstName: input.firstName,
+								middleName: input.middleName,
+								lastName: input.lastName,
+							},
 						},
 						name: derivedDisplayName(input.firstName, input.lastName),
 					},

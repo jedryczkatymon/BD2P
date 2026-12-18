@@ -10,7 +10,7 @@ export type CatalogFilterValues = {
 	publisherId?: string;
 	genreId?: string;
 	languageCode?: string;
-	authorCountryCode?: string;
+	authorCountryId?: string;
 	availableOnly?: boolean;
 	pageSize: PageSize;
 };
@@ -34,8 +34,8 @@ export function buildCatalogHref(
 	if (filters.publisherId) params.set("publisherId", filters.publisherId);
 	if (filters.genreId) params.set("genreId", filters.genreId);
 	if (filters.languageCode) params.set("languageCode", filters.languageCode);
-	if (filters.authorCountryCode) {
-		params.set("authorCountryCode", filters.authorCountryCode);
+	if (filters.authorCountryId) {
+		params.set("authorCountryId", filters.authorCountryId);
 	}
 	if (filters.availableOnly) params.set("available", "1");
 	return `/?${params.toString()}`;

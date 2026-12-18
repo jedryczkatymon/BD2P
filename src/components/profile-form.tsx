@@ -15,17 +15,16 @@ import {
 	phoneListFormValue,
 	toPhoneListInput,
 } from "~/components/phone-list-fields";
-import type { AddressType } from "~/lib/address";
 import { api } from "~/trpc/react";
 
 type ProfileFormProps = {
 	user: {
 		email: string;
-		person: { firstName: string; lastName: string };
+		person: { firstName: string; middleName: string | null; lastName: string };
 		phones: { number: string }[];
 		pesel: string;
 		addresses: {
-			type: AddressType;
+			addressType: string;
 			address: {
 				street: string;
 				buildingNumber: string;
@@ -34,14 +33,14 @@ type ProfileFormProps = {
 				city: string;
 			};
 		}[];
-		role: string;
+		roleId: string;
 	};
 };
 
-function roleLabel(role: string) {
-	if (role === "LIBRARIAN") return "Bibliotekarz";
-	if (role === "MEMBER") return "Czytelnik";
-	return role;
+function roleLabel(roleId: string) {
+	if (roleId === "LIBRARIAN") return "Bibliotekarz";
+	if (roleId === "MEMBER") return "Czytelnik";
+	return roleId;
 }
 
 const fieldClassName = "flex flex-col gap-1";
@@ -54,6 +53,7 @@ const readonlyValueClassName =
 export function ProfileForm({ user }: ProfileFormProps) {
 	const router = useRouter();
 	const [firstName, setFirstName] = useState(user.person.firstName);
+	const [middleName, setMiddleName] = useState(user.person.middleName ?? "");
 	const [lastName, setLastName] = useState(user.person.lastName);
 	const [phones, setPhones] = useState<PhoneListItem[]>(() =>
 		phoneListFormValue(user.phones),
@@ -78,6 +78,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
 		setSuccess(false);
 		updateProfile.mutate({
 			firstName,
+			middleName: middleName.trim() || null,
 			lastName,
 			phones: toPhoneListInput(phones),
 			addresses: toAddressListInput(addresses),
@@ -98,6 +99,21 @@ export function ProfileForm({ user }: ProfileFormProps) {
 						required
 						type="text"
 						value={firstName}
+					/>
+				</div>
+
+				<div className={fieldClassName}>
+					<label className={labelClassName} htmlFor="profile-middleName">
+						Drugie imię
+					</label>
+					<input
+						className={inputClassName}
+						id="profile-middleName"
+						maxLength={100}
+						onChange={(e) => setMiddleName(e.target.value)}
+						placeholder="opcjonalnie"
+						type="text"
+						value={middleName}
 					/>
 				</div>
 
@@ -127,7 +143,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
 
 				<div className={fieldClassName}>
 					<p className={labelClassName}>Rola</p>
-					<p className={readonlyValueClassName}>{roleLabel(user.role)}</p>
+					<p className={readonlyValueClassName}>{roleLabel(user.roleId)}</p>
 				</div>
 			</div>
 

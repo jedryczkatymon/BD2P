@@ -47,17 +47,17 @@ export default async function AccountPage() {
 					) : (
 						<ul className="mt-3 divide-y divide-stone-200 border border-stone-200 bg-white">
 							{loans.map((loan) => (
-								<li className="px-4 py-3" key={loan.id}>
+								<li className="px-4 py-3" key={loan.loanId}>
 									<Link
 										className="font-medium text-stone-900 hover:text-teal-800"
-										href={`/books/${loan.work.id}`}
+										href={`/books/${loan.book.id}`}
 									>
-										{loan.work.title}
+										{loan.book.title}
 									</Link>
 									<p className="mt-1 text-sm text-stone-600">
-										Egz. {loan.inventoryNo} · wypożyczono{" "}
-										{formatDate(loan.loanedAt)} · termin{" "}
-										{formatDate(loan.dueAt)}
+										Egz. {loan.inventoryNumber} · wypożyczono{" "}
+										{formatDate(loan.startDate)} · termin{" "}
+										{formatDate(loan.dueDate)}
 									</p>
 								</li>
 							))}
@@ -76,18 +76,18 @@ export default async function AccountPage() {
 					) : (
 						<ul className="mt-3 divide-y divide-stone-200 border border-stone-200 bg-white">
 							{loanHistory.map((loan) => (
-								<li className="px-4 py-3" key={loan.id}>
+								<li className="px-4 py-3" key={loan.loanId}>
 									<Link
 										className="font-medium text-stone-900 hover:text-teal-800"
-										href={`/books/${loan.work.id}`}
+										href={`/books/${loan.book.id}`}
 									>
-										{loan.work.title}
+										{loan.book.title}
 									</Link>
 									<p className="mt-1 text-sm text-stone-600">
-										Egz. {loan.inventoryNo} · wypożyczono{" "}
-										{formatDate(loan.loanedAt)}
-										{loan.returnedAt
-											? ` · zwrócono ${formatDate(loan.returnedAt)}`
+										Egz. {loan.inventoryNumber} · wypożyczono{" "}
+										{formatDate(loan.startDate)}
+										{loan.returnDate
+											? ` · zwrócono ${formatDate(loan.returnDate)}`
 											: null}
 									</p>
 								</li>
@@ -107,12 +107,12 @@ export default async function AccountPage() {
 					) : (
 						<ul className="mt-3 divide-y divide-stone-200 border border-stone-200 bg-white">
 							{reservations.map((reservation) => (
-								<li className="px-4 py-3" key={reservation.id}>
+								<li className="px-4 py-3" key={reservation.reservationId}>
 									<Link
 										className="font-medium text-stone-900 hover:text-teal-800"
-										href={`/books/${reservation.work.id}`}
+										href={`/books/${reservation.book.id}`}
 									>
-										{reservation.work.title}
+										{reservation.book.title}
 									</Link>
 									<p className="mt-1 text-sm text-stone-600">
 										Złożono {formatDate(reservation.createdAt)}

@@ -10,16 +10,16 @@ export type AddressFormValue = {
 	apartmentNumber: string;
 	postalCode: string;
 	city: string;
-	countryCode: string;
+	countryId: string;
 };
 
-export const emptyAddress = (countryCode = "PL"): AddressFormValue => ({
+export const emptyAddress = (countryId = "PL"): AddressFormValue => ({
 	street: "",
 	buildingNumber: "",
 	apartmentNumber: "",
 	postalCode: "",
 	city: "",
-	countryCode,
+	countryId,
 });
 
 /** Form state from a stored address (NULL apartment number -> ""). */
@@ -29,7 +29,7 @@ export function addressFormValue(address: {
 	apartmentNumber: string | null;
 	postalCode: string;
 	city: string;
-	countryCode?: string;
+	countryId?: string;
 }): AddressFormValue {
 	return {
 		street: address.street,
@@ -37,7 +37,7 @@ export function addressFormValue(address: {
 		apartmentNumber: address.apartmentNumber ?? "",
 		postalCode: address.postalCode,
 		city: address.city,
-		countryCode: address.countryCode ?? "PL",
+		countryId: address.countryId ?? "PL",
 	};
 }
 
@@ -63,7 +63,7 @@ export function toAddressInput(value: AddressFormValue) {
 	};
 }
 
-type CountryOption = { code: string; name: string };
+type CountryOption = { id: string; fullCountryName: string };
 
 type AddressFieldsProps = {
 	/** Prefix for input ids, unique per form. */
@@ -97,7 +97,7 @@ export function AddressFields({
 	className,
 	legend = "Adres",
 }: AddressFieldsProps) {
-	const isPl = value.countryCode === "PL";
+	const isPl = value.countryId === "PL";
 	// An optional address is all or nothing (apart from the apartment number).
 	const partsRequired = required || !isAddressBlank(value);
 	const optionalPlaceholder = partsRequired ? undefined : "opcjonalnie";
@@ -220,14 +220,14 @@ export function AddressFields({
 							className={inputClassName}
 							id={`${idPrefix}-country`}
 							onChange={(e) =>
-								onChange({ ...value, countryCode: e.target.value })
+								onChange({ ...value, countryId: e.target.value })
 							}
 							required={partsRequired}
-							value={value.countryCode}
+							value={value.countryId}
 						>
 							{countries.map((country) => (
-								<option key={country.code} value={country.code}>
-									{country.name}
+								<option key={country.id} value={country.id}>
+									{country.fullCountryName}
 								</option>
 							))}
 						</select>

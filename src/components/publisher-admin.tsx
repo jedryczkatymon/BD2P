@@ -10,20 +10,19 @@ import {
 	toAddressListInputWithCountry,
 } from "~/components/address-list-fields";
 import {
-	type AddressType,
 	addressTypeLabel,
 	formatAddressLines,
 	mainAddress,
 } from "~/lib/address";
 import { api } from "~/trpc/react";
 
-type CountryOption = { code: string; name: string };
+type CountryOption = { id: string; fullCountryName: string };
 
 type PublisherRow = {
 	id: string;
-	name: string;
+	publisherName: string;
 	addresses: {
-		type: AddressType;
+		addressType: string;
 		address: {
 			street: string;
 			buildingNumber: string;
@@ -46,14 +45,14 @@ type PublisherAdminProps = {
 };
 
 type PublisherFormState = {
-	name: string;
+	publisherName: string;
 	addresses: AddressListItem[];
 	email: string;
 	website: string;
 };
 
 const emptyForm = (): PublisherFormState => ({
-	name: "",
+	publisherName: "",
 	addresses: [],
 	email: "",
 	website: "",
@@ -149,7 +148,9 @@ export function PublisherAdmin({
 								}
 								key={publisher.id}
 							>
-								<td className="px-3 py-2 text-stone-900">{publisher.name}</td>
+								<td className="px-3 py-2 text-stone-900">
+									{publisher.publisherName}
+								</td>
 								<td className="px-3 py-2 text-stone-700">
 									<PublisherSeat publisher={publisher} />
 								</td>
@@ -178,7 +179,7 @@ export function PublisherAdmin({
 											onClick={() => {
 												setEditingId(publisher.id);
 												setForm({
-													name: publisher.name,
+													publisherName: publisher.publisherName,
 													addresses: addressListFormValue(publisher.addresses),
 													email: publisher.email ?? "",
 													website: publisher.website ?? "",
@@ -204,7 +205,7 @@ export function PublisherAdmin({
 											onClick={() => {
 												if (
 													window.confirm(
-														`Usunąć wydawnictwo „${publisher.name}”?`,
+														`Usunąć wydawnictwo „${publisher.publisherName}”?`,
 													)
 												) {
 													remove.mutate({ id: publisher.id });
@@ -233,7 +234,7 @@ export function PublisherAdmin({
 					event.preventDefault();
 					setMessage(null);
 					const data = {
-						name: form.name.trim(),
+						publisherName: form.publisherName.trim(),
 						addresses: toAddressListInputWithCountry(form.addresses),
 						email: form.email.trim() || null,
 						website: form.website.trim() || null,
@@ -250,9 +251,11 @@ export function PublisherAdmin({
 					<span className={labelClassName}>Nazwa</span>
 					<input
 						className={inputClassName}
-						onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+						onChange={(e) =>
+							setForm((f) => ({ ...f, publisherName: e.target.value }))
+						}
 						required
-						value={form.name}
+						value={form.publisherName}
 					/>
 				</label>
 				<AddressListFields
@@ -321,7 +324,7 @@ function PublisherSeat({ publisher }: { publisher: PublisherRow }) {
 	const title = publisher.addresses
 		.map(
 			(entry) =>
-				`${addressTypeLabel(entry.type, "publisher")}: ${formatAddressLines(entry.address, entry.address.country.name).join(", ")}`,
+				`${addressTypeLabel(entry.addressType, "publisher")}: ${formatAddressLines(entry.address, entry.address.country.fullCountryName).join(", ")}`,
 		)
 		.join("\n");
 	return (
@@ -329,7 +332,9 @@ function PublisherSeat({ publisher }: { publisher: PublisherRow }) {
 			{formatAddressLines(main.address).map((line) => (
 				<p key={line}>{line}</p>
 			))}
-			<p className="text-stone-500 text-xs">{main.address.country.name}</p>
+			<p className="text-stone-500 text-xs">
+				{main.address.country.fullCountryName}
+			</p>
 			{otherCount > 0 ? (
 				<p className="text-stone-400 text-xs">
 					+{otherCount} {otherCount === 1 ? "adres" : "adresy"}

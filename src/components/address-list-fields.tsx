@@ -5,6 +5,7 @@ import {
 	type AddressType,
 	addressTypeLabel,
 	MAX_ADDRESSES,
+	toAddressType,
 } from "~/lib/address";
 import {
 	AddressFields,
@@ -17,46 +18,49 @@ import {
 export type AddressListItem = AddressFormValue & {
 	/** Stable React key of the row (not sent to the API). */
 	key: string;
-	type: AddressType;
+	addressType: AddressType;
 };
 
 let nextKey = 0;
 const newKey = () => `address-${nextKey++}`;
 
 export function newAddressItem(
-	type: AddressType,
-	countryCode = "PL",
+	addressType: AddressType,
+	countryId = "PL",
 ): AddressListItem {
-	return { ...emptyAddress(countryCode), key: newKey(), type };
+	return { ...emptyAddress(countryId), key: newKey(), addressType };
 }
 
-/** Form rows from stored owner addresses (`{ type, address }`, MAIN first). */
+/** Form rows from stored owner addresses (`{ addressType, address }`, MAIN first). */
 export function addressListFormValue(
 	entries: readonly {
-		type: AddressType;
+		addressType: string;
 		address: {
 			street: string;
 			buildingNumber: string;
 			apartmentNumber: string | null;
 			postalCode: string;
 			city: string;
-			country?: { code: string } | null;
+			country?: { id: string } | null;
 		};
 	}[],
 ): AddressListItem[] {
-	return entries.map(({ type, address }) => ({
+	return entries.map(({ addressType, address }) => ({
 		...addressFormValue({
 			...address,
-			countryCode: address.country?.code ?? "PL",
+			countryId: address.country?.id ?? "PL",
 		}),
 		key: newKey(),
-		type,
+		addressType: toAddressType(addressType),
 	}));
 }
 
 /** API input without the country (user addresses are always Polish). */
 export function toAddressListInput(items: readonly AddressListItem[]) {
-	return items.map((item) => ({ ...toAddressInput(item), type: item.type }));
+	return items.map((item) => ({
+		...toAddressInput(item),
+		addressType: item.addressType,
+	}));
 }
 
 /** API input with the country (publisher addresses). */
@@ -65,12 +69,12 @@ export function toAddressListInputWithCountry(
 ) {
 	return items.map((item) => ({
 		...toAddressInput(item),
-		countryCode: item.countryCode,
-		type: item.type,
+		countryId: item.countryId,
+		addressType: item.addressType,
 	}));
 }
 
-type CountryOption = { code: string; name: string };
+type CountryOption = { id: string; fullCountryName: string };
 
 type AddressListFieldsProps = {
 	/** Prefix for input ids, unique per form. */
@@ -106,7 +110,7 @@ export function AddressListFields({
 	labelClassName,
 	className,
 }: AddressListFieldsProps) {
-	const hasMain = value.some((item) => item.type === "MAIN");
+	const hasMain = value.some((item) => item.addressType === "MAIN");
 
 	const update = (key: string, patch: Partial<AddressListItem>) =>
 		onChange(
@@ -145,9 +149,11 @@ export function AddressListFields({
 										className={inputClassName}
 										id={`${rowPrefix}-type`}
 										onChange={(e) =>
-											update(item.key, { type: e.target.value as AddressType })
+											update(item.key, {
+												addressType: e.target.value as AddressType,
+											})
 										}
-										value={item.type}
+										value={item.addressType}
 									>
 										{ADDRESS_TYPES.map((type) => (
 											<option key={type} value={type}>
@@ -170,7 +176,7 @@ export function AddressListFields({
 								idPrefix={rowPrefix}
 								inputClassName={inputClassName}
 								labelClassName={labelClassName}
-								legend={`Adres ${index + 1}: ${addressTypeLabel(item.type, owner)}`}
+								legend={`Adres ${index + 1}: ${addressTypeLabel(item.addressType, owner)}`}
 								onChange={(next) => update(item.key, next)}
 								required
 								value={item}
@@ -185,7 +191,7 @@ export function AddressListFields({
 							: "Wskaż siedzibę wydawnictwa."}
 					</p>
 				) : null}
-				{value.filter((item) => item.type === "MAIN").length > 1 ? (
+				{value.filter((item) => item.addressType === "MAIN").length > 1 ? (
 					<p className="text-amber-800 text-xs" role="status">
 						{owner === "user"
 							? "Adres zamieszkania może być tylko jeden."

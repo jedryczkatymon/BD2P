@@ -5,20 +5,20 @@ import { useState } from "react";
 
 import { api } from "~/trpc/react";
 
-type CoverTypeRow = {
+type CoverRow = {
 	id: string;
-	name: string;
+	coverType: string;
 	editionsCount: number;
 };
 
-type CoverTypeAdminProps = {
-	items: CoverTypeRow[];
+type CoverAdminProps = {
+	items: CoverRow[];
 };
 
 const inputClassName =
 	"h-10 w-full rounded-md border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-teal-700";
 
-export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
+export function CoverAdmin({ items }: CoverAdminProps) {
 	const router = useRouter();
 	const [newName, setNewName] = useState("");
 	const [editingId, setEditingId] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
 		setError(err.message);
 	};
 
-	const create = api.librarian.createCoverType.useMutation({
+	const create = api.librarian.createCover.useMutation({
 		onSuccess: () => {
 			setError(null);
 			setMessage("Dodano typ okładki.");
@@ -41,7 +41,7 @@ export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
 		onError,
 	});
 
-	const rename = api.librarian.renameCoverType.useMutation({
+	const rename = api.librarian.renameCover.useMutation({
 		onSuccess: () => {
 			setError(null);
 			setMessage("Zmieniono nazwę typu okładki.");
@@ -51,7 +51,7 @@ export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
 		onError,
 	});
 
-	const remove = api.librarian.deleteCoverType.useMutation({
+	const remove = api.librarian.deleteCover.useMutation({
 		onSuccess: () => {
 			setError(null);
 			setMessage("Usunięto typ okładki.");
@@ -85,33 +85,33 @@ export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-stone-200">
-						{items.map((coverType) => (
-							<tr key={coverType.id}>
+						{items.map((cover) => (
+							<tr key={cover.id}>
 								<td className="px-3 py-2">
-									{editingId === coverType.id ? (
+									{editingId === cover.id ? (
 										<input
 											className={inputClassName}
 											onChange={(e) => setEditName(e.target.value)}
 											value={editName}
 										/>
 									) : (
-										<span className="text-stone-900">{coverType.name}</span>
+										<span className="text-stone-900">{cover.coverType}</span>
 									)}
 								</td>
 								<td className="px-3 py-2 text-stone-700">
-									{coverType.editionsCount}
+									{cover.editionsCount}
 								</td>
 								<td className="px-3 py-2">
 									<div className="flex flex-wrap gap-2">
-										{editingId === coverType.id ? (
+										{editingId === cover.id ? (
 											<>
 												<button
 													className="rounded-md bg-stone-900 px-2.5 py-1 font-medium text-white text-xs transition hover:bg-teal-800 disabled:opacity-50"
 													disabled={busy}
 													onClick={() =>
 														rename.mutate({
-															id: coverType.id,
-															name: editName.trim(),
+															id: cover.id,
+															coverType: editName.trim(),
 														})
 													}
 													type="button"
@@ -132,8 +132,8 @@ export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
 													className="rounded-md border border-stone-300 bg-white px-2.5 py-1 text-stone-800 text-xs transition hover:border-teal-700 hover:text-teal-800 disabled:opacity-50"
 													disabled={busy}
 													onClick={() => {
-														setEditingId(coverType.id);
-														setEditName(coverType.name);
+														setEditingId(cover.id);
+														setEditName(cover.coverType);
 														setError(null);
 														setMessage(null);
 													}}
@@ -147,10 +147,10 @@ export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
 													onClick={() => {
 														if (
 															window.confirm(
-																`Usunąć typ okładki „${coverType.name}”?`,
+																`Usunąć typ okładki „${cover.coverType}”?`,
 															)
 														) {
-															remove.mutate({ id: coverType.id });
+															remove.mutate({ id: cover.id });
 														}
 													}}
 													type="button"
@@ -176,7 +176,7 @@ export function CoverTypeAdmin({ items }: CoverTypeAdminProps) {
 				className="flex flex-wrap items-end gap-3"
 				onSubmit={(event) => {
 					event.preventDefault();
-					create.mutate({ name: newName.trim() });
+					create.mutate({ coverType: newName.trim() });
 				}}
 			>
 				<label className="min-w-56 flex-1">

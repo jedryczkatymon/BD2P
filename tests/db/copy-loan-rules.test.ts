@@ -23,7 +23,7 @@ describe.skipIf(!DATABASE_URL)("status egzemplarza a wypożyczenia", () => {
 			expect(await copyStatus(client, copyId)).toBe("AVAILABLE");
 
 			await client.query(
-				`UPDATE "Loan" SET "returnedAt" = now() WHERE id = $1`,
+				`UPDATE loan SET return_date = now() AT TIME ZONE 'UTC' WHERE loan_id = $1`,
 				[loanId],
 			);
 			expect(await copyStatus(client, copyId)).toBe("AVAILABLE");
@@ -52,8 +52,8 @@ describe.skipIf(!DATABASE_URL)("status egzemplarza a wypożyczenia", () => {
 
 			const code = await pgErrorCode(client, () =>
 				insertLoan(client, copyId, user, {
-					returnedAt: "now",
-					loanedOffsetDays: -5,
+					returnDate: "now",
+					startOffsetDays: -5,
 					dueOffsetDays: 9,
 				}),
 			);
@@ -68,14 +68,15 @@ describe.skipIf(!DATABASE_URL)("status egzemplarza a wypożyczenia", () => {
 
 			const loanId = await insertLoan(client, copyId, user);
 			const setLost = () =>
-				client.query(`UPDATE "Copy" SET status = 'LOST' WHERE id = $1`, [
-					copyId,
-				]);
+				client.query(
+					`UPDATE copy SET status_technical_id = 'LOST' WHERE copy_id = $1`,
+					[copyId],
+				);
 
 			expect(await pgErrorCode(client, setLost)).toBe("23514");
 
 			await client.query(
-				`UPDATE "Loan" SET "returnedAt" = now() WHERE id = $1`,
+				`UPDATE loan SET return_date = now() AT TIME ZONE 'UTC' WHERE loan_id = $1`,
 				[loanId],
 			);
 			expect(await pgErrorCode(client, setLost)).toBeUndefined();
@@ -88,7 +89,7 @@ describe.skipIf(!DATABASE_URL)(
 	() => {
 		/**
 		 * Dwa połączenia: A wstawia aktywne wypożyczenie (blokada FOR SHARE wiersza
-		 * Copy w wyzwalaczu), B próbuje oznaczyć egzemplarz jako LOST. B musi
+		 * copy w wyzwalaczu), B próbuje oznaczyć egzemplarz jako LOST. B musi
 		 * poczekać na A i po zatwierdzeniu A zostać odrzucone przez wyzwalacz.
 		 * Dane pomocnicze są zatwierdzane, więc test sam je sprząta.
 		 */
@@ -111,12 +112,15 @@ describe.skipIf(!DATABASE_URL)(
 
 				await b.query("BEGIN");
 				const update = b
-					.query(`UPDATE "Copy" SET status = 'LOST' WHERE id = $1`, [copyId])
+					.query(
+						`UPDATE copy SET status_technical_id = 'LOST' WHERE copy_id = $1`,
+						[copyId],
+					)
 					.then(
 						() => undefined,
 						(error: { code?: string }) => error.code,
 					);
-				// Daj B czas, by zablokowało się na wierszu Copy.
+				// Daj B czas, by zablokowało się na wierszu copy.
 				await new Promise((resolve) => setTimeout(resolve, 200));
 				await a.query("COMMIT");
 
@@ -137,44 +141,44 @@ describe.skipIf(!DATABASE_URL)(
 
 async function cleanup(client: pg.Client, copyId: string, userId: string) {
 	const { rows } = await client.query<{
-		editionId: string;
-		workId: string;
-		publisherId: string;
-		coverTypeId: string;
+		edition_id: string;
+		book_id: string;
+		publisher_id: string;
+		cover_type_id: string;
 	}>(
-		`SELECT e.id AS "editionId", e."workId", e."publisherId", e."coverTypeId"
-		 FROM "Copy" c JOIN "Edition" e ON e.id = c."editionId" WHERE c.id = $1`,
+		`SELECT e.id AS edition_id, e.book_id, e.publisher_id, e.cover_type_id
+		 FROM copy c JOIN edition e ON e.id = c.edition_id WHERE c.copy_id = $1`,
 		[copyId],
 	);
-	const { rows: userRows } = await client.query<{ personId: string }>(
-		`SELECT "personId" FROM "user" WHERE id = $1`,
+	const { rows: userRows } = await client.query<{ person_id: string }>(
+		`SELECT person_id FROM "user" WHERE user_id = $1`,
 		[userId],
 	);
-	const { rows: addressRows } = await client.query<{ addressId: string }>(
-		`SELECT "addressId" FROM "UserAddress" WHERE "userId" = $1`,
+	const { rows: addressRows } = await client.query<{ address_id: string }>(
+		`SELECT address_id FROM user_address WHERE user_id = $1`,
 		[userId],
 	);
-	await client.query(`DELETE FROM "Loan" WHERE "copyId" = $1`, [copyId]);
-	await client.query(`DELETE FROM "Copy" WHERE id = $1`, [copyId]);
+	await client.query(`DELETE FROM loan WHERE copy_id = $1`, [copyId]);
+	await client.query(`DELETE FROM copy WHERE copy_id = $1`, [copyId]);
 	const edition = rows[0];
 	if (edition) {
-		await client.query(`DELETE FROM "Edition" WHERE id = $1`, [
-			edition.editionId,
+		await client.query(`DELETE FROM edition WHERE id = $1`, [
+			edition.edition_id,
 		]);
-		await client.query(`DELETE FROM "Work" WHERE id = $1`, [edition.workId]);
-		await client.query(`DELETE FROM "Publisher" WHERE id = $1`, [
-			edition.publisherId,
+		await client.query(`DELETE FROM book WHERE id = $1`, [edition.book_id]);
+		await client.query(`DELETE FROM publisher WHERE id = $1`, [
+			edition.publisher_id,
 		]);
-		await client.query(`DELETE FROM "CoverType" WHERE id = $1`, [
-			edition.coverTypeId,
+		await client.query(`DELETE FROM cover WHERE id = $1`, [
+			edition.cover_type_id,
 		]);
 	}
-	await client.query(`DELETE FROM "user" WHERE id = $1`, [userId]);
-	for (const { addressId } of addressRows) {
-		await client.query(`DELETE FROM "Address" WHERE id = $1`, [addressId]);
+	await client.query(`DELETE FROM "user" WHERE user_id = $1`, [userId]);
+	for (const { address_id } of addressRows) {
+		await client.query(`DELETE FROM address WHERE id = $1`, [address_id]);
 	}
 	const person = userRows[0];
 	if (person) {
-		await client.query(`DELETE FROM "Person" WHERE id = $1`, [person.personId]);
+		await client.query(`DELETE FROM person WHERE id = $1`, [person.person_id]);
 	}
 }

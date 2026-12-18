@@ -7,7 +7,7 @@ type Author = {
 type BookCardProps = {
 	id: string;
 	title: string;
-	originalYear: string | null;
+	originalPublishDate: string | null;
 	authors: Author[];
 	editionsCount: number;
 	availableCount: number;
@@ -24,7 +24,7 @@ function formatAuthors(authors: Author[]) {
 export function BookCard({
 	id,
 	title,
-	originalYear,
+	originalPublishDate,
 	authors,
 	editionsCount,
 	availableCount,
@@ -43,7 +43,7 @@ export function BookCard({
 			<p className="text-sm text-stone-600">{formatAuthors(authors)}</p>
 			<div className="mt-auto flex items-center justify-between gap-2 pt-1 text-stone-500 text-xs">
 				<span>
-					{originalYear !== null ? `${originalYear} · ` : ""}
+					{originalPublishDate !== null ? `${originalPublishDate} · ` : ""}
 					{editionsCount === 1 ? "1 wydanie" : `wydania: ${editionsCount}`}
 				</span>
 				<span

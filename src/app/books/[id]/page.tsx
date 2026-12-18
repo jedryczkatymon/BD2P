@@ -6,7 +6,7 @@ import { ReserveButton } from "~/components/reserve-button";
 import { getSession } from "~/server/better-auth/server";
 import { api, HydrateClient } from "~/trpc/server";
 
-type WorkPageProps = {
+type BookPageProps = {
 	params: Promise<{ id: string }>;
 };
 
@@ -21,22 +21,22 @@ function formatAuthors(
 
 function formatAuthorDetails(author: {
 	birthYear: number | null;
-	country: { name: string } | null;
+	country: { fullCountryName: string } | null;
 }) {
 	const parts = [
-		author.country?.name,
+		author.country?.fullCountryName,
 		author.birthYear !== null ? `ur. ${author.birthYear}` : undefined,
 	].filter(Boolean);
 	return parts.join(", ");
 }
 
-export default async function WorkPage({ params }: WorkPageProps) {
+export default async function BookPage({ params }: BookPageProps) {
 	const { id } = await params;
 	const session = await getSession();
 
-	let work: Awaited<ReturnType<typeof api.work.byId>>;
+	let book: Awaited<ReturnType<typeof api.book.byId>>;
 	try {
-		work = await api.work.byId({ id });
+		book = await api.book.byId({ id });
 	} catch (error) {
 		if (error instanceof TRPCError && error.code === "NOT_FOUND") {
 			notFound();
@@ -45,10 +45,10 @@ export default async function WorkPage({ params }: WorkPageProps) {
 	}
 
 	const reservation = session?.user
-		? await api.work.myReservation({ workId: id })
+		? await api.book.myReservation({ bookId: id })
 		: null;
 
-	const { copiesSummary } = work;
+	const { copiesSummary } = book;
 
 	return (
 		<HydrateClient>
@@ -64,17 +64,17 @@ export default async function WorkPage({ params }: WorkPageProps) {
 
 				<article>
 					<h1 className="font-semibold text-2xl text-stone-900 tracking-tight sm:text-3xl">
-						{work.title}
+						{book.title}
 					</h1>
-					{work.originalTitle ? (
-						<p className="mt-1 text-stone-500 italic">{work.originalTitle}</p>
+					{book.originalTitle ? (
+						<p className="mt-1 text-stone-500 italic">{book.originalTitle}</p>
 					) : null}
 					<p className="mt-2 text-lg text-stone-600">
-						{formatAuthors(work.authors)}
+						{formatAuthors(book.authors)}
 					</p>
-					{work.description ? (
+					{book.description ? (
 						<p className="mt-6 whitespace-pre-line text-stone-800 leading-relaxed">
-							{work.description}
+							{book.description}
 						</p>
 					) : null}
 
@@ -84,7 +84,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
 								Rok powstania
 							</dt>
 							<dd className="mt-1 text-stone-900">
-								{work.originalYear ?? "nieznany"}
+								{book.originalPublishDate ?? "nieznany"}
 							</dd>
 						</div>
 						<div>
@@ -92,17 +92,27 @@ export default async function WorkPage({ params }: WorkPageProps) {
 								Język oryginału
 							</dt>
 							<dd className="mt-1 text-stone-900">
-								{work.originalLanguage.name}
+								{book.originalLanguage.languageName}
 							</dd>
 						</div>
-						{work.authors.some((a) => formatAuthorDetails(a)) && (
+						{book.countryOrigin ? (
+							<div>
+								<dt className="font-medium text-stone-500 text-xs uppercase tracking-wide">
+									Kraj pochodzenia
+								</dt>
+								<dd className="mt-1 text-stone-900">
+									{book.countryOrigin.fullCountryName}
+								</dd>
+							</div>
+						) : null}
+						{book.authors.some((a) => formatAuthorDetails(a)) && (
 							<div className="sm:col-span-2">
 								<dt className="font-medium text-stone-500 text-xs uppercase tracking-wide">
 									Autorzy
 								</dt>
 								<dd className="mt-1 text-stone-900">
 									<ul className="space-y-0.5">
-										{work.authors.map((author) => {
+										{book.authors.map((author) => {
 											const details = formatAuthorDetails(author);
 											return (
 												<li key={author.id}>
@@ -117,13 +127,13 @@ export default async function WorkPage({ params }: WorkPageProps) {
 								</dd>
 							</div>
 						)}
-						{work.genres.length > 0 && (
+						{book.genres.length > 0 && (
 							<div className="sm:col-span-2">
 								<dt className="font-medium text-stone-500 text-xs uppercase tracking-wide">
 									Gatunki
 								</dt>
 								<dd className="mt-1 text-stone-900">
-									{work.genres.map((c) => c.name).join(", ")}
+									{book.genres.map((g) => g.genreName).join(", ")}
 								</dd>
 							</div>
 						)}
@@ -131,7 +141,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
 
 					<section className="mt-10 border-stone-200 border-t pt-6">
 						<h2 className="font-medium text-stone-900">Wydania</h2>
-						{work.editions.length === 0 ? (
+						{book.editions.length === 0 ? (
 							<p className="mt-3 text-sm text-stone-500">Brak wydań.</p>
 						) : (
 							<div className="mt-3 overflow-x-auto border border-stone-200 bg-white">
@@ -148,7 +158,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
 										</tr>
 									</thead>
 									<tbody className="divide-y divide-stone-200">
-										{work.editions.map((edition) => (
+										{book.editions.map((edition) => (
 											<tr key={edition.id}>
 												<td className="px-3 py-2 text-stone-900">
 													{edition.publicationYear}
@@ -161,23 +171,31 @@ export default async function WorkPage({ params }: WorkPageProps) {
 															rel="noopener noreferrer"
 															target="_blank"
 														>
-															{edition.publisher.name}
+															{edition.publisher.publisherName}
 														</a>
 													) : (
-														edition.publisher.name
+														edition.publisher.publisherName
 													)}
 													{edition.publisher.address ? (
 														<span className="block text-stone-500 text-xs">
 															{edition.publisher.address.city},{" "}
-															{edition.publisher.address.country.name}
+															{
+																edition.publisher.address.country
+																	.fullCountryName
+															}
 														</span>
 													) : null}
 												</td>
 												<td className="px-3 py-2 text-stone-700">
-													{edition.language.name}
+													{edition.language.languageName}
+													{edition.translator ? (
+														<span className="block text-stone-500 text-xs">
+															tłum. {edition.translator}
+														</span>
+													) : null}
 												</td>
 												<td className="px-3 py-2 text-stone-700">
-													{edition.coverType.name}
+													{edition.cover.coverType}
 												</td>
 												<td className="px-3 py-2 text-stone-700">
 													{edition.pageCount}
@@ -193,7 +211,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
 													}
 												>
 													{edition.copiesSummary.available}/
-													{edition.copiesSummary.total}
+													{edition.copiesSummary.totalCopies}
 												</td>
 											</tr>
 										))}
@@ -215,22 +233,22 @@ export default async function WorkPage({ params }: WorkPageProps) {
 							<li className="rounded-md border border-stone-200 bg-white px-3 py-2">
 								<span className="text-stone-500">Wypożyczone</span>
 								<p className="font-medium text-amber-800">
-									{copiesSummary.loaned}
+									{copiesSummary.onLoan}
 								</p>
 							</li>
 							<li className="rounded-md border border-stone-200 bg-white px-3 py-2">
 								<span className="text-stone-500">Łącznie</span>
 								<p className="font-medium text-stone-900">
-									{copiesSummary.total}
+									{copiesSummary.totalCopies}
 								</p>
 							</li>
 						</ul>
 
 						<ReserveButton
 							availableCount={copiesSummary.available}
+							bookId={book.id}
 							isLoggedIn={Boolean(session?.user)}
-							reservationId={reservation?.id ?? null}
-							workId={work.id}
+							reservationId={reservation?.reservationId ?? null}
 						/>
 					</section>
 				</article>

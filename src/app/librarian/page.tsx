@@ -5,7 +5,7 @@ import { ActiveLoansTable } from "~/components/active-loans-table";
 import { ActiveReservationsTable } from "~/components/active-reservations-table";
 import { AuthorAdmin } from "~/components/author-admin";
 import { CatalogAdmin } from "~/components/catalog-admin";
-import { CoverTypeAdmin } from "~/components/cover-type-admin";
+import { CoverAdmin } from "~/components/cover-admin";
 import { CreateLoanForm } from "~/components/create-loan-form";
 import { CreateMemberForm } from "~/components/create-member-form";
 import { GenreAdmin } from "~/components/genre-admin";
@@ -27,8 +27,8 @@ type LibrarianPageProps = {
 		loanPage?: string;
 		pageSize?: string;
 		q?: string;
-		status?: string;
-		workId?: string;
+		statusId?: string;
+		bookId?: string;
 		editionId?: string;
 		section?: string;
 		overdue?: string;
@@ -40,8 +40,8 @@ function optionalParam(value: string | undefined) {
 	return trimmed ? trimmed : undefined;
 }
 
-function isLibrarianRole(role: unknown): role is "LIBRARIAN" {
-	return role === "LIBRARIAN";
+function isLibrarianRole(roleId: unknown): roleId is "LIBRARIAN" {
+	return roleId === "LIBRARIAN";
 }
 
 export default async function LibrarianPage({
@@ -52,8 +52,8 @@ export default async function LibrarianPage({
 		redirect("/login");
 	}
 
-	const role = (session.user as { role?: string }).role;
-	if (!isLibrarianRole(role)) {
+	const roleId = (session.user as { roleId?: string }).roleId;
+	if (!isLibrarianRole(roleId)) {
 		redirect("/");
 	}
 
@@ -63,11 +63,11 @@ export default async function LibrarianPage({
 	const page = Math.max(1, Number(params.page) || 1);
 	const loanPage = Math.max(1, Number(params.loanPage) || 1);
 	const q = optionalParam(params.q);
-	const workId = optionalParam(params.workId);
+	const bookId = optionalParam(params.bookId);
 	const editionId = optionalParam(params.editionId);
 	const overdueOnly = params.overdue === "1";
-	const statusParam = optionalParam(params.status);
-	const status =
+	const statusParam = optionalParam(params.statusId);
+	const statusId =
 		statusParam === "FULFILLED" || statusParam === "CANCELLED"
 			? statusParam
 			: undefined;
@@ -106,7 +106,7 @@ export default async function LibrarianPage({
 						page={page}
 						pageSize={pageSize}
 						q={q}
-						status={status}
+						statusId={statusId}
 					/>
 				) : null}
 
@@ -121,11 +121,11 @@ export default async function LibrarianPage({
 
 				{tab === "catalog" ? (
 					<CatalogTab
+						bookId={bookId}
 						editionId={editionId}
 						page={page}
 						pageSize={pageSize}
 						q={q}
-						workId={workId}
 					/>
 				) : null}
 			</main>
@@ -285,20 +285,20 @@ async function ArchiveTab({
 	loanPage,
 	pageSize,
 	q,
-	status,
+	statusId,
 }: {
 	page: number;
 	loanPage: number;
 	pageSize: 50 | 100 | 200;
 	q?: string;
-	status?: "FULFILLED" | "CANCELLED";
+	statusId?: "FULFILLED" | "CANCELLED";
 }) {
 	const [reservations, loans] = await Promise.all([
 		api.librarian.listReservationHistory({
 			page,
 			pageSize,
 			q,
-			status,
+			statusId,
 		}),
 		api.librarian.listLoanHistory({
 			page: loanPage,
@@ -310,7 +310,7 @@ async function ArchiveTab({
 	const sharedFilters = {
 		q,
 		pageSize,
-		status,
+		statusId,
 		page,
 		loanPage,
 	};
@@ -357,8 +357,8 @@ async function ArchiveTab({
 								</span>
 								<select
 									className="h-10 w-full rounded-md border border-stone-300 bg-white px-2.5 text-sm text-stone-900 outline-none focus:border-teal-700"
-									defaultValue={status ?? ""}
-									name="status"
+									defaultValue={statusId ?? ""}
+									name="statusId"
 								>
 									<option value="">Wszystkie zamknięte</option>
 									<option value="FULFILLED">Zrealizowane</option>
@@ -392,27 +392,27 @@ async function CatalogTab({
 	page,
 	pageSize,
 	q,
-	workId,
+	bookId,
 	editionId,
 }: {
 	page: number;
 	pageSize: 50 | 100 | 200;
 	q?: string;
-	workId?: string;
+	bookId?: string;
 	editionId?: string;
 }) {
-	const [works, filterOptions, genreRows, coverTypeRows] = await Promise.all([
-		api.librarian.listWorks({ page, pageSize, q }),
-		api.work.filterOptions(),
+	const [books, filterOptions, genreRows, coverRows] = await Promise.all([
+		api.librarian.listBooks({ page, pageSize, q }),
+		api.book.filterOptions(),
 		api.librarian.listGenres(),
-		api.librarian.listCoverTypes(),
+		api.librarian.listCovers(),
 	]);
 
 	return (
 		<div className="mt-6">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<h2 className="font-medium text-stone-900">
-					Księgozbiór ({works.total})
+					Księgozbiór ({books.total})
 				</h2>
 				<Link
 					className="text-sm text-teal-800 hover:underline"
@@ -430,22 +430,23 @@ async function CatalogTab({
 				/>
 			</div>
 			<CatalogAdmin
-				coverTypes={coverTypeRows}
+				books={books.items}
+				countries={filterOptions.countries}
+				covers={coverRows}
 				genres={filterOptions.genres}
 				languages={filterOptions.languages}
+				selectedBookId={bookId}
 				selectedEditionId={editionId}
-				selectedWorkId={workId}
 				tableFooter={
 					<LibrarianPagination
 						emptyLabel="Brak pozycji"
 						filters={{ q, pageSize }}
-						page={works.page}
+						page={books.page}
 						pageSize={pageSize}
 						tab="catalog"
-						total={works.total}
+						total={books.total}
 					/>
 				}
-				works={works.items}
 			/>
 			<section className="mt-8 border-stone-200 border-t pt-6">
 				<h2 className="font-medium text-stone-900">
@@ -455,9 +456,9 @@ async function CatalogTab({
 			</section>
 			<section className="mt-8 border-stone-200 border-t pt-6">
 				<h2 className="font-medium text-stone-900">
-					Typy okładek ({coverTypeRows.length})
+					Typy okładek ({coverRows.length})
 				</h2>
-				<CoverTypeAdmin items={coverTypeRows} />
+				<CoverAdmin items={coverRows} />
 			</section>
 		</div>
 	);
@@ -478,7 +479,7 @@ async function RegistryTab({
 	const [authors, publishers, filterOptions] = await Promise.all([
 		api.librarian.listAuthors({ page, pageSize, q }),
 		api.librarian.listPublishers({ page: loanPage, pageSize, q }),
-		api.work.filterOptions(),
+		api.book.filterOptions(),
 	]);
 
 	const sharedFilters = { q, pageSize, page, loanPage };

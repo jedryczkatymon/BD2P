@@ -30,7 +30,7 @@ export function parseLibrarianTab(value: string | undefined): LibrarianTab {
 export type LibrarianListFilters = {
 	q?: string;
 	pageSize: PageSize;
-	status?: "FULFILLED" | "CANCELLED";
+	statusId?: "FULFILLED" | "CANCELLED";
 	section?: "loans" | "reservations";
 	overdue?: boolean;
 	/** Preserve the other section's page when paginating archive. */
@@ -62,7 +62,7 @@ export function buildLibrarianHref(
 	}
 
 	if (filters.q) params.set("q", filters.q);
-	if (filters.status) params.set("status", filters.status);
+	if (filters.statusId) params.set("statusId", filters.statusId);
 	if (filters.section) params.set("section", filters.section);
 	if (filters.overdue) params.set("overdue", "1");
 	return `/librarian?${params.toString()}`;

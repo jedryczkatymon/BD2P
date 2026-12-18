@@ -1,15 +1,23 @@
 const POLISH_POSTAL_CODE_REGEX = /^\d{2}-\d{3}$/;
 
-/** Typ adresu właściciela (enum AddressType w schemacie Prisma). */
+/**
+ * Typ adresu właściciela; dziedzinę kolumny address_type wymusza w bazie
+ * CHECK (user_address_type_domain, publisher_address_type_domain).
+ */
 export const ADDRESS_TYPES = ["MAIN", "CORRESPONDENCE"] as const;
 export type AddressType = (typeof ADDRESS_TYPES)[number];
+
+/** Zawęża wartość odczytaną z bazy do AddressType (domyślnie CORRESPONDENCE). */
+export function toAddressType(value: string): AddressType {
+	return value === "MAIN" ? "MAIN" : "CORRESPONDENCE";
+}
 
 /** Najwięcej adresów jednego użytkownika lub wydawnictwa. */
 export const MAX_ADDRESSES = 3;
 
 /** Etykieta typu adresu; MAIN to adres zamieszkania (użytkownik) albo siedziba (wydawnictwo). */
 export function addressTypeLabel(
-	type: AddressType,
+	type: string,
 	owner: "user" | "publisher",
 ): string {
 	if (type === "CORRESPONDENCE") return "korespondencyjny";
@@ -17,10 +25,10 @@ export function addressTypeLabel(
 }
 
 /** Adres główny (MAIN) z listy adresów właściciela albo `null`. */
-export function mainAddress<T extends { type: AddressType }>(
+export function mainAddress<T extends { addressType: string }>(
 	addresses: readonly T[],
 ): T | null {
-	return addresses.find((entry) => entry.type === "MAIN") ?? null;
+	return addresses.find((entry) => entry.addressType === "MAIN") ?? null;
 }
 
 export type Address = {
@@ -72,11 +80,11 @@ export function formatStreetLine(
  */
 export function formatAddressLines(
 	address: Address,
-	countryName?: string | null,
+	fullCountryName?: string | null,
 ): string[] {
 	const lines = [
 		formatStreetLine(address),
 		`${address.postalCode} ${address.city}`,
 	];
-	return countryName ? [...lines, countryName] : lines;
+	return fullCountryName ? [...lines, fullCountryName] : lines;
 }

@@ -1,17 +1,17 @@
 import Link from "next/link";
 
 type LoanHistoryRow = {
-	id: string;
-	loanedAt: Date;
-	dueAt: Date;
-	returnedAt: Date;
-	inventoryNo: string;
+	loanId: string;
+	startDate: Date;
+	dueDate: Date;
+	returnDate: Date;
+	inventoryNumber: string;
 	user: {
 		id: string;
 		email: string;
 		person: { firstName: string; lastName: string };
 	};
-	work: { id: string; title: string };
+	book: { id: string; title: string };
 	edition: { id: string; isbn: string };
 };
 
@@ -45,20 +45,20 @@ export function LoanHistoryTable({ items }: LoanHistoryTableProps) {
 				</thead>
 				<tbody className="divide-y divide-stone-200">
 					{items.map((loan) => (
-						<tr key={loan.id}>
+						<tr key={loan.loanId}>
 							<td className="px-3 py-2">
 								<Link
 									className="font-medium text-stone-900 hover:text-teal-800"
-									href={`/books/${loan.work.id}`}
+									href={`/books/${loan.book.id}`}
 								>
-									{loan.work.title}
+									{loan.book.title}
 								</Link>
 								<p className="text-stone-500 text-xs">
 									ISBN {loan.edition.isbn}
 								</p>
 							</td>
 							<td className="px-3 py-2 font-mono text-stone-700">
-								{loan.inventoryNo}
+								{loan.inventoryNumber}
 							</td>
 							<td className="px-3 py-2">
 								<p className="text-stone-900">
@@ -67,13 +67,13 @@ export function LoanHistoryTable({ items }: LoanHistoryTableProps) {
 								<p className="text-stone-500 text-xs">{loan.user.email}</p>
 							</td>
 							<td className="px-3 py-2 text-stone-700">
-								{formatDate(loan.loanedAt)}
+								{formatDate(loan.startDate)}
 							</td>
 							<td className="px-3 py-2 text-stone-700">
-								{formatDate(loan.dueAt)}
+								{formatDate(loan.dueDate)}
 							</td>
 							<td className="px-3 py-2 text-stone-700">
-								{formatDate(loan.returnedAt)}
+								{formatDate(loan.returnDate)}
 							</td>
 						</tr>
 					))}
